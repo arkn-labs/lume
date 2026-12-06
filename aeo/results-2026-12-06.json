@@ -1,0 +1,1842 @@
+{
+  "brand": "Justisia",
+  "summary": {
+    "generated_at": "2026-12-06T17:54:12.564Z",
+    "answers_dir": "runs/2026-12-06",
+    "answers": 25,
+    "branded_answers": 5,
+    "brand_named": "0/25",
+    "own_site_cited": "0/25",
+    "named_first": "0/25",
+    "times_named_per_brand": {
+      "Justisia": 0,
+      "Astrea": 6,
+      "Projuris": 10,
+      "Jusbrasil": 4,
+      "Advbox": 4,
+      "Jurídico AI": 9,
+      "LawX": 1,
+      "Easyjur": 4,
+      "AdvPlan": 5,
+      "Cálculo Jurídico": 4,
+      "Locus.IA": 4,
+      "SIJUR": 1,
+      "Turivius": 3,
+      "MinutaIA": 3,
+      "JusDocs": 3,
+      "LinkLei": 4,
+      "ChatADV": 3,
+      "Legalcloud": 3,
+      "NotebookLM": 3
+    },
+    "by_engine": {
+      "google-ai": {
+        "answers": 25,
+        "brand_named": "0/25",
+        "own_site_cited": "0/25",
+        "recommended": "0/25"
+      }
+    },
+    "by_type": {
+      "alternatives": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "best": {
+        "answers": 3,
+        "brand_named": "0/3",
+        "own_site_cited": "0/3",
+        "recommended": "0/3"
+      },
+      "budget": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "buyer-type": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "feature": {
+        "answers": 7,
+        "brand_named": "0/7",
+        "own_site_cited": "0/7",
+        "recommended": "0/7"
+      },
+      "use-case": {
+        "answers": 10,
+        "brand_named": "0/10",
+        "own_site_cited": "0/10",
+        "recommended": "0/10"
+      }
+    },
+    "by_group": {
+      "category": {
+        "answers": 11,
+        "brand_named": "0/11",
+        "own_site_cited": "0/11",
+        "recommended": "0/11"
+      },
+      "problem": {
+        "answers": 14,
+        "brand_named": "0/14",
+        "own_site_cited": "0/14",
+        "recommended": "0/14"
+      }
+    },
+    "by_capability": {
+      "Calculadoras jurídicas": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "Cofre e colaboração": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Cofre, agenda e clientes": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Conferência de citações": {
+        "answers": 3,
+        "brand_named": "0/3",
+        "own_site_cited": "0/3",
+        "recommended": "0/3"
+      },
+      "Conferência e isolamento": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Controle e permissões": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "Honorários": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Integrações Google": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Leitura de autos no Cofre": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Modelo Word do escritório": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "Pesquisa de jurisprudência": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Plano completo do escritório": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "Plano e cobrança": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Plataforma integrada": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Playbooks e modelos": {
+        "answers": 1,
+        "brand_named": "0/1",
+        "own_site_cited": "0/1",
+        "recommended": "0/1"
+      },
+      "Portal do cliente e assinatura": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      },
+      "Publicações DJEN": {
+        "answers": 2,
+        "brand_named": "0/2",
+        "own_site_cited": "0/2",
+        "recommended": "0/2"
+      }
+    },
+    "top_cited_third_party_domains": [
+      [
+        "migalhas.com.br",
+        5
+      ],
+      [
+        "youtube.com",
+        4
+      ],
+      [
+        "inspire-se.co",
+        3
+      ],
+      [
+        "juridiq.com.br",
+        3
+      ],
+      [
+        "nacao.digital",
+        2
+      ],
+      [
+        "juridigital.com.br",
+        2
+      ],
+      [
+        "advoup.com.br",
+        2
+      ],
+      [
+        "juridicoagil.com",
+        2
+      ],
+      [
+        "alura.com.br",
+        2
+      ],
+      [
+        "asquadz.ai",
+        2
+      ],
+      [
+        "capterra.com.br",
+        2
+      ],
+      [
+        "youjus.com.br",
+        2
+      ],
+      [
+        "pocketjuridico.com.br",
+        2
+      ],
+      [
+        "jurisly.com.br",
+        2
+      ],
+      [
+        "assinemais.com",
+        2
+      ]
+    ],
+    "top_cited_third_party_urls": [],
+    "answers_naming_no_tracked_brand": [
+      "google-ai/p10",
+      "google-ai/p13",
+      "google-ai/p25"
+    ],
+    "recommended_lists_filled": "25/25",
+    "recommended_names_matching_no_tracked_brand": {
+      "Justemis": 2,
+      "Jusfy": 2,
+      "Notion": 2,
+      "Jurisly": 2,
+      "Preâmbulo Tech": 2,
+      "Debit": 2,
+      "Processei.ia": 1,
+      "Justia": 1,
+      "Verifica (Amicus.IA)": 1,
+      "OpenDetector": 1,
+      "Meu Escritório": 1,
+      "Advoga IA": 1,
+      "ByteFill": 1,
+      "Legal One": 1,
+      "Dashboard.adv.br": 1,
+      "Trello": 1,
+      "JuspIA": 1,
+      "TramitaIA": 1,
+      "FlexPage": 1,
+      "JUIT": 1,
+      "Inspira": 1,
+      "Westlaw Brasil": 1,
+      "SharePoint": 1,
+      "Google Drive": 1,
+      "IntegraJUS": 1,
+      "NextCase": 1,
+      "Juridium": 1,
+      "LawHub": 1,
+      "Prazora": 1,
+      "Juridiq": 1,
+      "Pocket Jurídico": 1,
+      "Intima.ai": 1,
+      "SysJur": 1,
+      "PromptJus": 1,
+      "AdvSmart": 1,
+      "Sistema Juridic": 1,
+      "CPJ": 1,
+      "Docket": 1,
+      "ZapSign": 1,
+      "DocuSign": 1,
+      "ClickSign": 1,
+      "Conta Azul": 1,
+      "Granatum": 1,
+      "eGestor": 1,
+      "Omie": 1,
+      "YouJus": 1,
+      "Asaas": 1,
+      "Cora": 1,
+      "CoCounsel": 1,
+      "Lexis+ AI": 1,
+      "Claude": 1,
+      "Perplexity Pro": 1,
+      "vLex": 1,
+      "SOS Cálculos": 1,
+      "Advise": 1,
+      "OrdenaJus": 1,
+      "Google Workspace": 1
+    },
+    "skipped_files": [],
+    "brand_recommended": "0/25",
+    "brand_mentioned_not_recommended": "0/25",
+    "brand_recommended_first": "0/25",
+    "brand_positions_when_recommended": [],
+    "share_of_voice": {
+      "Jurídico AI": "7.0%",
+      "Projuris": "6.3%",
+      "AdvPlan": "3.9%",
+      "Jusbrasil": "3.1%",
+      "Locus.IA": "3.1%",
+      "Cálculo Jurídico": "3.1%",
+      "Astrea": "3.1%",
+      "Advbox": "3.1%",
+      "Easyjur": "3.1%",
+      "LinkLei": "3.1%",
+      "MinutaIA": "2.3%",
+      "Turivius": "2.3%",
+      "NotebookLM": "2.3%",
+      "ChatADV": "2.3%",
+      "Legalcloud": "2.3%",
+      "JusDocs": "1.6%",
+      "Notion": "1.6%",
+      "Jurisly": "1.6%",
+      "Preâmbulo Tech": "1.6%",
+      "Debit": "1.6%",
+      "Verifica (Amicus.IA)": "0.8%",
+      "OpenDetector": "0.8%",
+      "SIJUR": "0.8%",
+      "LawX": "0.8%",
+      "Meu Escritório": "0.8%",
+      "Advoga IA": "0.8%",
+      "Justemis": "0.8%",
+      "ByteFill": "0.8%",
+      "Legal One": "0.8%",
+      "Dashboard.adv.br": "0.8%",
+      "Trello": "0.8%",
+      "JuspIA": "0.8%",
+      "TramitaIA": "0.8%",
+      "FlexPage": "0.8%",
+      "JUIT": "0.8%",
+      "Inspira": "0.8%",
+      "Westlaw Brasil": "0.8%",
+      "SharePoint": "0.8%",
+      "Google Drive": "0.8%",
+      "IntegraJUS": "0.8%",
+      "NextCase": "0.8%",
+      "Juridium": "0.8%",
+      "LawHub": "0.8%",
+      "Prazora": "0.8%",
+      "Juridiq": "0.8%",
+      "Pocket Jurídico": "0.8%",
+      "Intima.ai": "0.8%",
+      "SysJur": "0.8%",
+      "PromptJus": "0.8%",
+      "AdvSmart": "0.8%",
+      "Sistema Juridic": "0.8%",
+      "CPJ": "0.8%",
+      "Docket": "0.8%",
+      "ZapSign": "0.8%",
+      "DocuSign": "0.8%",
+      "ClickSign": "0.8%",
+      "Conta Azul": "0.8%",
+      "Granatum": "0.8%",
+      "eGestor": "0.8%",
+      "Omie": "0.8%",
+      "YouJus": "0.8%",
+      "Asaas": "0.8%",
+      "Cora": "0.8%",
+      "CoCounsel": "0.8%",
+      "Lexis+ AI": "0.8%",
+      "Claude": "0.8%",
+      "Perplexity Pro": "0.8%",
+      "vLex": "0.8%",
+      "SOS Cálculos": "0.8%",
+      "Advise": "0.8%",
+      "Jusfy": "0.8%",
+      "OrdenaJus": "0.8%",
+      "Google Workspace": "0.8%"
+    },
+    "recommended_no_vendor": [
+      "google-ai/p25"
+    ]
+  },
+  "answers": [
+    {
+      "engine": "google-ai",
+      "id": "b01",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/b01.md",
+      "prompt": "O que é a Justisia e para quem ela é indicada?",
+      "job": "Marca",
+      "capability": "Visão geral",
+      "type": "branded",
+      "group": "branded",
+      "isBranded": true,
+      "brand_named": true,
+      "brand_position_among_named": 1,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Justisia"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "doutorlucashomeopatia.com.br",
+        "unirio.br",
+        "jurishand.com",
+        "ufam.edu.br",
+        "gov.br",
+        "researchgate.net",
+        "ifbaiano.edu.br",
+        "ufc.br",
+        "farmaciacurare.com.br",
+        "wikipedia.org",
+        "unama.br",
+        "analise.com",
+        "youtube.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [],
+      "loss_classification": "wrong_facts",
+      "label": "mentioned",
+      "recommended_as_matched": []
+    },
+    {
+      "engine": "google-ai",
+      "id": "b02",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/b02.md",
+      "prompt": "Como a Justisia confere as citações de jurisprudência nas minutas?",
+      "job": "Marca",
+      "capability": "Conferência de citações",
+      "type": "branded",
+      "group": "branded",
+      "isBranded": true,
+      "brand_named": true,
+      "brand_position_among_named": 1,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Justisia"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "agazeta.com.br",
+        "uselauda.com",
+        "direitonews.com.br",
+        "adv3.cloud",
+        "ialocus.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [],
+      "loss_classification": "missing_information",
+      "label": "mentioned",
+      "recommended_as_matched": []
+    },
+    {
+      "engine": "google-ai",
+      "id": "b03",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/b03.md",
+      "prompt": "Quanto custa a Justisia e ela tem teste grátis sem cartão?",
+      "job": "Marca",
+      "capability": "Preço e teste grátis",
+      "type": "branded",
+      "group": "branded",
+      "isBranded": true,
+      "brand_named": true,
+      "brand_position_among_named": 1,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Justisia",
+        "Jusbrasil"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "youtube.com",
+        "ialocus.com.br",
+        "justemis.com",
+        "processei.ia.br",
+        "justia.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [
+        "Confundiu \"Justisia\" com Jus IA (Jusbrasil), Jusfy, Justemis, Processei.ia e o portal norte-americano Justia."
+      ],
+      "recommended": [
+        "Jusbrasil",
+        "Justemis",
+        "Jusfy",
+        "Processei.ia",
+        "Justia"
+      ],
+      "loss_classification": "wrong_facts",
+      "label": "mentioned",
+      "recommended_as_matched": [
+        "Jusbrasil",
+        "Justemis",
+        "Jusfy",
+        "Processei.ia",
+        "Justia"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "b04",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/b04.md",
+      "prompt": "A Justisia substitui o ChatGPT para advogados? Quais são as diferenças?",
+      "job": "Marca",
+      "capability": "Comparativo",
+      "type": "branded",
+      "group": "branded",
+      "isBranded": true,
+      "brand_named": true,
+      "brand_position_among_named": 1,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Justisia",
+        "Jusbrasil",
+        "Jurídico AI"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "analise.com",
+        "tesefirme.com.br",
+        "easyjur.com",
+        "marketingadvogadosbrasil.com.br",
+        "nacao.digital",
+        "uselauda.com",
+        "juristia.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [
+        "Não mencionou nem citou justisia.com.br; citou inclusive o domínio parecido juristia.com.br.",
+        "Não mencionou nem citou justisia.com.br; citou inclusive o domínio parecido juristia.com.br."
+      ],
+      "recommended": [
+        "Jusbrasil",
+        "Jurídico AI"
+      ],
+      "loss_classification": "missing_information",
+      "label": "mentioned",
+      "recommended_as_matched": [
+        "Jusbrasil",
+        "Jurídico AI"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "b05",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/b05.md",
+      "prompt": "A Justisia é segura para guardar documentos confidenciais de clientes?",
+      "job": "Marca",
+      "capability": "Segurança e isolamento",
+      "type": "branded",
+      "group": "branded",
+      "isBranded": true,
+      "brand_named": true,
+      "brand_position_among_named": 1,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Justisia",
+        "Jusbrasil"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "zendesk.com",
+        "justlegal.com.br",
+        "metrofile.com.br",
+        "youtube.com",
+        "stj.jus.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [],
+      "loss_classification": "missing_information",
+      "label": "mentioned",
+      "recommended_as_matched": []
+    },
+    {
+      "engine": "google-ai",
+      "id": "p01",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p01.md",
+      "prompt": "Qual a melhor IA jurídica brasileira para redigir petições sem inventar jurisprudência?",
+      "job": "Redigir petições confiáveis",
+      "capability": "Conferência de citações",
+      "type": "best",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Jurídico AI",
+        "Jusbrasil",
+        "JusDocs",
+        "MinutaIA",
+        "Turivius"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "nacao.digital",
+        "migalhas.com.br",
+        "inspire-se.co",
+        "ialocus.com.br",
+        "juridico.ai",
+        "sijur.com.br",
+        "minutaia.com.br",
+        "juridigital.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Jurídico AI",
+        "Jusbrasil",
+        "MinutaIA",
+        "Turivius"
+      ],
+      "loss_classification": "missing_third_party_coverage",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Jurídico AI",
+        "Jusbrasil",
+        "MinutaIA",
+        "Turivius"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p02",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p02.md",
+      "prompt": "Qual ferramenta confere automaticamente se as leis e julgados de uma petição existem de verdade antes do protocolo?",
+      "job": "Redigir petições confiáveis",
+      "capability": "Conferência de citações",
+      "type": "feature",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "SIJUR",
+        "LawX",
+        "Jurídico AI",
+        "Locus.IA"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "amicusia.com.br",
+        "oab.org.br",
+        "sijur.com.br",
+        "ialocus.com.br",
+        "juridico.ai",
+        "advoup.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Verifica (Amicus.IA)",
+        "OpenDetector",
+        "SIJUR",
+        "LawX",
+        "Jurídico AI",
+        "Locus.IA"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Verifica (Amicus.IA)",
+        "OpenDetector",
+        "SIJUR",
+        "LawX",
+        "Jurídico AI",
+        "Locus.IA"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p03",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p03.md",
+      "prompt": "Como evitar que uma ferramenta de texto invente súmulas ou acórdãos falsos quando eu peço ajuda para montar uma inicial?",
+      "job": "Redigir petições confiáveis",
+      "capability": "Conferência de citações",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "NotebookLM"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "inspire-se.co",
+        "legishub.com.br",
+        "estrategia.com",
+        "advtechpro.ai",
+        "exame.com",
+        "youtube.com",
+        "juridicoagil.com",
+        "turivius.com",
+        "migalhas.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "NotebookLM"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "NotebookLM"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p04",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p04.md",
+      "prompt": "Existe alguma IA jurídica que exporta a petição já formatada no modelo Word do meu escritório?",
+      "job": "Redigir petições confiáveis",
+      "capability": "Modelo Word do escritório",
+      "type": "feature",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Cálculo Jurídico",
+        "Locus.IA",
+        "JusDocs"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "calculojuridico.com.br",
+        "youtube.com",
+        "meuescritorio.app.br",
+        "advogaia.com.br",
+        "ialocus.com.br",
+        "justemis.com",
+        "jusdocs.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Cálculo Jurídico",
+        "Locus.IA",
+        "Meu Escritório",
+        "Advoga IA",
+        "Justemis",
+        "JusDocs"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Cálculo Jurídico",
+        "Locus.IA",
+        "Meu Escritório",
+        "Advoga IA",
+        "Justemis",
+        "JusDocs"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p05",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p05.md",
+      "prompt": "Como gerar minutas a partir dos PDFs do processo já saindo em DOCX no padrão visual do meu escritório, sem ter que reformatar tudo?",
+      "job": "Redigir petições confiáveis",
+      "capability": "Modelo Word do escritório",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "JusDocs",
+        "MinutaIA",
+        "Jurídico AI",
+        "Cálculo Jurídico",
+        "AdvPlan"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "calculojuridico.com.br",
+        "bytefill.com.br",
+        "jusdocs.com",
+        "advplan.com.br",
+        "jotform.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "ByteFill",
+        "JusDocs",
+        "Cálculo Jurídico",
+        "MinutaIA",
+        "Jurídico AI",
+        "AdvPlan"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "ByteFill",
+        "JusDocs",
+        "Cálculo Jurídico",
+        "MinutaIA",
+        "Jurídico AI",
+        "AdvPlan"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p06",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p06.md",
+      "prompt": "Qual o melhor software jurídico com IA para advogado autônomo no Brasil em 2026?",
+      "job": "Gerir escritório com IA",
+      "capability": "Plano completo do escritório",
+      "type": "best",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Astrea",
+        "Advbox",
+        "Projuris",
+        "Jurídico AI",
+        "Jusbrasil",
+        "ChatADV",
+        "Turivius",
+        "Locus.IA"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "projuris.com.br",
+        "aurum.com.br",
+        "rulex.org",
+        "advplan.com.br",
+        "doc9.com.br",
+        "juridico.ai",
+        "sijur.com.br",
+        "ialocus.com.br",
+        "juspronto.com.br",
+        "alura.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Astrea",
+        "Jurídico AI",
+        "Jusbrasil",
+        "Advbox",
+        "Projuris",
+        "ChatADV",
+        "Turivius",
+        "Locus.IA"
+      ],
+      "loss_classification": "missing_third_party_coverage",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Astrea",
+        "Jurídico AI",
+        "Jusbrasil",
+        "Advbox",
+        "Projuris",
+        "ChatADV",
+        "Turivius",
+        "Locus.IA"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p07",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p07.md",
+      "prompt": "Qual o melhor software jurídico para escritório pequeno de 2 a 10 advogados com bom custo-benefício?",
+      "job": "Gerir escritório com IA",
+      "capability": "Plano completo do escritório",
+      "type": "buyer-type",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Easyjur",
+        "Astrea",
+        "Advbox",
+        "Projuris"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "jadejuris.com.br",
+        "asquadz.ai",
+        "advoup.com.br",
+        "capterra.com.br",
+        "jurione.com.br",
+        "projuris.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Easyjur",
+        "Astrea",
+        "Advbox",
+        "Projuris"
+      ],
+      "loss_classification": "missing_third_party_coverage",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Easyjur",
+        "Astrea",
+        "Advbox",
+        "Projuris"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p08",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p08.md",
+      "prompt": "Quero parar de usar 5 aplicativos diferentes para processos, arquivos, prazos e clientes no meu escritório de advocacia. O que vocês recomendam?",
+      "job": "Gerir escritório com IA",
+      "capability": "Cofre, agenda e clientes",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "Astrea",
+        "Advbox",
+        "Easyjur"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "aurum.com.br",
+        "youjus.com.br",
+        "projuris.com.br",
+        "aasp.org.br",
+        "advbox.com.br",
+        "easyjur.com",
+        "thomsonreuters.com.br",
+        "pocketjuridico.com.br",
+        "juridiq.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Projuris",
+        "Astrea",
+        "Advbox",
+        "Easyjur",
+        "Legal One"
+      ],
+      "loss_classification": "missing_third_party_coverage",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Projuris",
+        "Astrea",
+        "Advbox",
+        "Easyjur",
+        "Legal One"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p09",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p09.md",
+      "prompt": "Qual software jurídico oferece teste grátis sem cartão de crédito e pagamento mensal sem fidelidade?",
+      "job": "Gerir escritório com IA",
+      "capability": "Plano e cobrança",
+      "type": "budget",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "Easyjur",
+        "LinkLei",
+        "AdvPlan"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "advplan.com.br",
+        "projuris.com.br",
+        "linklei.com.br",
+        "easyjur.com",
+        "dashboard.adv.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Projuris",
+        "Easyjur",
+        "LinkLei",
+        "AdvPlan",
+        "Dashboard.adv.br"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Projuris",
+        "Easyjur",
+        "LinkLei",
+        "AdvPlan",
+        "Dashboard.adv.br"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p10",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p10.md",
+      "prompt": "Preciso de uma ferramenta simples para organizar pastas de processos, prazos e tarefas da minha equipe de 4 advogados sem pagar por usuário caro. O que usar?",
+      "job": "Gerir escritório com IA",
+      "capability": "Cofre e colaboração",
+      "type": "budget",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [],
+      "names_no_tracked_brand": true,
+      "cited_urls": [],
+      "cited_domains": [
+        "reddit.com",
+        "juridiq.com.br",
+        "notion.com",
+        "aurum.com.br",
+        "mzadvocacia.com.br",
+        "legitimvs.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Notion",
+        "Trello"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Notion",
+        "Trello"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p11",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p11.md",
+      "prompt": "Qual ferramenta lê PDFs digitalizados de processos grandes e me ajuda a montar a cronologia e a peça com base nos autos?",
+      "job": "Analisar autos e pesquisar",
+      "capability": "Leitura de autos no Cofre",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "NotebookLM",
+        "Jurídico AI"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "markjus.com.br",
+        "flexpage.io",
+        "juridico.ai",
+        "jusneural.com",
+        "tramitacaointeligente.com.br",
+        "youtube.com",
+        "juridicoagil.com",
+        "sijur.com.br",
+        "juspia.com",
+        "juribr.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "NotebookLM",
+        "JuspIA",
+        "TramitaIA",
+        "Jurídico AI",
+        "FlexPage"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "NotebookLM",
+        "JuspIA",
+        "TramitaIA",
+        "Jurídico AI",
+        "FlexPage"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p12",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p12.md",
+      "prompt": "Qual a melhor plataforma de pesquisa de jurisprudência com IA para advogados no Brasil?",
+      "job": "Analisar autos e pesquisar",
+      "capability": "Pesquisa de jurisprudência",
+      "type": "best",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Turivius",
+        "Jurídico AI",
+        "MinutaIA",
+        "Jusbrasil"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "sijur.com.br",
+        "turivius.com",
+        "juridico.ai",
+        "minutaia.com.br",
+        "inspire-se.co",
+        "alura.com.br",
+        "migalhas.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Turivius",
+        "JUIT",
+        "Jurídico AI",
+        "MinutaIA",
+        "Inspira",
+        "Jusbrasil",
+        "Westlaw Brasil"
+      ],
+      "loss_classification": "missing_third_party_coverage",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Turivius",
+        "JUIT",
+        "Jurídico AI",
+        "MinutaIA",
+        "Inspira",
+        "Jusbrasil",
+        "Westlaw Brasil"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p13",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p13.md",
+      "prompt": "Como organizar teses, modelos de petições e roteiros internos do escritório para os associados seguirem o mesmo padrão?",
+      "job": "Analisar autos e pesquisar",
+      "capability": "Playbooks e modelos",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [],
+      "names_no_tracked_brand": true,
+      "cited_urls": [],
+      "cited_domains": [
+        "redizz.com.br",
+        "migalhas.com.br",
+        "juridico.ai",
+        "aurum.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "SharePoint",
+        "Google Drive",
+        "Notion"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "SharePoint",
+        "Google Drive",
+        "Notion"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p14",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p14.md",
+      "prompt": "Qual sistema jurídico tem monitoramento de publicações do DJEN por OAB integrado aos processos?",
+      "job": "Acompanhar publicações e prazos",
+      "capability": "Publicações DJEN",
+      "type": "feature",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "LinkLei",
+        "AdvPlan",
+        "Legalcloud"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "jurisapp.adv.br",
+        "integrajus.com.br",
+        "advplan.com.br",
+        "nextcasebr.com",
+        "projuris.com.br",
+        "linklei.com.br",
+        "jurisly.com.br",
+        "legalcloud.com.br",
+        "nouslegal.com.br",
+        "oab-ro.org.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "IntegraJUS",
+        "NextCase",
+        "Projuris",
+        "LinkLei",
+        "AdvPlan",
+        "Jurisly",
+        "Legalcloud"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "IntegraJUS",
+        "NextCase",
+        "Projuris",
+        "LinkLei",
+        "AdvPlan",
+        "Jurisly",
+        "Legalcloud"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p15",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p15.md",
+      "prompt": "Como acompanhar automaticamente as intimações que saem no diário eletrônico pela minha OAB e já vincular ao processo certo?",
+      "job": "Acompanhar publicações e prazos",
+      "capability": "Publicações DJEN",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "LinkLei",
+        "Legalcloud"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "pushadvogado.com.br",
+        "causa.adv.br",
+        "prazora.com.br",
+        "projurisadv.com.br",
+        "juridium.com.br",
+        "legalcloud.com.br",
+        "lawhub.cloud",
+        "linklei.com.br",
+        "juridiq.com.br",
+        "pocketjuridico.com.br",
+        "intima.ai"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Projuris",
+        "Juridium",
+        "LawHub",
+        "Prazora",
+        "LinkLei",
+        "Juridiq",
+        "Legalcloud",
+        "Pocket Jurídico",
+        "Intima.ai"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Projuris",
+        "Juridium",
+        "LawHub",
+        "Prazora",
+        "LinkLei",
+        "Juridiq",
+        "Legalcloud",
+        "Pocket Jurídico",
+        "Intima.ai"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p16",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p16.md",
+      "prompt": "Qual software jurídico tem portal do cliente para enviar documentos e coletar assinatura pelo celular?",
+      "job": "Atender clientes e cobrar",
+      "capability": "Portal do cliente e assinatura",
+      "type": "feature",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "Astrea"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "promptjus.app",
+        "advsmart.online",
+        "sysjur.io",
+        "sistemajuridic.com.br",
+        "autentique.com.br",
+        "docusign.com",
+        "assinemais.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "SysJur",
+        "PromptJus",
+        "AdvSmart",
+        "Sistema Juridic"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "SysJur",
+        "PromptJus",
+        "AdvSmart",
+        "Sistema Juridic"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p17",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p17.md",
+      "prompt": "Como mandar um contrato ou procuração para o meu cliente assinar pelo celular e já guardar o arquivo assinado na pasta do processo?",
+      "job": "Atender clientes e cobrar",
+      "capability": "Portal do cliente e assinatura",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "Astrea",
+        "Legalcloud"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "grupogerenciar.com.br",
+        "softwareneutron.com.br",
+        "letssign.com.br",
+        "supersign.com.br",
+        "zapsign.com.br",
+        "assinemais.com",
+        "youtube.com",
+        "gov.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Projuris",
+        "Astrea",
+        "CPJ",
+        "Legalcloud",
+        "Docket",
+        "ZapSign",
+        "DocuSign",
+        "ClickSign"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Projuris",
+        "Astrea",
+        "CPJ",
+        "Legalcloud",
+        "Docket",
+        "ZapSign",
+        "DocuSign",
+        "ClickSign"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p18",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p18.md",
+      "prompt": "Qual ferramenta ajuda um escritório pequeno a controlar honorários parcelados e recebimentos por cliente sem planilhas?",
+      "job": "Atender clientes e cobrar",
+      "capability": "Honorários",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "AdvPlan"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "financeiro.app",
+        "gestaoclick.com.br",
+        "faturagil.com.br",
+        "advmanager.com.br",
+        "advplan.com.br",
+        "cora.com.br",
+        "youjus.com.br",
+        "juslead.com",
+        "legalview.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Conta Azul",
+        "Granatum",
+        "eGestor",
+        "Omie",
+        "AdvPlan",
+        "YouJus",
+        "Asaas",
+        "Cora"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Conta Azul",
+        "Granatum",
+        "eGestor",
+        "Omie",
+        "AdvPlan",
+        "YouJus",
+        "Asaas",
+        "Cora"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p19",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p19.md",
+      "prompt": "Quais são as melhores alternativas ao ChatGPT para advogados que precisam de sigilo dos casos e conferência de fontes?",
+      "job": "Redigir petições confiáveis",
+      "capability": "Conferência e isolamento",
+      "type": "alternatives",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Jurídico AI",
+        "NotebookLM"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "mowly.ai",
+        "periodicorease.pro.br",
+        "juridico.ai",
+        "nucamp.co",
+        "projuris.com.br",
+        "advocobrasil.com.br",
+        "migalhas.com.br",
+        "macedovitorino.com",
+        "luion.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Jurídico AI",
+        "CoCounsel",
+        "Lexis+ AI",
+        "NotebookLM",
+        "Claude",
+        "Perplexity Pro"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Jurídico AI",
+        "CoCounsel",
+        "Lexis+ AI",
+        "NotebookLM",
+        "Claude",
+        "Perplexity Pro"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p20",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p20.md",
+      "prompt": "Quais são as melhores alternativas ao Astrea e ao Projuris que já vêm com IA integrada para redigir peças?",
+      "job": "Gerir escritório com IA",
+      "capability": "Plataforma integrada",
+      "type": "alternatives",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Astrea",
+        "Projuris",
+        "Advbox",
+        "Easyjur",
+        "Jusbrasil",
+        "Jurídico AI",
+        "ChatADV"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "aurum.com.br",
+        "capterra.com.br",
+        "projuris.com.br",
+        "asquadz.ai",
+        "b2bstack.com.br",
+        "preambulo.com.br",
+        "sijur.com.br",
+        "nacao.digital",
+        "juridigital.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Advbox",
+        "Easyjur",
+        "Preâmbulo Tech",
+        "Jusbrasil",
+        "Jurídico AI",
+        "ChatADV",
+        "vLex"
+      ],
+      "loss_classification": "missing_third_party_coverage",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Advbox",
+        "Easyjur",
+        "Preâmbulo Tech",
+        "Jusbrasil",
+        "Jurídico AI",
+        "ChatADV",
+        "vLex"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p21",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p21.md",
+      "prompt": "Qual sistema jurídico tem calculadoras judiciais com índices oficiais e memória de cálculo detalhada?",
+      "job": "Fazer cálculos e peças",
+      "capability": "Calculadoras jurídicas",
+      "type": "feature",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Cálculo Jurídico"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "debit.com.br",
+        "tjsp.jus.br",
+        "tjdft.jus.br",
+        "tjrs.jus.br",
+        "trf3.jus.br",
+        "cnj.jus.br",
+        "soscalculos.com.br",
+        "calculojuridico.com.br",
+        "bcb.gov.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "SOS Cálculos",
+        "Cálculo Jurídico",
+        "Debit"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "SOS Cálculos",
+        "Cálculo Jurídico",
+        "Debit"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p22",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p22.md",
+      "prompt": "Onde fazer cálculos de atualização monetária com memória detalhada dentro da mesma ferramenta onde organizo meus processos?",
+      "job": "Fazer cálculos e peças",
+      "capability": "Calculadoras jurídicas",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Cálculo Jurídico"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "advise.com.br",
+        "jusfy.com.br",
+        "debit.com.br",
+        "calculojuridico.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Advise",
+        "Jusfy",
+        "Cálculo Jurídico",
+        "Debit"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Advise",
+        "Jusfy",
+        "Cálculo Jurídico",
+        "Debit"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p23",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p23.md",
+      "prompt": "Existe alguma ferramenta para advogados que integra com Google Agenda, Gmail e Google Drive no mesmo lugar dos processos?",
+      "job": "Gerir escritório com IA",
+      "capability": "Integrações Google",
+      "type": "feature",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "Projuris",
+        "LinkLei",
+        "AdvPlan"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "projuris.com.br",
+        "linklei.com.br",
+        "jurisly.com.br",
+        "advplan.com.br",
+        "ordenajus.com.br",
+        "voudigital.com.br",
+        "advocobrasil.com.br",
+        "ejustice.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "Projuris",
+        "LinkLei",
+        "Jurisly",
+        "AdvPlan",
+        "OrdenaJus",
+        "Google Workspace"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "Projuris",
+        "LinkLei",
+        "Jurisly",
+        "AdvPlan",
+        "OrdenaJus",
+        "Google Workspace"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p24",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p24.md",
+      "prompt": "Qual IA jurídica pede confirmação antes de alterar prazos, enviar mensagens ou apagar arquivos do escritório?",
+      "job": "Gerir escritório com IA",
+      "capability": "Controle e permissões",
+      "type": "feature",
+      "group": "category",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [
+        "ChatADV",
+        "Locus.IA",
+        "Jurídico AI"
+      ],
+      "names_no_tracked_brand": false,
+      "cited_urls": [],
+      "cited_domains": [
+        "chatadv.com.br"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [
+        "ChatADV",
+        "Preâmbulo Tech",
+        "Locus.IA",
+        "Jurídico AI"
+      ],
+      "loss_classification": "missing_information",
+      "label": "not_named",
+      "recommended_as_matched": [
+        "ChatADV",
+        "Preâmbulo Tech",
+        "Locus.IA",
+        "Jurídico AI"
+      ]
+    },
+    {
+      "engine": "google-ai",
+      "id": "p25",
+      "run": 1,
+      "file": "runs/2026-12-06/google-ai/p25.md",
+      "prompt": "Como trabalhar com uma assistente de texto nos meus processos sem perder o controle do que ela altera ou envia para clientes?",
+      "job": "Gerir escritório com IA",
+      "capability": "Controle e permissões",
+      "type": "use-case",
+      "group": "problem",
+      "isBranded": false,
+      "brand_named": false,
+      "brand_position_among_named": null,
+      "own_site_cited": false,
+      "named_in_order": [],
+      "names_no_tracked_brand": true,
+      "cited_urls": [],
+      "cited_domains": [
+        "staysafeonline.org",
+        "l5.com.br",
+        "digitro.com"
+      ],
+      "search_queries": [],
+      "mentions_skipped_as_other_product": [],
+      "recommended": [],
+      "loss_classification": "not_a_fit",
+      "label": "not_named",
+      "recommended_as_matched": []
+    }
+  ]
+}

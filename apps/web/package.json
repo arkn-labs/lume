@@ -46,7 +46,8 @@
     "deploy:workers-builds": "tsx scripts/deploy-workers-builds.ts",
     "preview:deploy": "tsx scripts/deploy-preview.ts",
     "db:migrate": "tsx scripts/migrate-postgres.ts",
-    "db:local": "tsx scripts/postgres-local.ts"
+    "db:local": "tsx scripts/postgres-local.ts",
+    "aeo": "tsx scripts/aeo/cli.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.22",

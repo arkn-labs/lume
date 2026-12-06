@@ -1,0 +1,148 @@
+{
+  "brand": "Justisia",
+  "aliases": [
+    "justisia.com.br"
+  ],
+  "domain": "justisia.com.br",
+  "sells": "software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios",
+  "description": "A Justisia é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios.",
+  "buyers": "advogados autônomos e pequenos escritórios de advocacia no Brasil",
+  "market": "BR",
+  "language": "pt-BR",
+  "pricing_path": "/planos",
+  "devtool": false,
+  "audiences": [
+    {
+      "title": "Advogados autônomos",
+      "blurb": "advogados solo no Brasil que precisam redigir petições sem alucinação, acompanhar prazos e atender clientes sem pagar várias ferramentas"
+    },
+    {
+      "title": "Pequenos escritórios de advocacia",
+      "blurb": "escritórios de 2 a 15 advogados que precisam reunir casos, Cofre de documentos, playbooks, honorários e portal do cliente num só lugar"
+    }
+  ],
+  "not_confused_with": [
+    {
+      "name": "Justitia",
+      "domain": "justitia.com.br",
+      "terms": [
+        "revista justitia",
+        "ministério público",
+        "revista acadêmica"
+      ]
+    },
+    {
+      "name": "Justia",
+      "domain": "justia.com",
+      "terms": [
+        "us supreme court",
+        "estados unidos",
+        "justia.com"
+      ]
+    },
+    {
+      "name": "Justicia (planta medicinal)",
+      "terms": [
+        "justicia pectoralis",
+        "justicia adhatoda",
+        "chambá",
+        "acanthaceae",
+        "fitoterapia",
+        "homeopatia"
+      ]
+    },
+    {
+      "name": "Juristia",
+      "domain": "juristia.com.br",
+      "terms": [
+        "juristia.com.br"
+      ]
+    }
+  ],
+  "banned_category_terms": [
+    "software jurídico",
+    "sistema jurídico",
+    "legaltech",
+    "lawtech",
+    "ia jurídica",
+    "inteligência artificial jurídica",
+    "gestão jurídica",
+    "controladoria jurídica",
+    "crm jurídico",
+    "erp jurídico"
+  ],
+  "competitors": {
+    "Astrea": {
+      "domain": "aurum.com.br",
+      "aliases": ["Aurum", "Aurum Astrea"]
+    },
+    "Projuris": {
+      "domain": "projuris.com.br",
+      "aliases": ["Projuris ADV"]
+    },
+    "Jusbrasil": {
+      "domain": "jusbrasil.com.br",
+      "aliases": ["Jus IA", "Jusbrasil IA"]
+    },
+    "Advbox": {
+      "domain": "advbox.com.br",
+      "aliases": ["ADVBOX"]
+    },
+    "Jurídico AI": {
+      "domain": "juridico.ai",
+      "aliases": ["Juridico AI", "Juridico.ai"]
+    },
+    "LawX": {
+      "domain": "lawx.ai",
+      "aliases": ["LawX AI"]
+    },
+    "Easyjur": {
+      "domain": "easyjur.com",
+      "aliases": ["EasyJur"]
+    },
+    "AdvPlan": {
+      "domain": "advplan.com.br",
+      "aliases": []
+    },
+    "Cálculo Jurídico": {
+      "domain": "calculojuridico.com.br",
+      "aliases": ["CJ IA", "CJ"]
+    },
+    "Locus.IA": {
+      "domain": "ialocus.com.br",
+      "aliases": ["Locus IA"]
+    },
+    "SIJUR": {
+      "domain": "sijur.com.br",
+      "aliases": []
+    },
+    "Turivius": {
+      "domain": "turivius.com",
+      "aliases": ["GPTuri"]
+    },
+    "MinutaIA": {
+      "domain": "minutaia.com.br",
+      "aliases": []
+    },
+    "JusDocs": {
+      "domain": "jusdocs.com",
+      "aliases": []
+    },
+    "LinkLei": {
+      "domain": "linklei.com.br",
+      "aliases": []
+    },
+    "ChatADV": {
+      "domain": "chatadv.com.br",
+      "aliases": []
+    },
+    "Legalcloud": {
+      "domain": "legalcloud.com.br",
+      "aliases": []
+    },
+    "NotebookLM": {
+      "domain": "notebooklm.google.com",
+      "aliases": ["Gemini Notebook"]
+    }
+  }
+}

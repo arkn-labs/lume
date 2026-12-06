@@ -84,6 +84,11 @@ const organization = {
   logo: `${siteUrl}icons/icon-512.png`,
   email: "contato@justisia.com.br",
   description: BRAND_CANONICAL,
+  knowsAbout: [
+    "Software jurídico com IA",
+    "Conferência de citações jurídicas na fonte",
+    "Gestão de escritórios de advocacia",
+  ],
 };
 const faq = {
   "@context": "https://schema.org",

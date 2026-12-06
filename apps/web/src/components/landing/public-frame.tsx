@@ -67,6 +67,9 @@ export function PublicFooter({ access = "route", className }: { access?: Access;
             <nav aria-label="Rodapé" className="flex flex-wrap content-center items-center justify-center gap-x-1 gap-y-1 p-6 sm:p-10 lg:col-span-4 lg:justify-start">
               <a {...accessLink(access, "entrar")} className={footerLink}>Entrar</a>
               <a {...accessLink(access, "criar")} className={footerLink}>Criar conta</a>
+              <Link prefetch={false} href="/planos" className={footerLink}>Planos</Link>
+              <Link prefetch={false} href="/conferencia-de-citacoes" className={footerLink}>Conferência de citações</Link>
+              <Link prefetch={false} href="/justisia-vs-chatgpt" className={footerLink}>Justisia vs. ChatGPT</Link>
               <Link prefetch={false} href="/client" className={footerLink}>Portal do cliente</Link>
               <a href={access === "anchor" ? "#perguntas" : "/#perguntas"} className={footerLink}>Perguntas</a>
               <a href="mailto:contato@justisia.com.br" className={footerLink}>contato@justisia.com.br</a>

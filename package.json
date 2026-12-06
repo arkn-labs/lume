@@ -21,7 +21,8 @@
     "integrations:admin": "pnpm --filter @k5/web integrations:admin",
     "integrations:build": "pnpm --filter @k5/web integrations:build",
     "judicial:admin": "pnpm --filter @k5/web judicial:admin",
-    "platform:admin": "pnpm --filter @k5/web platform:admin"
+    "platform:admin": "pnpm --filter @k5/web platform:admin",
+    "aeo": "pnpm --filter @k5/web aeo"
   },
   "devDependencies": {
     "turbo": "2.10.13",

@@ -1,0 +1,1928 @@
+[
+  {
+    "url": "https://migalhas.com.br",
+    "domain": "migalhas.com.br",
+    "kind": "editorial",
+    "citedCount": 5,
+    "highIntentCitedCount": 3,
+    "questionIds": [
+      "p01",
+      "p03",
+      "p12",
+      "p13",
+      "p19"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "JusDocs",
+      "Jusbrasil",
+      "MinutaIA",
+      "NotebookLM",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://inspire-se.co",
+    "domain": "inspire-se.co",
+    "kind": "editorial",
+    "citedCount": 3,
+    "highIntentCitedCount": 2,
+    "questionIds": [
+      "p01",
+      "p03",
+      "p12"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "JusDocs",
+      "Jusbrasil",
+      "MinutaIA",
+      "NotebookLM",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://nacao.digital",
+    "domain": "nacao.digital",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 2,
+    "questionIds": [
+      "p01",
+      "p20"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Easyjur",
+      "Jurídico AI",
+      "JusDocs",
+      "Jusbrasil",
+      "MinutaIA",
+      "Projuris",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juridigital.com.br",
+    "domain": "juridigital.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 2,
+    "questionIds": [
+      "p01",
+      "p20"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Easyjur",
+      "Jurídico AI",
+      "JusDocs",
+      "Jusbrasil",
+      "MinutaIA",
+      "Projuris",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://alura.com.br",
+    "domain": "alura.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 2,
+    "questionIds": [
+      "p06",
+      "p12"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Locus.IA",
+      "MinutaIA",
+      "Projuris",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juridiq.com.br",
+    "domain": "juridiq.com.br",
+    "kind": "editorial",
+    "citedCount": 3,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p08",
+      "p10",
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://asquadz.ai",
+    "domain": "asquadz.ai",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p07",
+      "p20"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Easyjur",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://capterra.com.br",
+    "domain": "capterra.com.br",
+    "kind": "directory",
+    "citedCount": 2,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p07",
+      "p20"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Easyjur",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advocobrasil.com.br",
+    "domain": "advocobrasil.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p19",
+      "p23"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Jurídico AI",
+      "LinkLei",
+      "NotebookLM",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://rulex.org",
+    "domain": "rulex.org",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p06"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Locus.IA",
+      "Projuris",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://doc9.com.br",
+    "domain": "doc9.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p06"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Locus.IA",
+      "Projuris",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juspronto.com.br",
+    "domain": "juspronto.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p06"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Locus.IA",
+      "Projuris",
+      "Turivius"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://dashboard.adv.br",
+    "domain": "dashboard.adv.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p09"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Easyjur",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://reddit.com",
+    "domain": "reddit.com",
+    "kind": "reddit",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p10"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://notion.com",
+    "domain": "notion.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p10"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://mzadvocacia.com.br",
+    "domain": "mzadvocacia.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p10"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://legitimvs.com.br",
+    "domain": "legitimvs.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p10"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://mowly.ai",
+    "domain": "mowly.ai",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p19"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://periodicorease.pro.br",
+    "domain": "periodicorease.pro.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p19"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://nucamp.co",
+    "domain": "nucamp.co",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p19"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://macedovitorino.com",
+    "domain": "macedovitorino.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p19"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://luion.com",
+    "domain": "luion.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p19"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://b2bstack.com.br",
+    "domain": "b2bstack.com.br",
+    "kind": "directory",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p20"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Easyjur",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://preambulo.com.br",
+    "domain": "preambulo.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 1,
+    "questionIds": [
+      "p20"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "ChatADV",
+      "Easyjur",
+      "Jurídico AI",
+      "Jusbrasil",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://youtube.com",
+    "domain": "youtube.com",
+    "kind": "youtube",
+    "citedCount": 4,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p03",
+      "p04",
+      "p11",
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Cálculo Jurídico",
+      "Jurídico AI",
+      "JusDocs",
+      "Legalcloud",
+      "Locus.IA",
+      "NotebookLM",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advoup.com.br",
+    "domain": "advoup.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p02",
+      "p07"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Jurídico AI",
+      "LawX",
+      "Locus.IA",
+      "Projuris",
+      "SIJUR"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juridicoagil.com",
+    "domain": "juridicoagil.com",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p03",
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://youjus.com.br",
+    "domain": "youjus.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p08",
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://pocketjuridico.com.br",
+    "domain": "pocketjuridico.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p08",
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jurisly.com.br",
+    "domain": "jurisly.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p14",
+      "p23"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://assinemais.com",
+    "domain": "assinemais.com",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16",
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://debit.com.br",
+    "domain": "debit.com.br",
+    "kind": "editorial",
+    "citedCount": 2,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21",
+      "p22"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://amicusia.com.br",
+    "domain": "amicusia.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p02"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "LawX",
+      "Locus.IA",
+      "SIJUR"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://oab.org.br",
+    "domain": "oab.org.br",
+    "kind": "official",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p02"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "LawX",
+      "Locus.IA",
+      "SIJUR"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://legishub.com.br",
+    "domain": "legishub.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p03"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://estrategia.com",
+    "domain": "estrategia.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p03"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advtechpro.ai",
+    "domain": "advtechpro.ai",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p03"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://exame.com",
+    "domain": "exame.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p03"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://meuescritorio.app.br",
+    "domain": "meuescritorio.app.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p04"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico",
+      "JusDocs",
+      "Locus.IA"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advogaia.com.br",
+    "domain": "advogaia.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p04"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico",
+      "JusDocs",
+      "Locus.IA"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://justemis.com",
+    "domain": "justemis.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p04"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico",
+      "JusDocs",
+      "Locus.IA"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://bytefill.com.br",
+    "domain": "bytefill.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p05"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Cálculo Jurídico",
+      "Jurídico AI",
+      "JusDocs",
+      "MinutaIA"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jotform.com",
+    "domain": "jotform.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p05"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Cálculo Jurídico",
+      "Jurídico AI",
+      "JusDocs",
+      "MinutaIA"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jadejuris.com.br",
+    "domain": "jadejuris.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p07"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jurione.com.br",
+    "domain": "jurione.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p07"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://aasp.org.br",
+    "domain": "aasp.org.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p08"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://thomsonreuters.com.br",
+    "domain": "thomsonreuters.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p08"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Advbox",
+      "Astrea",
+      "Easyjur",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://markjus.com.br",
+    "domain": "markjus.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://flexpage.io",
+    "domain": "flexpage.io",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jusneural.com",
+    "domain": "jusneural.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://tramitacaointeligente.com.br",
+    "domain": "tramitacaointeligente.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juspia.com",
+    "domain": "juspia.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juribr.com.br",
+    "domain": "juribr.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p11"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Jurídico AI",
+      "NotebookLM"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://redizz.com.br",
+    "domain": "redizz.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p13"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jurisapp.adv.br",
+    "domain": "jurisapp.adv.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p14"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://integrajus.com.br",
+    "domain": "integrajus.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p14"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://nextcasebr.com",
+    "domain": "nextcasebr.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p14"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://nouslegal.com.br",
+    "domain": "nouslegal.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p14"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://oab-ro.org.br",
+    "domain": "oab-ro.org.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p14"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://pushadvogado.com.br",
+    "domain": "pushadvogado.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://causa.adv.br",
+    "domain": "causa.adv.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://prazora.com.br",
+    "domain": "prazora.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://projurisadv.com.br",
+    "domain": "projurisadv.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juridium.com.br",
+    "domain": "juridium.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://lawhub.cloud",
+    "domain": "lawhub.cloud",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://intima.ai",
+    "domain": "intima.ai",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p15"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Legalcloud",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://promptjus.app",
+    "domain": "promptjus.app",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advsmart.online",
+    "domain": "advsmart.online",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://sysjur.io",
+    "domain": "sysjur.io",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://sistemajuridic.com.br",
+    "domain": "sistemajuridic.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://autentique.com.br",
+    "domain": "autentique.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://docusign.com",
+    "domain": "docusign.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p16"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://grupogerenciar.com.br",
+    "domain": "grupogerenciar.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://softwareneutron.com.br",
+    "domain": "softwareneutron.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://letssign.com.br",
+    "domain": "letssign.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://supersign.com.br",
+    "domain": "supersign.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://zapsign.com.br",
+    "domain": "zapsign.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://gov.br",
+    "domain": "gov.br",
+    "kind": "official",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p17"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Astrea",
+      "Legalcloud",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://financeiro.app",
+    "domain": "financeiro.app",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://gestaoclick.com.br",
+    "domain": "gestaoclick.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://faturagil.com.br",
+    "domain": "faturagil.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advmanager.com.br",
+    "domain": "advmanager.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://cora.com.br",
+    "domain": "cora.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://juslead.com",
+    "domain": "juslead.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://legalview.com.br",
+    "domain": "legalview.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p18"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://tjsp.jus.br",
+    "domain": "tjsp.jus.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://tjdft.jus.br",
+    "domain": "tjdft.jus.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://tjrs.jus.br",
+    "domain": "tjrs.jus.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://trf3.jus.br",
+    "domain": "trf3.jus.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://cnj.jus.br",
+    "domain": "cnj.jus.br",
+    "kind": "official",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://soscalculos.com.br",
+    "domain": "soscalculos.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://bcb.gov.br",
+    "domain": "bcb.gov.br",
+    "kind": "official",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p21"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://advise.com.br",
+    "domain": "advise.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p22"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://jusfy.com.br",
+    "domain": "jusfy.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p22"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "Cálculo Jurídico"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://ordenajus.com.br",
+    "domain": "ordenajus.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p23"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://voudigital.com.br",
+    "domain": "voudigital.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p23"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://ejustice.com.br",
+    "domain": "ejustice.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p23"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [
+      "AdvPlan",
+      "LinkLei",
+      "Projuris"
+    ],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://staysafeonline.org",
+    "domain": "staysafeonline.org",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p25"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://l5.com.br",
+    "domain": "l5.com.br",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p25"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  },
+  {
+    "url": "https://digitro.com",
+    "domain": "digitro.com",
+    "kind": "editorial",
+    "citedCount": 1,
+    "highIntentCitedCount": 0,
+    "questionIds": [
+      "p25"
+    ],
+    "engines": [
+      "google-ai"
+    ],
+    "competitorsInAnswers": [],
+    "brandMentionedInAnswers": false
+  }
+]

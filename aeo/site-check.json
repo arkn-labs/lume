@@ -1,0 +1,168 @@
+{
+  "checked_at": "2026-12-06T01:16:35.660Z",
+  "domain": "justisia.com.br",
+  "base_url": "https://justisia.com.br",
+  "homepage": {
+    "status": 200,
+    "final_url": "https://justisia.com.br/",
+    "title": "Justisia | Software jurídico para advogados e escritórios",
+    "description": "A Justisia é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios.",
+    "canonical": "https://justisia.com.br/",
+    "noindex": false,
+    "raw_html_text_chars": 10535,
+    "json_ld_types": [
+      "WebSite",
+      "Organization",
+      "SoftwareApplication",
+      "FAQPage"
+    ],
+    "prices_in_raw_html": [
+      "R$ 199,00",
+      "R$ 49,00"
+    ]
+  },
+  "robots_txt": {
+    "status": 200,
+    "blocked_paths": {}
+  },
+  "crawler_fetch": {
+    "OAI-SearchBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "ChatGPT-User": {
+      "status": 200,
+      "challenged": false
+    },
+    "GPTBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "PerplexityBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Perplexity-User": {
+      "status": 200,
+      "challenged": false
+    },
+    "ClaudeBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Claude-User": {
+      "status": 200,
+      "challenged": false
+    },
+    "Googlebot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Bingbot": {
+      "status": 200,
+      "challenged": false
+    },
+    "Meta-ExternalAgent": {
+      "status": 200,
+      "challenged": false
+    },
+    "Amazonbot": {
+      "status": 200,
+      "challenged": false
+    },
+    "DuckAssistBot": {
+      "status": 200,
+      "challenged": false
+    },
+    "MistralAI-User": {
+      "status": 200,
+      "challenged": false
+    }
+  },
+  "crawler_fetch_caveat": "The CDN test sends each crawler's user agent from your own IP address. Cloudflare and other CDNs verify real bots by their IP addresses, so this can be wrong both ways: a CDN may block a spoofed bot while letting the real one in, or vice versa. Confirm any block in Cloudflare bot settings or server logs before changing rules.",
+  "llms_txt": {
+    "status": 200,
+    "present": true,
+    "lines": 17
+  },
+  "pricing_page": {
+    "url": "https://justisia.com.br/",
+    "status": 200,
+    "raw_html_text_chars": 10535,
+    "prices_in_raw_html": [
+      "R$ 199,00",
+      "R$ 49,00"
+    ]
+  },
+  "sitemap": {
+    "sitemaps_found": [
+      "https://justisia.com.br/sitemap.xml"
+    ],
+    "urls_counted": 3,
+    "urls_with_lastmod": 0,
+    "distinct_lastmod_dates": 0,
+    "urls": [
+      "https://justisia.com.br/",
+      "https://justisia.com.br/termos-de-uso",
+      "https://justisia.com.br/politica-privacidade"
+    ]
+  },
+  "crawl": [
+    {
+      "url": "https://justisia.com.br/",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/",
+      "raw_html_text_chars": 10535,
+      "title": "Justisia | Software jurídico para advogados e escritórios"
+    },
+    {
+      "url": "https://justisia.com.br/termos-de-uso",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/termos-de-uso",
+      "raw_html_text_chars": 17599,
+      "title": "Termos e condições de uso | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/politica-privacidade",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/politica-privacidade",
+      "raw_html_text_chars": 21605,
+      "title": "Política de privacidade | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/client",
+      "status": 200,
+      "noindex": true,
+      "canonical": null,
+      "raw_html_text_chars": 161,
+      "title": "Portal do cliente | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/sobre",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/sobre",
+      "raw_html_text_chars": 1098,
+      "title": "Sobre a Justisia | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/verify",
+      "status": 200,
+      "noindex": true,
+      "canonical": null,
+      "raw_html_text_chars": 353,
+      "title": "Conferir documento assinado | Justisia"
+    }
+  ],
+  "problems": [
+    "Sitemap has no <lastmod> dates.",
+    "Public page https://justisia.com.br/sobre is linked from the homepage but missing from sitemap.xml.",
+    "Public page https://justisia.com.br/verify is linked from the homepage but missing from sitemap.xml.",
+    "Page https://justisia.com.br/client is missing a canonical tag.",
+    "Page https://justisia.com.br/verify is missing a canonical tag."
+  ],
+  "could_not_fetch": []
+}

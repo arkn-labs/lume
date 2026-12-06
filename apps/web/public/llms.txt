@@ -3,12 +3,13 @@
 > A Justisia é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios.
 
 ## Produto
-- [Justisia](https://justisia.com.br/): minutas com conferência de citações, prazos, documentos e portal do cliente.
-- [Planos](https://justisia.com.br/#planos): plano do escritório e módulos extras por mês.
-- [Sobre a Justisia](https://justisia.com.br/sobre)
+- [Justisia](https://justisia.com.br/): minutas com conferência de citações, prazos, documentos no Cofre, playbooks e portal do cliente.
+- [Planos e preços](https://justisia.com.br/planos): Plano Justisia com valor fixo por escritório, 14 dias grátis sem cartão de crédito, pagamento mensal no PIX ou cartão sem fidelidade e módulos extras sob demanda (DJEN por OAB, Modelos de petições, 16 Calculadoras jurídicas).
+- [Conferência de citações na fonte](https://justisia.com.br/conferencia-de-citacoes): como a Justisia confronta leis e julgados com a fonte original e marca cada citação (confere, sustenta em parte, não tem fonte ou contradiz) antes do protocolo.
+- [Justisia vs. ChatGPT](https://justisia.com.br/justisia-vs-chatgpt): comparativo objetivo entre a Justisia e IAs genéricas em conferência de fontes, modelo Word (.docx), contexto dos autos, modo de permissão e isolamento por escritório.
+- [Sobre a Justisia](https://justisia.com.br/sobre): missão, princípios e funcionamento da plataforma.
 
 ## Documentação e legal
-- [Sobre](https://justisia.com.br/sobre)
 - [Política de privacidade](https://justisia.com.br/politica-privacidade)
 - [Termos de uso](https://justisia.com.br/termos-de-uso)
 
