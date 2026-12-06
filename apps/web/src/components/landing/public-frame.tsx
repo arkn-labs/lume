@@ -70,6 +70,7 @@ export function PublicFooter({ access = "route", className }: { access?: Access;
               <Link prefetch={false} href="/planos" className={footerLink}>Planos</Link>
               <Link prefetch={false} href="/conferencia-de-citacoes" className={footerLink}>Conferência de citações</Link>
               <Link prefetch={false} href="/justisia-vs-chatgpt" className={footerLink}>Justisia vs. ChatGPT</Link>
+              <Link prefetch={false} href="/justisia-vs-claude" className={footerLink}>Justisia vs. Claude</Link>
               <Link prefetch={false} href="/client" className={footerLink}>Portal do cliente</Link>
               <a href={access === "anchor" ? "#perguntas" : "/#perguntas"} className={footerLink}>Perguntas</a>
               <a href="mailto:contato@justisia.com.br" className={footerLink}>contato@justisia.com.br</a>

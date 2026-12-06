@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-06T01:16:35.660Z",
+  "checked_at": "2026-12-06T20:19:23.071Z",
   "domain": "justisia.com.br",
   "base_url": "https://justisia.com.br",
   "homepage": {
@@ -9,7 +9,7 @@
     "description": "A Justisia é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios.",
     "canonical": "https://justisia.com.br/",
     "noindex": false,
-    "raw_html_text_chars": 10535,
+    "raw_html_text_chars": 10587,
     "json_ld_types": [
       "WebSite",
       "Organization",
@@ -83,12 +83,12 @@
   "llms_txt": {
     "status": 200,
     "present": true,
-    "lines": 17
+    "lines": 18
   },
   "pricing_page": {
-    "url": "https://justisia.com.br/",
+    "url": "https://justisia.com.br/planos",
     "status": 200,
-    "raw_html_text_chars": 10535,
+    "raw_html_text_chars": 2438,
     "prices_in_raw_html": [
       "R$ 199,00",
       "R$ 49,00"
@@ -98,11 +98,15 @@
     "sitemaps_found": [
       "https://justisia.com.br/sitemap.xml"
     ],
-    "urls_counted": 3,
-    "urls_with_lastmod": 0,
-    "distinct_lastmod_dates": 0,
+    "urls_counted": 7,
+    "urls_with_lastmod": 7,
+    "distinct_lastmod_dates": 2,
     "urls": [
       "https://justisia.com.br/",
+      "https://justisia.com.br/planos",
+      "https://justisia.com.br/conferencia-de-citacoes",
+      "https://justisia.com.br/justisia-vs-chatgpt",
+      "https://justisia.com.br/sobre",
       "https://justisia.com.br/termos-de-uso",
       "https://justisia.com.br/politica-privacidade"
     ]
@@ -113,15 +117,47 @@
       "status": 200,
       "noindex": false,
       "canonical": "https://justisia.com.br/",
-      "raw_html_text_chars": 10535,
+      "raw_html_text_chars": 10587,
       "title": "Justisia | Software jurídico para advogados e escritórios"
+    },
+    {
+      "url": "https://justisia.com.br/planos",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/planos",
+      "raw_html_text_chars": 2438,
+      "title": "Planos e preços da Justisia | 14 dias grátis sem cartão | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/conferencia-de-citacoes",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/conferencia-de-citacoes",
+      "raw_html_text_chars": 2629,
+      "title": "Conferência de citações jurídicas na fonte | Justisia | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/justisia-vs-chatgpt",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/justisia-vs-chatgpt",
+      "raw_html_text_chars": 3839,
+      "title": "Justisia vs. ChatGPT para advogados | Conferência de fontes e sigilo | Justisia"
+    },
+    {
+      "url": "https://justisia.com.br/sobre",
+      "status": 200,
+      "noindex": false,
+      "canonical": "https://justisia.com.br/sobre",
+      "raw_html_text_chars": 1150,
+      "title": "Sobre a Justisia | Justisia"
     },
     {
       "url": "https://justisia.com.br/termos-de-uso",
       "status": 200,
       "noindex": false,
       "canonical": "https://justisia.com.br/termos-de-uso",
-      "raw_html_text_chars": 17599,
+      "raw_html_text_chars": 17651,
       "title": "Termos e condições de uso | Justisia"
     },
     {
@@ -129,40 +165,28 @@
       "status": 200,
       "noindex": false,
       "canonical": "https://justisia.com.br/politica-privacidade",
-      "raw_html_text_chars": 21605,
+      "raw_html_text_chars": 21657,
       "title": "Política de privacidade | Justisia"
     },
     {
       "url": "https://justisia.com.br/client",
       "status": 200,
       "noindex": true,
-      "canonical": null,
+      "canonical": "https://justisia.com.br/client",
       "raw_html_text_chars": 161,
       "title": "Portal do cliente | Justisia"
-    },
-    {
-      "url": "https://justisia.com.br/sobre",
-      "status": 200,
-      "noindex": false,
-      "canonical": "https://justisia.com.br/sobre",
-      "raw_html_text_chars": 1098,
-      "title": "Sobre a Justisia | Justisia"
     },
     {
       "url": "https://justisia.com.br/verify",
       "status": 200,
       "noindex": true,
-      "canonical": null,
+      "canonical": "https://justisia.com.br/verify",
       "raw_html_text_chars": 353,
       "title": "Conferir documento assinado | Justisia"
     }
   ],
   "problems": [
-    "Sitemap has no <lastmod> dates.",
-    "Public page https://justisia.com.br/sobre is linked from the homepage but missing from sitemap.xml.",
-    "Public page https://justisia.com.br/verify is linked from the homepage but missing from sitemap.xml.",
-    "Page https://justisia.com.br/client is missing a canonical tag.",
-    "Page https://justisia.com.br/verify is missing a canonical tag."
+    "Page https://justisia.com.br/client has very little raw HTML text (161 chars)."
   ],
   "could_not_fetch": []
 }

@@ -15,7 +15,7 @@ const description =
   "Um plano fixo por escritório, 14 dias grátis sem cadastrar cartão, pagamento mensal no PIX ou cartão e sem fidelidade. Veja o que está incluído no Plano Justisia e nos módulos extras.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   alternates: { canonical: pageUrl },
   robots: { index: true, follow: true },

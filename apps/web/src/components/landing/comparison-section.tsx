@@ -1,6 +1,13 @@
+import Link from "next/link";
 import { CheckIcon } from "@/components/ui/icons";
+import { quietLink } from "@/components/landing/public-frame";
 
 const COMPARISON_ROWS = [
+  {
+    topic: "Escritório integrado em todas as áreas",
+    justisia: "Uma única agente atua em casos, Cofre, agenda de prazos, tarefas, clientes, playbooks, honorários, DJEN e portal do cliente — sem copiar e colar entre 5 ferramentas.",
+    generic: "Fica presa numa janela de chat isolada; você continua precisando de planilhas, drive externo, agenda e outro sistema para processos e clientes.",
+  },
   {
     topic: "Conferência de citações",
     justisia: "Compara cada norma e julgado com a fonte original e marca no texto o que confere, sustenta em parte, não tem fonte ou contradiz.",
@@ -34,19 +41,19 @@ const COMPARISON_ROWS = [
 ] as const;
 
 /**
- * Sober process comparison between Justisia and a generic AI chat, styled on the landing's
- * list-of-facts hairlines without marketing hype or unverified claims.
+ * Sober process comparison between Justisia and generic AI subscriptions (ChatGPT, Claude),
+ * styled on the landing's list-of-facts hairlines without marketing hype or unverified claims.
  */
-export function LandingComparison() {
+export function LandingComparison({ showLinks = true }: { showLinks?: boolean }) {
   return (
     <section id="comparativo" aria-labelledby="comparativo-title" className="scroll-mt-24 px-5 py-24 sm:px-8 lg:py-32">
       <div className="mx-auto max-w-[1240px]">
-        <div className="max-w-[60ch]">
+        <div className="max-w-[62ch]">
           <h2 id="comparativo-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">
-            Justisia e IA genérica no dia a dia do caso
+            Justisia e assinaturas genéricas de IA (ChatGPT, Claude)
           </h2>
           <p className="mt-5 text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">
-            A diferença não está em gerar texto mais rápido, e sim em conferir a fonte, respeitar o padrão do escritório e fechar o fluxo até a assinatura.
+            Um chat genérico gera texto solto fora da sua rotina. Na Justisia, todo o escritório funciona integrado ao lado de uma agente jurídica capaz de atuar em todas as áreas do caso — da leitura dos autos e conferência na fonte até os prazos, o Word do escritório e a assinatura do cliente.
           </p>
         </div>
 
@@ -57,7 +64,7 @@ export function LandingComparison() {
           >
             <span>Etapa</span>
             <span className="text-foreground">Na Justisia</span>
-            <span>Em uma IA genérica</span>
+            <span>No ChatGPT, Claude ou IA genérica</span>
           </div>
 
           <dl>
@@ -78,9 +85,9 @@ export function LandingComparison() {
                     {row.justisia}
                   </span>
                 </dd>
-                <dd className="text-[15.5px] leading-relaxed text-pretty text-muted-foreground md:pl-0 pl-6.5">
+                <dd className="pl-6.5 text-[15.5px] leading-relaxed text-pretty text-muted-foreground md:pl-0">
                   <span className="mb-0.5 block text-[12.5px] font-medium text-subtle-foreground md:hidden">
-                    Em uma IA genérica
+                    No ChatGPT, Claude ou IA genérica
                   </span>
                   {row.generic}
                 </dd>
@@ -88,6 +95,21 @@ export function LandingComparison() {
             ))}
           </dl>
         </div>
+
+        {showLinks && (
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            <span className="mr-2 text-[14px] text-muted-foreground">Veja o comparativo detalhado:</span>
+            <Link href="/justisia-vs-chatgpt" className={quietLink}>
+              Justisia vs. ChatGPT →
+            </Link>
+            <Link href="/justisia-vs-claude" className={quietLink}>
+              Justisia vs. Claude →
+            </Link>
+            <Link href="/conferencia-de-citacoes" className={quietLink}>
+              Conferência de citações na fonte →
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

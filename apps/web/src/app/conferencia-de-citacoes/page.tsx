@@ -11,7 +11,7 @@ const description =
   "Entenda como a Justisia confere cada lei, súmula e julgado contra a fonte original antes do protocolo, marcando o que confere, sustenta em parte, não tem fonte ou contradiz.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   alternates: { canonical: pageUrl },
   robots: { index: true, follow: true },

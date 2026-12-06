@@ -12,7 +12,7 @@ const description =
   "Compare a Justisia com o ChatGPT e IAs genéricas no trabalho jurídico: conferência de citações na fonte, modelo Word do escritório, contexto dos autos, permissões e isolamento por escritório.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   alternates: { canonical: pageUrl },
   robots: { index: true, follow: true },
@@ -88,13 +88,16 @@ export default function JustisiaVsChatgptPage() {
             <Link href={accessPath("criar")} className={inkPill}>
               Testar a Justisia por {TRIAL_DAYS} dias grátis
             </Link>
+            <Link href="/justisia-vs-claude" className={quietLink}>
+              Ver Justisia vs. Claude
+            </Link>
             <Link href="/planos" className={quietLink}>
               Ver planos e preços
             </Link>
           </div>
         </section>
 
-        <LandingComparison />
+        <LandingComparison showLinks={false} />
 
         <section
           aria-labelledby="sigilo-title"

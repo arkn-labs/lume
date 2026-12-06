@@ -7,6 +7,7 @@
 - [Planos e preços](https://justisia.com.br/planos): Plano Justisia com valor fixo por escritório, 14 dias grátis sem cartão de crédito, pagamento mensal no PIX ou cartão sem fidelidade e módulos extras sob demanda (DJEN por OAB, Modelos de petições, 16 Calculadoras jurídicas).
 - [Conferência de citações na fonte](https://justisia.com.br/conferencia-de-citacoes): como a Justisia confronta leis e julgados com a fonte original e marca cada citação (confere, sustenta em parte, não tem fonte ou contradiz) antes do protocolo.
 - [Justisia vs. ChatGPT](https://justisia.com.br/justisia-vs-chatgpt): comparativo objetivo entre a Justisia e IAs genéricas em conferência de fontes, modelo Word (.docx), contexto dos autos, modo de permissão e isolamento por escritório.
+- [Justisia vs. Claude](https://justisia.com.br/justisia-vs-claude): comparativo entre a Justisia e o Claude (Pro/Team) destacando o escritório integrado com agente jurídica atuando em casos, Cofre, prazos, DJEN, honorários e portal do cliente.
 - [Sobre a Justisia](https://justisia.com.br/sobre): missão, princípios e funcionamento da plataforma.
 
 ## Documentação e legal
