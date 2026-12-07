@@ -111,7 +111,7 @@ function BentoCard({
     <section
       aria-label={title}
       aria-busy={busy}
-      className="horizon-card flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 transition-colors duration-150 ease-(--ease)"
+      className="horizon-card flex min-w-0 flex-col rounded-[10px] border border-border bg-card p-4 transition-colors duration-150 ease-(--ease)"
     >
       <header className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-[12.5px] font-medium text-muted-foreground">
@@ -160,7 +160,7 @@ function CustomizeBentoMenu({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/80 bg-card/80 px-2.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-9"
+          className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border/80 bg-card/85 px-2.5 text-[12px] font-medium text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-9"
         >
           <GridFourIcon className="size-3.5" aria-hidden="true" />
           Personalizar

@@ -20,8 +20,8 @@
   .lume-workspace[data-mode="collapsed"] .lume-panel-slot { flex: 0 0 auto; width: 0; margin-left: 0; }
   .lume-workspace[data-mode="collapsed"] .lume-panel { visibility: hidden; border: 0; box-shadow: none; }
   .lume-workspace[data-mode="collapsed"] .lume-panel-resize { display: none; }
-  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 1 1 0%; min-width: 400px; }
-  .lume-workspace[data-mode="floating"] .lume-panel-slot { flex: 0 0 auto; width: clamp(360px, var(--lume-panel-width, 400px), calc(100% - 400px)); }
+  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 1 1 0%; min-width: 420px; }
+  .lume-workspace[data-mode="floating"] .lume-panel-slot { flex: 0 0 auto; width: clamp(360px, var(--lume-panel-width, min(440px, 34vw)), calc(100% - 420px)); }
   .lume-workspace[data-mode="floating"] .lume-panel { background: var(--pane); border-right: 1px solid var(--border); }
   .lume-workspace[data-mode="floating"] .lume-panel-resize { display: flex; width: 10px; margin-inline: -5px; }
   .lume-workspace[data-mode="split"] .lume-canvas { flex: 1 1 0%; min-width: 360px; }

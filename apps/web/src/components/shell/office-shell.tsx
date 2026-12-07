@@ -108,7 +108,7 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
     if (from?.isConnected && from.offsetParent !== null) from.focus();
     else document.getElementById('main-content')?.focus();
   };
-  const toggleSig = () => setPanel(state.mode === 'collapsed' ? 'open' : 'collapsed');
+  const toggleSig = () => shell.setPanelMode(state.mode === 'collapsed' ? 'floating' : 'collapsed');
   function openNotifications(from: HTMLElement) { opener.current = from; setNotifications(true); }
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 

@@ -91,8 +91,8 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
     if (!isHomeHref(href)) shell?.open(HOME_HREF, 'Início');
   };
 
-  const openFocusedChat = () => {
-    shell?.setPanelMode('focused');
+  const openChatPanel = () => {
+    shell?.setPanelMode(panelMode === 'collapsed' ? 'floating' : panelMode);
   };
 
   const openModule = (target: string, label: string) => {
@@ -125,7 +125,7 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
           data-tutorial="navigation"
           aria-label={`Alternar modo ou módulo, atual: ${currentLabel}${attentionCount > 0 ? `, ${attentionCount} ${attentionCount === 1 ? 'alerta' : 'alertas'}` : ''}`}
           className={cn(
-            'horizon-hud-pill inline-flex h-8 max-w-[248px] items-center gap-2 rounded-full border border-border/80 bg-[var(--chrome-bg)] px-2.5 text-[13px] font-medium text-foreground backdrop-blur-md outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-[var(--chrome-hover)] focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong data-[state=open]:bg-[var(--chrome-hover)]',
+            'horizon-hud-pill inline-flex h-8 max-w-[232px] items-center gap-2 rounded-[7px] px-2.5 text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong',
             className,
           )}
         >
@@ -138,7 +138,7 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
           {attentionCount > 0 && (
             <span
               aria-hidden="true"
-              className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
+              className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
             >
               {badgeLabel}
             </span>
@@ -168,13 +168,13 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onSelect={openFocusedChat}
-          className={cn(isFocusedChat && 'bg-selected font-medium')}
+          onSelect={openChatPanel}
+          className={cn(panelMode !== 'collapsed' && 'bg-selected font-medium')}
         >
           <span className="grid size-4 shrink-0 place-items-center">
             <LumeLogo className="h-[14px] text-muted-foreground" />
           </span>
-          <span className="min-w-0 flex-1 truncate">Conversa com a Justisia</span>
+          <span className="min-w-0 flex-1 truncate">Painel da Justisia</span>
           {activity.state !== 'idle' && (
             <span
               aria-hidden="true"
@@ -184,7 +184,7 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
               )}
             />
           )}
-          {isFocusedChat && <CheckIcon className="size-3.5 text-foreground" aria-hidden="true" />}
+          {panelMode !== 'collapsed' && <CheckIcon className="size-3.5 text-foreground" aria-hidden="true" />}
         </DropdownMenuItem>
 
         <DropdownMenuItem onSelect={() => newRequest()}>

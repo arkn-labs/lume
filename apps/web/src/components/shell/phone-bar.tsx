@@ -15,7 +15,7 @@ import { useShell } from './shell-context';
 
 /** A 44px icon button of the phone's top bar, its glyph at 18px. */
 const barButton =
-  'relative grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-[var(--chrome-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-[var(--chrome-hover)]';
+  'relative grid size-11 shrink-0 place-items-center rounded-[7px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-[var(--chrome-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-[var(--chrome-hover)]';
 
 export type PhoneBarProps = {
   access: ShellAccess;
@@ -91,7 +91,7 @@ export function PhoneBar({ access, person, unread, pending, onSearch, onNotifica
         )}
 
         <div className="flex min-w-0 justify-center px-1">
-          <p className="inline-flex max-w-full items-center truncate rounded-full border border-border/60 bg-[var(--chrome-bg)] px-3 py-1 text-[13.5px] font-medium text-foreground">
+          <p className="inline-flex max-w-full items-center truncate rounded-[7px] border border-border/60 bg-[var(--chrome-bg)] px-3 py-1 text-[13.5px] font-medium text-foreground">
             <span className="truncate">{title}</span>
           </p>
         </div>

@@ -50,7 +50,7 @@ function CaseScope() {
       <SelectTrigger
         size="sm"
         aria-label="Caso ou pasta do pedido"
-        className="h-[30px] max-w-[min(220px,100%)] gap-1 rounded-full border-0 bg-transparent px-2.5 text-[12.5px] text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[size=sm]:h-[30px] max-md:h-10 max-md:data-[size=sm]:h-10 [&>svg]:size-3"
+        className="h-[30px] max-w-[min(220px,100%)] gap-1 rounded-[6px] border-0 bg-transparent px-2 text-[12.5px] text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[size=sm]:h-[30px] max-md:h-10 max-md:data-[size=sm]:h-10 [&>svg]:size-3"
       >
         <FolderSimpleIcon className="size-3.5 shrink-0" aria-hidden="true" />
         <SelectValue placeholder="Caso ou pasta" />
@@ -139,14 +139,14 @@ export function Inicio({
 
   const tabButton = (activeTab: boolean) =>
     cn(
-      'inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
+      'inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
       activeTab
         ? 'bg-selected text-foreground'
         : 'text-muted-foreground hover:bg-accent hover:text-foreground',
     );
 
   const headerIconButton =
-    'grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
+    'grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
 
   const headerLeft = (
     <div role="tablist" aria-label="Modo do comando da Justisia" className="flex items-center gap-1">
@@ -168,7 +168,7 @@ export function Inicio({
       >
         <span>Conversas</span>
         {conversations.length > 0 && (
-          <span className="rounded-full bg-muted px-1.5 py-0.25 text-[11px] text-muted-foreground tabular-nums">
+          <span className="rounded-[5px] bg-muted px-1.5 py-0.25 text-[11px] text-muted-foreground tabular-nums">
             {conversations.length}
           </span>
         )}
@@ -177,12 +177,12 @@ export function Inicio({
   );
 
   const headerRight = (
-    <Hint label="Abrir conversa completa com a Justisia">
+    <Hint label="Abrir painel lateral da Justisia">
       <button
         type="button"
-        aria-label="Abrir conversa completa com a Justisia"
+        aria-label="Abrir painel lateral da Justisia"
         className={headerIconButton}
-        onClick={() => shell?.setPanelMode('focused')}
+        onClick={() => shell?.setPanelMode('floating')}
       >
         <ArrowsOutIcon className="size-3.5" aria-hidden="true" />
       </button>
@@ -261,16 +261,16 @@ export function Inicio({
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
       <HorizonBackdrop />
 
-      <div className="relative z-10 flex flex-col gap-10 px-4 pt-20 pb-16 md:gap-12 md:px-8 md:pt-28">
+      <div className="relative z-10 flex flex-col gap-10 px-4 pt-24 pb-16 md:gap-12 md:px-8 md:pt-36">
         <section aria-labelledby="inicio-headline" className="mx-auto flex w-full max-w-[680px] flex-col gap-5">
           <div className="flex flex-col items-center gap-1.5 text-center">
-            <p className="text-xs font-medium text-foreground/75">
+            <p className="text-xs font-medium text-white/85 drop-shadow-[0_1px_6px_rgba(10,32,68,0.45)] dark:text-foreground/75 dark:drop-shadow-none">
               {hello}
-              {todayLabel ? <span className="text-foreground/55"> · {todayLabel}</span> : null}
+              {todayLabel ? <span className="text-white/70 dark:text-foreground/55"> · {todayLabel}</span> : null}
             </p>
             <h1
               id="inicio-headline"
-              className="text-center text-[24px] leading-[1.15] font-medium tracking-[-0.025em] text-balance text-foreground md:text-[30px]"
+              className="text-center text-[24px] leading-[1.15] font-medium tracking-[-0.025em] text-balance text-white drop-shadow-[0_1px_12px_rgba(10,32,68,0.48)] dark:text-foreground dark:drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)] md:text-[30px]"
             >
               Em que a Justisia pode ajudar hoje?
             </h1>

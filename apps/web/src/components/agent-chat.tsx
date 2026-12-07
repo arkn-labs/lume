@@ -8,10 +8,10 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/chat-scope';
-import { canonicalCanvasHref, isHomeHref, type MessageScope } from '@/lib/lume-workspace';
+import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, ArrowsInIcon, ArrowsOutIcon, CircleNotchIcon, ColumnsIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, ArrowsInIcon, ArrowsOutIcon, CircleNotchIcon, ClockCounterClockwiseIcon, ColumnsIcon, NotePencilIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
@@ -796,7 +796,12 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat relative flex min-h-0 flex-1 flex-col overflow-hidden">
         {isFocused && <HorizonBackdrop compact className="hidden md:block" />}
-        <ConversationTitle title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Justisia'}>
+        <ConversationTitle
+          title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Justisia'}
+          historyOpen={listOpen}
+          onToggleHistory={() => writeListOpen(!listOpen)}
+          onNewConversation={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))}
+        >
           {selectedId && starting === null && <ConversationFiles conversationId={selectedId} revision={filesRevision} references={references}
             open={filesOpen} onOpenChange={setFilesOpen} onOpen={href => void openResource(href, undefined, true)} />}
         </ConversationTitle>
@@ -897,20 +902,41 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
  * once, then "Arquivos desta conversa" at its right end; the Justisia logo in the sidebar collapses the panel. Novo pedido sits in
  * the sidebar, and a conversation is renamed or deleted from its row in Recentes or in the full list.
  */
-function ConversationTitle({ title, children }: { title: string; children?: ReactNode }) {
+function ConversationTitle({
+  title,
+  historyOpen,
+  onToggleHistory,
+  onNewConversation,
+  children,
+}: {
+  title: string;
+  historyOpen: boolean;
+  onToggleHistory(): void;
+  onNewConversation(): void;
+  children?: ReactNode;
+}) {
   const shell = useShell();
-  const { href } = useLumeState();
-  const onHome = isHomeHref(href);
   const focused = shell?.panelMode === 'focused';
-  const buttonClass = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  const buttonClass = "grid size-[30px] shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className={focused
       ? "lume-chat-title relative z-[1] hidden shrink-0 items-center gap-1 px-5 pt-14 pb-2 md:flex"
-      : "lume-chat-title relative z-[1] hidden h-12 shrink-0 items-center gap-0.5 border-b border-border/60 pr-2.5 pl-5 md:flex"}>
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      : "lume-chat-title relative z-[1] hidden h-12 shrink-0 items-center gap-0.5 border-b border-border/60 pr-2.5 pl-4 md:flex"}>
+      <Hint label={historyOpen ? 'Voltar à conversa' : 'Histórico de conversas'} side="bottom" align="start">
+        <button
+          type="button"
+          onClick={onToggleHistory}
+          aria-label={historyOpen ? 'Voltar à conversa' : 'Histórico de conversas'}
+          aria-pressed={historyOpen}
+          className={historyOpen ? `${buttonClass} bg-selected text-foreground` : buttonClass}
+        >
+          <ClockCounterClockwiseIcon className="size-4" aria-hidden="true" />
+        </button>
+      </Hint>
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
         <h2 className={focused
-          ? "min-w-0 truncate text-[13.5px] font-medium text-foreground/85"
-          : "min-w-0 truncate text-[13.5px] font-normal text-muted-foreground"}>{title}</h2>
+          ? "min-w-0 truncate text-[13.5px] font-medium text-foreground/90"
+          : "min-w-0 truncate text-[13.5px] font-medium text-foreground/85"}>{title}</h2>
         {shell?.activity.state === 'attention' && (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-brand-ink">
             <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
@@ -924,25 +950,31 @@ function ConversationTitle({ title, children }: { title: string; children?: Reac
           </span>
         )}
       </div>
+      <Hint label="Nova conversa" side="bottom" align="end">
+        <button type="button" onClick={onNewConversation} aria-label="Nova conversa" className={buttonClass}>
+          <NotePencilIcon className="size-4" aria-hidden="true" />
+        </button>
+      </Hint>
       {children}
       {shell && (
         <>
-          {!onHome && (
-            <>
-              <Hint label="Dividir tela igualmente com a Justisia" side="bottom" align="end">
-                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com a Justisia" aria-pressed={shell.panelMode === 'split'}
-                  className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
-                  <ColumnsIcon className="size-4" aria-hidden="true" />
-                </button>
-              </Hint>
-              <Hint label={shell.panelMode === 'focused' ? 'Restaurar painel da Justisia' : 'Expandir a Justisia'} side="bottom" align="end">
-                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Restaurar painel da Justisia' : 'Expandir a Justisia'}
-                  className={buttonClass}>
-                  {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-4" aria-hidden="true" /> : <ArrowsOutIcon className="size-4" aria-hidden="true" />}
-                </button>
-              </Hint>
-            </>
-          )}
+          <Hint label="Dividir tela igualmente com a Justisia" side="bottom" align="end">
+            <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com a Justisia" aria-pressed={shell.panelMode === 'split'}
+              className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
+              <ColumnsIcon className="size-4" aria-hidden="true" />
+            </button>
+          </Hint>
+          <Hint label={shell.panelMode === 'focused' ? 'Voltar para painel lateral' : 'Expandir a Justisia'} side="bottom" align="end">
+            <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Voltar para painel lateral' : 'Expandir a Justisia'}
+              className={buttonClass}>
+              {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-4" aria-hidden="true" /> : <ArrowsOutIcon className="size-4" aria-hidden="true" />}
+            </button>
+          </Hint>
+          <Hint label="Ocultar painel da Justisia" side="bottom" align="end">
+            <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Ocultar painel da Justisia" className={buttonClass}>
+              <XIcon className="size-4" aria-hidden="true" />
+            </button>
+          </Hint>
         </>
       )}
     </div>

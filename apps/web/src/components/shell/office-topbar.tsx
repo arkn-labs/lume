@@ -12,7 +12,6 @@ import {
   MagnifyingGlassIcon,
   MoonIcon,
   PlugIcon,
-  PlusIcon,
   QuestionIcon,
   ShieldIcon,
   SignOutIcon,
@@ -39,8 +38,8 @@ import { adminNavigation, lumeProfilePages, profileNavigation, tutorialNavigatio
 import { cn } from '@/lib/utils';
 import type { Person } from './account-menu';
 import { ModeSwitcher } from './mode-switcher';
+import { ModuleTabBar } from './module-tab-bar';
 import type { ShellAccess } from './modules';
-import { useNewRequest } from './office-sidebar';
 import { useShell, type LumeActivity } from './shell-context';
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -78,10 +77,10 @@ function useHistoryButtons() {
 }
 
 const hudPill =
-  'horizon-hud-pill relative inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-border/80 bg-[var(--chrome-bg)] text-muted-foreground backdrop-blur-md outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-[var(--chrome-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
+  'horizon-hud-pill relative inline-flex h-8 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
 
 const historyButton =
-  'grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35';
+  'grid size-7 shrink-0 place-items-center rounded-[5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-35';
 
 function TopbarAccountMenu({
   person,
@@ -117,9 +116,9 @@ function TopbarAccountMenu({
             type="button"
             data-tutorial="account"
             aria-label={`Conta de ${person.name}`}
-            className="horizon-hud-pill relative grid size-8 shrink-0 place-items-center rounded-full border border-border/80 bg-[var(--chrome-bg)] p-0.5 backdrop-blur-md outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-[var(--chrome-hover)] focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong data-[state=open]:bg-[var(--chrome-hover)]"
+            className="horizon-hud-pill relative grid size-8 shrink-0 place-items-center rounded-[7px] p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong"
           >
-            <Avatar name={person.name} src={person.avatarUrl} className="size-[26px] text-[11px] font-medium" />
+            <Avatar name={person.name} src={person.avatarUrl} className="size-[24px] rounded-[5px] text-[11px] font-medium" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={8} className="w-64 p-1.5">
@@ -224,7 +223,6 @@ export function OfficeTopbar({
   sigRef,
 }: OfficeTopbarProps) {
   const { href } = useLumeState();
-  const newRequest = useNewRequest();
   const history = useHistoryButtons();
   const theme = useThemeToggle();
   const searchKey = useShortcut('K');
@@ -250,8 +248,8 @@ export function OfficeTopbar({
           : 'relative z-20 border-b border-border/70 bg-background/85 backdrop-blur-md',
       )}
     >
-      {/* Left HUD cluster: Mode switcher + contextual history & quick new request */}
-      <div className="pointer-events-auto flex min-w-0 shrink-0 items-center gap-1.5">
+      {/* Left HUD cluster: Mode switcher + pinned/open module tabs + "+" module launcher */}
+      <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1.5">
         <ModeSwitcher
           access={access}
           panelMode={panelMode}
@@ -259,11 +257,13 @@ export function OfficeTopbar({
           attentionCount={unread}
         />
 
+        <ModuleTabBar access={access} />
+
         {!onHome && (
           <div
             role="group"
             aria-label="Histórico de navegação"
-            className="horizon-hud-pill inline-flex h-8 shrink-0 items-center rounded-full border border-border/80 bg-[var(--chrome-bg)] p-0.5 backdrop-blur-md"
+            className="horizon-hud-pill inline-flex h-8 shrink-0 items-center rounded-[7px] p-0.5"
           >
             <Hint label="Voltar" side="bottom">
               <button
@@ -289,17 +289,6 @@ export function OfficeTopbar({
             </Hint>
           </div>
         )}
-
-        <Hint label="Novo pedido para a Justisia" side="bottom">
-          <button
-            type="button"
-            aria-label="Novo pedido"
-            onClick={() => newRequest()}
-            className={cn(hudPill, 'size-8')}
-          >
-            <PlusIcon className="size-3.5" aria-hidden="true" />
-          </button>
-        </Hint>
       </div>
 
       {/* Right HUD cluster: Search ⌘K, Justisia toggle, Notifications, Theme, Account */}
@@ -361,7 +350,7 @@ export function OfficeTopbar({
             {unread > 0 && (
               <span
                 aria-hidden="true"
-                className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
+                className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
               >
                 {unread > 99 ? '99+' : unread}
               </span>
