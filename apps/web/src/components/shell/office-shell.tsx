@@ -29,8 +29,6 @@ export type OfficeShellProps = ShellAccess & {
   person: Person;
   /** The Lume's panel, mounted once and kept while it is collapsed. */
   lume: ReactNode;
-  /** A computer's header for a place the conversation opened in the right panel (documents bring their own). */
-  canvasBar?: ReactNode;
   children: ReactNode;
 };
 
@@ -47,7 +45,7 @@ const subscribeMobile = (listener: () => void) => {
  * (`PhoneBar`) takes over: its menu opens the sidebar sheet, and the conversation or the canvas fills
  * the screen under it. The chrome shares the workspace controller and keeps the chat mounted.
  */
-export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, canvasBar, children }: OfficeShellProps) {
+export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, children }: OfficeShellProps) {
   const pathname = usePathname();
   const access = useMemo<ShellAccess>(() => ({ platformAdmin, whatsappEnabled, adsEnabled }), [platformAdmin, whatsappEnabled, adsEnabled]);
   const { shell } = useRedesignShellState();
@@ -146,7 +144,6 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
         <div ref={row} className="relative flex min-h-0 min-w-0 flex-1">
           <section ref={canvas} tabIndex={-1} aria-label="Canvas do escritório"
             className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none">
-            {canvasBar}
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}
             <main id="main-content" tabIndex={-1} className="lume-canvas-content canvas-scroll flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">
               {children}

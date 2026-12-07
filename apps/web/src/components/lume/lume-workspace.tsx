@@ -6,7 +6,6 @@ import { documentKey } from '@/lib/document-ref';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowsOutIcon, XIcon } from '@/components/ui/icons';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeLogo } from '@/components/lume-logo';
 import { CanvasLoading } from './canvas-loading';
@@ -19,7 +18,6 @@ import { recordSessionVerified, resetSessionVerification, shouldVerifySession } 
 import { WorkspaceContext, type CanvasLayout, type WorkspaceActions } from './workspace-context';
 import type { WorkspaceMenuProps } from './workspace-menu';
 import { OfficeShell } from '@/components/shell/office-shell';
-import { Hint } from '@/components/ui/tooltip';
 import { CanvasHost, CanvasRegistry, CanvasFailure, canvasViewKey, type CanvasLeaf } from './canvas-host';
 import { registerWorkspaceNavigator } from './canvas-navigation';
 import { ConversationBridge, ConversationBridgeContext } from './conversation-bridge';
@@ -605,22 +603,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     if (canvasHidden && canvas?.contains(active)) panel?.focus();
   }, [chatHidden, canvasHidden]);
 
-  // A place the conversation opened beside it (documents bring their own header): its name, the whole
-  // area, and a close that gives the conversation the window back.
-  const canvasBar = !mobile && state.mode === 'floating' && !isDocumentHref(state.href) ? (
-    <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border pr-2 pl-4">
-      <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{state.resource?.title ?? ''}</p>
-      <Hint label="Esta tela ocupa toda a área e a conversa se recolhe. Ctrl J traz a conversa de volta." side="bottom">
-        <button type="button" className="lume-icon" aria-label="Abrir em toda a área" onClick={() => controller.dispatch({ type: 'mode', mode: 'collapsed' })}><ArrowsOutIcon /></button>
-      </Hint>
-      <Hint label="Fecha o painel. A conversa volta ao centro." side="bottom" align="end">
-        <button type="button" className="lume-icon" aria-label="Fechar painel" onClick={() => void closeCanvas()}><XIcon /></button>
-      </Hint>
-    </div>
-  ) : null;
   if (expired) return null;
   return <WorkspaceContext value={actions}><ConversationBridgeContext value={conversations}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
-    <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu} canvasBar={canvasBar}
+    <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu}
       lume={<>
         {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /></header>}
         {aiNoticeAccepted ? (chatOpened ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} /> : null) : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
