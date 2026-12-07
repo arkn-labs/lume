@@ -5,6 +5,30 @@ export type PinnedTab = {
   label: string;
 };
 
+export type SwitcherAnchor = {
+  href: string;
+  label: string;
+};
+
+/**
+ * Computes the destination displayed by the top-left ModeSwitcher:
+ * - When the user navigates to a route covered by a pinned tab, keep the previous non-pinned
+ *   anchor (falling back to `home` if the previous anchor itself became pinned).
+ * - When on a non-pinned route, update the anchor to the current destination.
+ */
+export function resolveSwitcherAnchor(params: {
+  previous: SwitcherAnchor;
+  current: SwitcherAnchor;
+  currentIsPinned: boolean;
+  previousIsPinned: boolean;
+  home: SwitcherAnchor;
+}): SwitcherAnchor {
+  if (params.currentIsPinned) {
+    return params.previousIsPinned ? params.home : params.previous;
+  }
+  return params.current;
+}
+
 const EMPTY_TABS: readonly PinnedTab[] = Object.freeze([]);
 const MAX_PINNED_TABS = 8;
 

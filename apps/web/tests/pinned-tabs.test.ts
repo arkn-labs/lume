@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   isTabPinned,
   parsePinnedTabs,
+  resolveSwitcherAnchor,
   serializePinnedTabs,
   togglePinnedTabList,
 } from '../src/components/shell/pinned-tabs';
@@ -36,4 +37,58 @@ test('togglePinnedTabList pins and unpins tabs cleanly and round-trips through s
   const afterUnpin = togglePinnedTabList(restored, { href: '/app/finance', label: 'Financeiro' });
   assert.equal(isTabPinned(afterUnpin, '/app/finance'), false);
   assert.deepEqual(afterUnpin, []);
+});
+
+test('resolveSwitcherAnchor keeps last non-pinned destination when opening a pinned tab', () => {
+  const home = { href: '/app/inicio', label: 'Início' };
+  const cofre = { href: '/app/vault', label: 'Cofre' };
+  const agenda = { href: '/app/calendar', label: 'Agenda' };
+
+  // From Início -> pinned Agenda: switcher stays on Início.
+  assert.deepEqual(
+    resolveSwitcherAnchor({
+      previous: home,
+      current: agenda,
+      currentIsPinned: true,
+      previousIsPinned: false,
+      home,
+    }),
+    home,
+  );
+
+  // From unpinned Cofre -> pinned Agenda: switcher stays on Cofre.
+  assert.deepEqual(
+    resolveSwitcherAnchor({
+      previous: cofre,
+      current: agenda,
+      currentIsPinned: true,
+      previousIsPinned: false,
+      home,
+    }),
+    cofre,
+  );
+
+  // If the previous anchor itself becomes pinned, fall back to Início.
+  assert.deepEqual(
+    resolveSwitcherAnchor({
+      previous: cofre,
+      current: cofre,
+      currentIsPinned: true,
+      previousIsPinned: true,
+      home,
+    }),
+    home,
+  );
+
+  // Navigating to a new unpinned destination updates the switcher.
+  assert.deepEqual(
+    resolveSwitcherAnchor({
+      previous: home,
+      current: cofre,
+      currentIsPinned: false,
+      previousIsPinned: false,
+      home,
+    }),
+    cofre,
+  );
 });

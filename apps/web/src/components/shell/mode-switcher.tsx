@@ -1,6 +1,6 @@
 'use client';
 
-import { type MouseEvent } from 'react';
+import { useState, useSyncExternalStore, type MouseEvent } from 'react';
 import {
   CaretDownIcon,
   CheckIcon,
@@ -12,7 +12,6 @@ import {
   SlidersHorizontalIcon,
 } from '@/components/ui/icons';
 import { BetaLabel } from '@/components/ads/beta-label';
-import { LumeLogo } from '@/components/lume-logo';
 import { useLumeState } from '@/components/lume/workspace-context';
 import { useLockedModules } from '@/components/module-access';
 import {
@@ -23,12 +22,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Hint } from '@/components/ui/tooltip';
 import { isHomeHref, type PanelMode } from '@/lib/lume-workspace';
 import { adminNavigation, lumeProfilePages, tutorialNavigation } from '@/lib/navigation';
 import { useWorkspacePrefetch } from '@/lib/query/prefetch';
 import { cn } from '@/lib/utils';
 import { opensInCanvas, type ShellAccess } from './modules';
 import { useNewRequest } from './office-sidebar';
+import {
+  readPinnedTabsSnapshot,
+  resolveSwitcherAnchor,
+  serverPinnedTabsSnapshot,
+  subscribePinnedTabs,
+  type SwitcherAnchor,
+} from './pinned-tabs';
 import { placeOf } from './places';
 import { useShell } from './shell-context';
 import {
@@ -46,11 +53,13 @@ export type ModeSwitcherProps = {
   className?: string;
 };
 
+const HOME_ANCHOR: SwitcherAnchor = { href: HOME_HREF, label: 'Início' };
+
 /**
  * Top-left Horizon HUD mode switcher (`[🏠 Início 3 ⌄]`).
- * Displays the active view or module with a compact amber badge when there are pending alerts,
- * and opens a unified navigation menu for Início, office modules, experimental modules,
- * and workspace shortcuts.
+ * Stays anchored on the last non-pinned destination (defaulting to Início) when the user clicks a
+ * pinned module tab so one click on the label returns straight there, while the caret opens the
+ * unified navigation menu.
  */
 export function ModeSwitcher({ access, panelMode, attentionCount, className }: ModeSwitcherProps) {
   const shell = useShell();
@@ -58,6 +67,7 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
   const locked = useLockedModules();
   const prefetch = useWorkspacePrefetch();
   const newRequest = useNewRequest();
+  const pinned = useSyncExternalStore(subscribePinnedTabs, readPinnedTabsSnapshot, serverPinnedTabsSnapshot);
 
   const here = sectionOf(href);
   const activeLink = activeSidebarLink(href);
@@ -67,21 +77,71 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
   const isFocusedChat = panelMode === 'focused';
   const isHomeActive = !isFocusedChat && isHomeHref(href);
 
-  const CurrentIcon = place.icon;
-  const currentLabel = isFocusedChat
-    ? 'Justisia'
-    : isHomeActive
-      ? 'Início'
-      : resource?.title && (resource.kind === 'case' || resource.kind === 'document')
-        ? resource.title
-        : place.title;
+  const matchesPinned = (targetHref: string) => {
+    if (isHomeHref(targetHref)) return false;
+    const targetSection = sectionOf(targetHref);
+    const targetLink = activeSidebarLink(targetHref);
+    return pinned.some((tab) => {
+      const tabSection = sectionOf(tab.href);
+      const tabLink = activeSidebarLink(tab.href);
+      return tabLink ? tabLink === targetLink : tabSection === targetSection;
+    });
+  };
+
+  const currentDestination: SwitcherAnchor = isHomeHref(href)
+    ? HOME_ANCHOR
+    : {
+        href,
+        label:
+          resource?.title && (resource.kind === 'case' || resource.kind === 'document')
+            ? resource.title
+            : place.title,
+      };
+  const currentIsPinned = matchesPinned(href);
+
+  const [savedAnchor, setSavedAnchor] = useState<SwitcherAnchor>(() =>
+    currentIsPinned ? HOME_ANCHOR : currentDestination,
+  );
+  const anchor = resolveSwitcherAnchor({
+    previous: savedAnchor,
+    current: currentDestination,
+    currentIsPinned,
+    previousIsPinned: matchesPinned(savedAnchor.href),
+    home: HOME_ANCHOR,
+  });
+  if (savedAnchor.href !== anchor.href || savedAnchor.label !== anchor.label) {
+    setSavedAnchor(anchor);
+  }
+
+  const anchorSection = sectionOf(anchor.href);
+  const anchorLink = activeSidebarLink(anchor.href);
+  const isAnchorActive =
+    !isFocusedChat &&
+    (isHomeHref(anchor.href)
+      ? isHomeHref(href)
+      : anchorLink
+        ? anchorLink === activeLink
+        : anchorSection === here);
+
+  const AnchorIcon = placeOf(anchor.href).icon;
+  const currentLabel = anchor.label;
 
   const openHome = () => {
-    if (panelMode !== 'collapsed') shell?.setPanel('collapsed');
+    if (panelMode === 'focused') shell?.setPanelMode('floating');
     if (!isHomeHref(href)) shell?.open(HOME_HREF, 'Início');
   };
 
+  const openAnchor = () => {
+    if (panelMode === 'focused') shell?.setPanelMode('floating');
+    if (isHomeHref(anchor.href)) {
+      if (!isHomeHref(href)) shell?.open(HOME_HREF, 'Início');
+      return;
+    }
+    shell?.open(anchor.href, anchor.label);
+  };
+
   const openModule = (target: string, label: string) => {
+    if (panelMode === 'focused') shell?.setPanelMode('floating');
     shell?.open(target, label);
   };
 
@@ -95,33 +155,71 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
+      {isAnchorActive ? (
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            data-tutorial="navigation"
+            aria-label={`Alternar modo ou módulo, atual: ${currentLabel}${attentionCount > 0 ? `, ${attentionCount} ${attentionCount === 1 ? 'alerta' : 'alertas'}` : ''}`}
+            className={cn(
+              'horizon-hud-pill inline-flex h-8 max-w-[232px] items-center gap-2 rounded-[7px] border-border-strong px-2.5 text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong',
+              className,
+            )}
+          >
+            <AnchorIcon className="size-3.5 shrink-0 text-foreground/80" aria-hidden="true" />
+            <span className="min-w-0 truncate">{currentLabel}</span>
+            {attentionCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
+              >
+                {badgeLabel}
+              </span>
+            )}
+            <CaretDownIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+      ) : (
+        <div
           data-tutorial="navigation"
-          aria-label={`Alternar modo ou módulo, atual: ${currentLabel}${attentionCount > 0 ? `, ${attentionCount} ${attentionCount === 1 ? 'alerta' : 'alertas'}` : ''}`}
           className={cn(
-            'horizon-hud-pill inline-flex h-8 max-w-[232px] items-center gap-2 rounded-[7px] px-2.5 text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong',
+            'horizon-hud-pill inline-flex h-8 max-w-[244px] items-center rounded-[7px] p-0.5 text-[13px] text-muted-foreground',
             className,
           )}
         >
-          {isFocusedChat ? (
-            <LumeLogo className="h-[14px] text-foreground" />
-          ) : (
-            <CurrentIcon className="size-3.5 shrink-0 text-foreground/80" aria-hidden="true" />
-          )}
-          <span className="min-w-0 truncate">{currentLabel}</span>
-          {attentionCount > 0 && (
-            <span
-              aria-hidden="true"
-              className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
+          <Hint label={`Voltar para ${currentLabel}`} side="bottom" align="start">
+            <button
+              type="button"
+              onClick={openAnchor}
+              onMouseEnter={() => prefetch(anchor.href)}
+              onFocus={() => prefetch(anchor.href)}
+              aria-label={`Voltar para ${currentLabel}${attentionCount > 0 ? `, ${attentionCount} ${attentionCount === 1 ? 'alerta' : 'alertas'}` : ''}`}
+              className="inline-flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-2 font-medium text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {badgeLabel}
-            </span>
-          )}
-          <CaretDownIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
+              <AnchorIcon className="size-3.5 shrink-0 opacity-85" aria-hidden="true" />
+              <span className="min-w-0 truncate">{currentLabel}</span>
+              {attentionCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
+                >
+                  {badgeLabel}
+                </span>
+              )}
+            </button>
+          </Hint>
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border/70" />
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Abrir menu de módulos"
+              className="grid size-7 shrink-0 place-items-center rounded-[5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground"
+            >
+              <CaretDownIcon className="size-3" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+        </div>
+      )}
 
       <DropdownMenuContent
         align="start"
