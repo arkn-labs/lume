@@ -253,7 +253,6 @@ export function OfficeTopbar({
         <ModeSwitcher
           access={access}
           panelMode={panelMode}
-          activity={activity}
           attentionCount={unread}
         />
 

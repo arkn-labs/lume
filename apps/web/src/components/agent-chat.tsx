@@ -11,7 +11,7 @@ import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/cha
 import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, ChatsIcon, CircleNotchIcon, ColumnsIcon, PlusIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, ChatsIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
@@ -963,14 +963,8 @@ function ConversationTitle({
         {shell && (
           <>
             <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border" />
-            <Hint label={shell.panelMode === 'split' ? 'Voltar para painel flutuante' : 'Fixar lado a lado'} side="bottom" align="end">
-              <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label={shell.panelMode === 'split' ? 'Voltar para painel flutuante' : 'Fixar lado a lado'} aria-pressed={shell.panelMode === 'split'}
-                className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
-                <ColumnsIcon className="size-[15px]" aria-hidden="true" />
-              </button>
-            </Hint>
-            <Hint label={shell.panelMode === 'focused' ? 'Voltar para painel flutuante' : 'Expandir em tela cheia'} side="bottom" align="end">
-              <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Voltar para painel flutuante' : 'Expandir em tela cheia'}
+            <Hint label={shell.panelMode === 'focused' ? 'Voltar para painel lateral' : 'Expandir em tela cheia'} side="bottom" align="end">
+              <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Voltar para painel lateral' : 'Expandir em tela cheia'}
                 className={buttonClass}>
                 {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-[15px]" aria-hidden="true" /> : <ArrowsOutIcon className="size-[15px]" aria-hidden="true" />}
               </button>

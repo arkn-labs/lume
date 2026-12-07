@@ -113,7 +113,7 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 
   const isOverlayHero =
-    state.mode === 'focused' || ((state.mode === 'collapsed' || state.mode === 'floating') && isHomeHref(state.href));
+    state.mode === 'focused' || (state.mode === 'collapsed' && isHomeHref(state.href));
 
   return (
     <ShellContext value={shell}>

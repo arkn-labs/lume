@@ -3,9 +3,7 @@
 import { type MouseEvent } from 'react';
 import {
   CaretDownIcon,
-  ChatCircleIcon,
   CheckIcon,
-  FileTextIcon,
   HouseIcon,
   LockIcon,
   PlusIcon,
@@ -15,7 +13,6 @@ import {
 } from '@/components/ui/icons';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { LumeLogo } from '@/components/lume-logo';
-import { useConversationBridge, useConversationList } from '@/components/lume/conversation-bridge';
 import { useLumeState } from '@/components/lume/workspace-context';
 import { useLockedModules } from '@/components/module-access';
 import {
@@ -33,12 +30,11 @@ import { cn } from '@/lib/utils';
 import { opensInCanvas, type ShellAccess } from './modules';
 import { useNewRequest } from './office-sidebar';
 import { placeOf } from './places';
-import { useShell, type LumeActivity } from './shell-context';
+import { useShell } from './shell-context';
 import {
   activeSidebarLink,
   experimentalModules,
   HOME_HREF,
-  recentConversations,
   sectionOf,
   sidebarLinks,
 } from './sidebar-items';
@@ -46,24 +42,19 @@ import {
 export type ModeSwitcherProps = {
   access: ShellAccess;
   panelMode: PanelMode;
-  activity: LumeActivity;
   attentionCount: number;
   className?: string;
 };
 
-const MAX_RECENT_IN_MENU = 5;
-
 /**
- * Top-left floating Horizon HUD mode switcher (`[🏠 Início 3 ⌄]`).
- * Displays the active view or mode with a compact amber badge when there are pending alerts,
- * and opens a unified navigation menu for primary modes, office modules, experimental modules,
- * recent Justisia conversations, and workspace shortcuts.
+ * Top-left Horizon HUD mode switcher (`[🏠 Início 3 ⌄]`).
+ * Displays the active view or module with a compact amber badge when there are pending alerts,
+ * and opens a unified navigation menu for Início, office modules, experimental modules,
+ * and workspace shortcuts.
  */
-export function ModeSwitcher({ access, panelMode, activity, attentionCount, className }: ModeSwitcherProps) {
+export function ModeSwitcher({ access, panelMode, attentionCount, className }: ModeSwitcherProps) {
   const shell = useShell();
   const { href, resource } = useLumeState();
-  const bridge = useConversationBridge();
-  const { conversations, selectedId, loading } = useConversationList();
   const locked = useLockedModules();
   const prefetch = useWorkspacePrefetch();
   const newRequest = useNewRequest();
@@ -72,7 +63,6 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
   const activeLink = activeSidebarLink(href);
   const place = placeOf(href);
   const experimental = experimentalModules({ ...access, locked });
-  const recent = recentConversations(conversations, MAX_RECENT_IN_MENU);
 
   const isFocusedChat = panelMode === 'focused';
   const isHomeActive = !isFocusedChat && isHomeHref(href);
@@ -91,22 +81,8 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
     if (!isHomeHref(href)) shell?.open(HOME_HREF, 'Início');
   };
 
-  const openChatPanel = () => {
-    shell?.setPanelMode(panelMode === 'collapsed' ? 'floating' : panelMode);
-  };
-
   const openModule = (target: string, label: string) => {
     shell?.open(target, label);
-  };
-
-  const selectConversation = (id: string) => {
-    bridge?.select(id);
-    if (panelMode === 'collapsed') shell?.setPanel('open');
-  };
-
-  const showHistory = () => {
-    bridge?.showHistory();
-    if (panelMode === 'collapsed') shell?.setPanel('open');
   };
 
   const handleLinkClick = (event: MouseEvent, target: string, label: string) => {
@@ -165,26 +141,6 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
           <HouseIcon aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Início</span>
           {isHomeActive && <CheckIcon className="ml-auto size-3.5 text-foreground" aria-hidden="true" />}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          onSelect={openChatPanel}
-          className={cn(panelMode !== 'collapsed' && 'bg-selected font-medium')}
-        >
-          <span className="grid size-4 shrink-0 place-items-center">
-            <LumeLogo className="h-[14px] text-muted-foreground" />
-          </span>
-          <span className="min-w-0 flex-1 truncate">Painel da Justisia</span>
-          {activity.state !== 'idle' && (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'size-1.5 shrink-0 rounded-full',
-                activity.state === 'attention' ? 'bg-warning' : 'bg-brand',
-              )}
-            />
-          )}
-          {panelMode !== 'collapsed' && <CheckIcon className="size-3.5 text-foreground" aria-hidden="true" />}
         </DropdownMenuItem>
 
         <DropdownMenuItem onSelect={() => newRequest()}>
@@ -252,47 +208,6 @@ export function ModeSwitcher({ access, panelMode, activity, attentionCount, clas
               );
             })}
           </>
-        )}
-
-        <DropdownMenuSeparator />
-
-        <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-          Conversas recentes
-        </DropdownMenuLabel>
-
-        {loading && recent.length === 0 && (
-          <p role="status" className="px-3 py-1.5 text-xs text-muted-foreground">
-            Carregando conversas…
-          </p>
-        )}
-        {!loading && recent.length === 0 && (
-          <p className="px-3 py-1.5 text-xs text-muted-foreground">
-            Nenhuma conversa ainda.
-          </p>
-        )}
-        {recent.map((conversation) => {
-          const title = conversation.title || 'Nova conversa';
-          const current = panelMode !== 'collapsed' && conversation.id === selectedId;
-          return (
-            <DropdownMenuItem
-              key={conversation.id}
-              onSelect={() => selectConversation(conversation.id)}
-              className={cn(current && 'bg-selected font-medium')}
-            >
-              {conversation.hasDocument ? (
-                <FileTextIcon aria-hidden="true" />
-              ) : (
-                <ChatCircleIcon aria-hidden="true" />
-              )}
-              <span className="min-w-0 flex-1 truncate">{title}</span>
-              {current && <CheckIcon className="ml-auto size-3.5 text-foreground" aria-hidden="true" />}
-            </DropdownMenuItem>
-          );
-        })}
-        {conversations.length > MAX_RECENT_IN_MENU && (
-          <DropdownMenuItem onSelect={showHistory} className="text-muted-foreground">
-            <span className="min-w-0 flex-1 truncate pl-6 text-xs">Ver todas as conversas</span>
-          </DropdownMenuItem>
         )}
 
         <DropdownMenuSeparator />

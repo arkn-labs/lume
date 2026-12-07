@@ -329,6 +329,7 @@ export function InicioComposer({
           loading={trigger.kind === 'mention' ? mentionSearch.loading : false}
           error={trigger.kind === 'mention' ? mentionSearch.error : null}
           highlightedId={activeId}
+          placement="bottom"
           onHighlight={setHighlightedId}
           onSelect={select}
           onClose={() => setDismissed({ kind: trigger.kind, rangeStart: trigger.rangeStart })}
@@ -472,7 +473,7 @@ export function InicioComposer({
                         </PopoverTrigger>
                       </span>
                     </Hint>
-                    <PopoverContent align="start" side="top" className="w-64 p-1">
+                    <PopoverContent align="start" side="bottom" className="w-64 p-1">
                       <Hint label={imageHint}>
                         <span className="flex">
                           <button type="button" onClick={() => { setAttachOpen(false); setCameraOpen(true); }} disabled={!modalities.image} className={menuItem}>

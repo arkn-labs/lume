@@ -16,9 +16,8 @@ export type PanelMotionRefs = {
 };
 
 /**
- * Floating drawer open/close runs purely on CSS transform/opacity in `lume-workspace.css` for zero
- * page reflow. Switching into docked `split` or `focused` modes gets a short GPU-only right-to-left
- * settle so mode transitions feel crisp without layout jank.
+ * Opening or switching the docked right-side Justisia panel uses a short GPU-only right-to-left
+ * settle so transitions feel crisp without layout jank.
  */
 export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMotionRefs) {
   const previous = useRef(mode);
@@ -26,7 +25,7 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = mode;
-    if (from === mode || mobile || mode === 'collapsed' || mode === 'floating') return;
+    if (from === mode || mobile || mode === 'collapsed') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const panel = refs.panel.current;
     if (!panel || typeof panel.animate !== 'function') return;

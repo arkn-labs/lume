@@ -55,7 +55,7 @@ function CaseScope() {
         <FolderSimpleIcon className="size-3.5 shrink-0" aria-hidden="true" />
         <SelectValue placeholder="Caso ou pasta" />
       </SelectTrigger>
-      <SelectContent align="start">
+      <SelectContent position="popper" align="start">
         <SelectItem value={NO_CASE}>Caso ou pasta</SelectItem>
         {sources.caseId && !list.some((item) => item.id === sources.caseId) && (
           <SelectItem value={sources.caseId}>{sources.caseLabel ?? 'Caso selecionado'}</SelectItem>

@@ -189,6 +189,7 @@ export function ComposerMenu({
   loading,
   error,
   highlightedId,
+  placement = "top",
   onHighlight,
   onSelect,
   onClose,
@@ -200,6 +201,7 @@ export function ComposerMenu({
   loading?: boolean;
   error?: string | null;
   highlightedId: string | null;
+  placement?: "top" | "bottom";
   onHighlight: (id: string) => void;
   onSelect: (id: string) => void;
   onClose: () => void;
@@ -218,7 +220,7 @@ export function ComposerMenu({
         ? `Nenhum item encontrado para "@${query.trim()}".`
         : "Nenhum item disponível para mencionar neste espaço.";
   return (
-    <div className="absolute bottom-full left-0 right-0 z-30 mb-1.5 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground [box-shadow:var(--shadow-float)]">
+    <div className={`absolute left-0 right-0 z-30 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground [box-shadow:var(--shadow-float)] ${placement === "bottom" ? "top-full mt-2" : "bottom-full mb-1.5"}`}>
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px] text-muted-foreground">
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-foreground">
           {kind === "mention" ? <AtIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : kind === "command" ? <LightningIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -231,7 +233,7 @@ export function ComposerMenu({
           </button>
         </div>
       </div>
-      <div ref={listRef} id={id} role="listbox" aria-label={header.title} className="max-h-64 overflow-y-auto p-1">
+      <div ref={listRef} id={id} role="listbox" aria-label={header.title} className="max-h-[min(16rem,42dvh)] overflow-y-auto p-1">
         {loading && items.length === 0 ? (
           <p className="px-2.5 py-3 text-xs text-muted-foreground" role="status">Buscando casos, clientes, documentos e associados…</p>
         ) : error ? (
