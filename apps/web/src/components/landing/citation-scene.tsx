@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircleIcon, FileTextIcon, FolderIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { CheckCircleIcon, FolderIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { appMono } from "@/components/landing/fonts";
 import { colorShift, focusRing } from "@/components/landing/public-frame";
 import { cn } from "@/lib/utils";
@@ -175,10 +175,6 @@ export function LandingCitationProof() {
                   <span className="truncate">Silva vs. Construtora Horizonte</span>
                   <span aria-hidden="true" className="text-subtle-foreground">/</span>
                   <span className="truncate font-medium text-foreground">Réplica à contestação.docx</span>
-                </span>
-                <span className="flex items-center gap-1.5 text-[12.5px] text-brand-ink">
-                  <FileTextIcon className="size-3.5 shrink-0" />
-                  Modelo Escritório Montenegro
                 </span>
               </div>
 

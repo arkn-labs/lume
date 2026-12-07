@@ -253,8 +253,8 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     <div ref={frameRef} className={frame}>
       {context && <p className={cn("mb-4 text-center text-[14.5px]", look.muted)}>{context}</p>}
       {!context && step === "email" && (
-        <p className="mb-3.5 text-[13.5px] leading-snug text-muted-foreground">
-          Entre com seu e-mail ou comece com <span className="font-medium text-foreground">{TRIAL_DAYS} dias grátis</span>, sem cartão.
+        <p className="mb-3 text-[13.5px] leading-snug text-muted-foreground">
+          Entre com seu e-mail
         </p>
       )}
       {!context && step === "signup" && (

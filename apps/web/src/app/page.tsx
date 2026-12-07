@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowDownIcon, CheckIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, CaretDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
 import { LandingCitationProof } from "@/components/landing/citation-scene";
 import { CLIENT_COPY } from "@/components/landing/client-copy";
@@ -64,14 +64,38 @@ async function access(searchParams: SearchParams) {
 }
 
 const questions = [
-  { q: "Para quem é a Justisia?", a: "Para advogados autônomos e pequenos escritórios que querem reunir casos, documentos, prazos, clientes e playbooks num só lugar e trabalhar ao lado de uma agente jurídica com conferência de fontes." },
-  { q: "Posso testar antes de pagar?", a: `Sim. Todo escritório novo começa com ${TRIAL_DAYS} dias grátis, sem cadastrar cartão. Depois do teste, você pode pagar um mês por vez no PIX ou cartão, ou assinar a renovação mensal sem fidelidade.` },
-  { q: "A Justisia age sozinha ou pede confirmação antes de alterar algo?", a: "Você escolhe no Modo de permissão, direto na conversa. No modo Manual, toda ação que cria, altera, apaga ou envia algo mostra antes o que vai fazer e só segue depois da sua confirmação. No modo Completo, a Justisia executa diretamente usando apenas os seus acessos." },
-  { q: "Como a Justisia trata as citações das minutas?", a: "A Justisia compara cada citação com a fonte original e marca o resultado direto no texto (confere, sustenta em parte, não tem fonte ou contradiz) junto aos comentários de revisão antes de você usar a peça." },
-  { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos, e você só compartilha um caso ou arquivo quando decide liberar." },
-  { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório nas configurações da Justisia e a peça sai em DOCX ou PDF com a fonte, as margens e o espaçamento dele." },
-  CLIENT_COPY.faq,
-  { q: "Funciona no celular?", a: "Sim. A Justisia funciona no navegador do celular, pode ser instalada na tela inicial e avisa sobre prazos e tarefas." },
+  {
+    q: "Como a Justisia evita que eu protocole uma citação ou julgado inventado?",
+    a: "Antes de você exportar a minuta, a Justisia compara cada artigo de lei, súmula e julgado contra a fonte original e marca no próprio texto o que confere, o que sustenta em parte, o que não tem fonte e o que contradiz — com link direto para conferência.",
+  },
+  {
+    q: "Posso testar com os meus próprios processos antes de pagar?",
+    a: `Sim. Todo escritório começa com ${TRIAL_DAYS} dias grátis, sem cadastrar cartão. Depois do teste, você pode pagar um mês por vez no PIX ou cartão, ou assinar a renovação mensal sem fidelidade.`,
+  },
+  {
+    q: "Os dados dos meus clientes são vistos por outros escritórios ou usados para treinar IA?",
+    a: "Não. Cada escritório fica isolado com seus próprios casos, documentos e pastas restritas; você só compartilha um arquivo quando decide liberar, e o conteúdo dos autos nunca é usado para treinar modelos públicos.",
+  },
+  {
+    q: "A minuta sai formatada no modelo Word timbrado do meu escritório?",
+    a: "Sim. Basta enviar o arquivo Word do seu escritório nas configurações da Justisia: as peças saem em DOCX ou PDF preservando sua fonte, cabeçalho, margens e espaçamento, sem marcações de revisão no arquivo final.",
+  },
+  {
+    q: "A Justisia age sozinha ou pede confirmação antes de alterar ou enviar algo?",
+    a: "Você controla o nível de autonomia direto na conversa. No modo Manual, toda ação que cria, edita, apaga ou envia algo mostra antes exatamente o que será feito e só executa após a sua confirmação.",
+  },
+  {
+    q: "Ela lê PDFs escaneados, processos longos do PJe e separa anexos?",
+    a: "Sim. A Justisia aplica OCR em PDFs digitalizados, analisa autos extensos no Cofre do caso e recorta anexos na ordem citada na petição, já nomeados e numerados no padrão aceito pelo PJe.",
+  },
+  {
+    q: "Como funciona o acompanhamento de prazos, publicações do DJEN e assinatura do cliente?",
+    a: "Os prazos e tarefas do escritório ficam reunidos no Início e na Agenda; com o módulo Processos, você acompanha publicações do DJEN por OAB. Pelo portal do cliente, você envia contratos e procurações para assinatura pelo celular e recebe o PDF selado direto no Cofre do caso.",
+  },
+  {
+    q: "Qual a diferença da Justisia para assinar apenas o ChatGPT ou o Claude?",
+    a: "Um chat genérico gera texto solto fora da sua rotina e exige copiar, colar e conferir julgado por julgado na mão. A Justisia reúne Cofre de casos, conferência na fonte, modelo Word, prazos, portal do cliente e trilha de auditoria num só lugar.",
+  },
 ];
 
 const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Justisia", url: siteUrl, inLanguage: "pt-BR" };
@@ -151,29 +175,30 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         {/* Horizon atmospheric hero: nocturnal dithered sky with Lady Justice clouds fading seamlessly into #131417. */}
         <section id="acesso" aria-labelledby="hero-title" className="relative isolate flex flex-col overflow-hidden bg-[#0B1730] text-foreground lg:min-h-[min(100dvh,920px)]">
           <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-14 sm:px-10 sm:pb-16 lg:pt-6 lg:pb-28">
-            <div className="flex items-center justify-between gap-4">
-              <Link prefetch={false} href="/" aria-label="Justisia, início" className="horizon-hud-pill inline-flex h-9 items-center gap-2 rounded-[7px] px-3 text-[15px] font-medium tracking-[-0.015em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <LumeLogo className="h-5" />Justisia
+            <div className="flex items-center justify-between gap-6">
+              <Link prefetch={false} href="/" aria-label="Justisia, início" className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-[18px] font-medium tracking-[-0.02em] text-white outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
+                <LumeLogo className="h-6" />
+                <span>Justisia</span>
               </Link>
-              <nav aria-label="Navegação principal" className="hidden items-center gap-1.5 md:flex">
-                <a href="#citacoes" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Citações</a>
-                <a href="#jornada" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Etapas</a>
-                <a href="#comparativo" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Comparativo</a>
-                <a href="#planos" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Planos</a>
+              <nav aria-label="Navegação principal" className="hidden items-center gap-6 md:flex">
+                <a href="#citacoes" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Citações</a>
+                <a href="#jornada" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Etapas</a>
+                <a href="#comparativo" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Comparativo</a>
+                <a href="#planos" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Planos</a>
               </nav>
             </div>
 
             <div className="flex max-w-[520px] flex-col gap-6 pt-10 lg:pt-14 xl:max-w-[560px]">
               <div className="grid gap-4">
-                <span className="inline-flex w-fit items-center gap-2 rounded-[6px] border border-white/15 bg-black/25 px-2.5 py-1 text-[12px] font-medium text-white/90 backdrop-blur-md">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
-                  Agente jurídico com conferência na fonte
-                </span>
                 <h1 id="hero-title" className="text-[30px] leading-[1.12] font-medium tracking-[-0.03em] text-balance text-white sm:text-[38px] xl:text-[44px]">
                   Peticione sem medo de citação inventada. Cada julgado conferido antes da peça sair.
                 </h1>
                 <p className="max-w-[490px] text-[15.5px] leading-relaxed text-white/80 sm:text-[16.5px]">
                   Para advogados autônomos e pequenos escritórios: a Justisia lê os autos, redige no modelo Word do escritório e marca o que confere antes do protocolo.
+                </p>
+                <p className="flex items-center gap-2 text-[14.5px] font-medium text-success-ink">
+                  <CheckIcon className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Comece com {TRIAL_DAYS} dias grátis, sem cartão.</span>
                 </p>
               </div>
               <AccessCard anchor="acesso" {...card} />
@@ -204,11 +229,11 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         {/* The client's side: the office sends a document, the client signs it on the phone, the case has it back. */}
         <Suspense fallback={null}><LandingClient /></Suspense>
 
-        {/* The presentation: the fifteen-second film, played at half speed in a wide frame under its heading. */}
+        {/* The presentation: the Horizon product showreel in a wide frame under its heading. */}
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
           <div className="mx-auto max-w-[1240px] px-2">
-            <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">A Justisia em 30 segundos</h2>
-            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido à Justisia até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
+            <h2 id="apresentacao-title" className="text-[36px] leading-[1.08] font-medium tracking-[-0.03em] text-balance sm:text-[48px] lg:text-[56px]">Veja a Justisia em ação</h2>
+            <p className="mt-4 max-w-[46ch] text-[16.5px] leading-relaxed text-pretty text-muted-foreground lg:text-[17.5px]">Do pedido à Justisia até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
           </div>
           <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-[12px] border border-border bg-card shadow-[var(--shadow-float)] lg:mt-16">
             <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
@@ -221,18 +246,21 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         {/* The manifesto between the two hands, meeting as the page scrolls. */}
         <Suspense fallback={null}><LandingManifesto /></Suspense>
 
-        {/* Questions and answers side by side, all open: plain text for people and for answer engines. */}
+        {/* Collapsible FAQ items, accessible by keyboard and still readable in HTML for answer engines. */}
         <section id="perguntas" aria-labelledby="perguntas-title" className="scroll-mt-24 px-5 py-24 sm:px-8 lg:py-32">
-          <div className="mx-auto max-w-[1240px]">
-            <h2 id="perguntas-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] sm:text-[52px] lg:text-[64px]">Perguntas frequentes</h2>
-            <dl className="mt-12 border-t border-line lg:mt-16">
-              {questions.map(({ q, a }) => (
-                <div key={q} className="grid gap-2 border-b border-line py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
-                  <dt className="text-[19px] leading-snug tracking-[-0.015em] text-balance lg:text-[20px]">{q}</dt>
-                  <dd className="max-w-[62ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">{a}</dd>
-                </div>
+          <div className="mx-auto max-w-[920px]">
+            <h2 id="perguntas-title" className="text-[36px] leading-[1.08] font-medium tracking-[-0.03em] sm:text-[46px] lg:text-[54px]">Perguntas frequentes</h2>
+            <div className="mt-10 divide-y divide-line border-y border-line lg:mt-14">
+              {questions.map(({ q, a }, index) => (
+                <details key={q} open={index === 0} className="group py-1">
+                  <summary className={cn("flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-[17px] leading-snug font-medium tracking-[-0.015em] text-foreground marker:content-none [&::-webkit-details-marker]:hidden sm:text-[18.5px]", focusRing)}>
+                    <span className="text-balance">{q}</span>
+                    <CaretDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-(--ease) group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <p className="max-w-[66ch] pb-5 text-[15.5px] leading-relaxed text-pretty text-muted-foreground">{a}</p>
+                </details>
               ))}
-            </dl>
+            </div>
           </div>
         </section>
 
