@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * The hero's painting: Lady Justice on her pedestal under a dawn sky (public/landing/justisia-*),
- * alive as a slow film where motion is allowed: on a computer an 8-second Veo cut, played forward
- * and back so it loops without a seam (justisia-film.mp4, 2 MB), fades in over the painting once it
- * plays. A phone, or reduced motion, keeps the painting, breathing slowly where it may.
+ * alive as a slow film where motion is allowed: on a computer an 8-second Veo cut upscaled to 1080p
+ * by Flow, played forward and back so it loops without a seam, fades in over the painting once it
+ * plays. AV1 first (justisia-film-1080.webm, 2.4 MB); H.264 for browsers without it (.mp4, 8.9 MB). A phone, or reduced motion, keeps the painting, breathing slowly where it may.
  */
 function HeroPainting() {
   const film = useRef<HTMLVideoElement>(null);
@@ -36,7 +36,8 @@ function HeroPainting() {
       <video ref={film} muted loop playsInline preload="metadata" disablePictureInPicture aria-hidden="true" tabIndex={-1}
         onPlaying={() => setPlaying(true)}
         className={cn("jx-cover hidden object-[72%_60%] transition-opacity duration-[1600ms] ease-(--ease) lg:block", playing ? "opacity-100" : "opacity-0")}>
-        <source src="/landing/justisia-film.mp4" type="video/mp4" media="(min-width: 1024px)" />
+        <source src="/landing/justisia-film-1080.webm" type='video/webm; codecs="av01.0.08M.10"' media="(min-width: 1024px)" />
+        <source src="/landing/justisia-film-1080.mp4" type="video/mp4" media="(min-width: 1024px)" />
       </video>
       <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(10_14_22/0.86)_0%,rgb(10_14_22/0.62)_32%,rgb(10_14_22/0.12)_62%,rgb(10_14_22/0)_80%)] max-lg:bg-[linear-gradient(180deg,rgb(10_14_22/0.7)_0%,rgb(10_14_22/0.35)_40%,rgb(10_14_22/0.85)_100%)]" />
       <div className="absolute inset-x-0 bottom-0 h-[30vh] bg-linear-to-b from-transparent to-[var(--jx-ink)]" />
