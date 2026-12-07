@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./lume-workspace.css";
+@import "./landing-atelier.css";
 
 .notification-panel {
   top: auto;

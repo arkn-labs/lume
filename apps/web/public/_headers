@@ -18,6 +18,10 @@
 /media/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+# The landing's oil paintings and the hero's film (public/landing/), cached the same way.
+/landing/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # Unhashed static brand, icon, tutorial, and pdf.js worker assets.
 /brand/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

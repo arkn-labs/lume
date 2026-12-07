@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckIcon } from "@/components/ui/icons";
 import { quietLink } from "@/components/landing/public-frame";
 
-const COMPARISON_ROWS = [
+export const COMPARISON_ROWS = [
   {
     topic: "Escritório integrado em todas as áreas",
     justisia: "Uma única agente atua em casos, Cofre, agenda de prazos, tarefas, clientes, playbooks, honorários, DJEN e portal do cliente — sem copiar e colar entre 5 ferramentas.",

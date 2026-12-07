@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { CLIENT_COPY } from "@/components/landing/client-copy";
-import { PaperSky } from "@/components/landing/paper-sky";
-import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
+import { useScene, useWide } from "@/components/landing/atelier/motion";
 import { cn } from "@/lib/utils";
 
-export { HeroVideo, LandingAnnouncement, LandingHeader, ShowreelVideo } from "@/components/landing/landing-hero";
+export { HeroVideo, ShowreelVideo } from "@/components/landing/landing-hero";
 
-const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const stages = [
   { title: "Triagem e atendimento", text: "Receba o cliente, organize o caso no Cofre e conduza a análise inicial com playbooks e propostas.", tags: ["Clientes", "Portal do cliente", "Cofre", "Propostas OAB", "Playbooks"] },
@@ -102,95 +100,119 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
 };
 
+type Open = { stage: number; tag: string } | null;
+
+/** A stage's words, its module chips and, under them, what the chosen module includes. */
+function StageBody({ stage, open, setOpen, headingLevel }: { stage: number; open: Open; setOpen: (next: Open) => void; headingLevel?: boolean }) {
+  const { title, text, tags } = stages[stage];
+  const detail = open?.stage === stage ? moduleDetails[open.tag] : null;
+  return (
+    <div>
+      {headingLevel && <h3 className="jx-display text-[clamp(38px,9vw,64px)]">{title}</h3>}
+      <p className={cn("max-w-[40ch] text-[17px] leading-relaxed text-pretty text-[var(--jx-pearl)] lg:text-[19px]", headingLevel && "mt-6")}>{text}</p>
+      <div className="mt-8 flex flex-wrap gap-1.5" aria-label={`Módulos de ${title.toLowerCase()}`} role="group">
+        {tags.map(tag => {
+          const selected = open?.stage === stage && open.tag === tag;
+          return (
+            <button key={tag} type="button" aria-pressed={selected} onClick={() => setOpen(selected ? null : { stage, tag })}
+              className={cn("inline-flex min-h-11 items-center border px-3 text-[13.5px] font-medium backdrop-blur-[3px] transition-colors duration-150 ease-(--ease) md:min-h-9",
+                selected ? "border-[var(--jx-sky)] bg-[var(--jx-sky)] text-[var(--jx-ink)]" : "border-[var(--jx-line-strong)] bg-[rgb(10_14_22/0.35)] text-[var(--jx-pearl)] hover:border-[var(--jx-pearl)]")}>
+              {tag}
+            </button>
+          );
+        })}
+      </div>
+      <div aria-live="polite">
+        {detail && (
+          <div className="jx-crop mt-6 max-w-[52ch] border-l-2 border-[var(--jx-sky)] bg-[rgb(10_14_22/0.62)] px-5 py-4 backdrop-blur-md">
+            <p className="text-[15px] font-medium text-[var(--jx-pearl)]">{detail.title}</p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--jx-pearl-dim)]">{detail.description}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Papers({ className }: { className?: string }) {
+  return (
+    <div className={cn("absolute inset-0 overflow-hidden", className)}>
+      <div data-papers className="absolute -inset-[4%] will-change-transform">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a full-bleed painting */}
+        <img src="/landing/papeis-2560.webp" srcSet="/landing/papeis-1280.webp 1280w, /landing/papeis-2560.webp 2560w" sizes="100vw"
+          alt="" loading="lazy" decoding="async" className="jx-cover object-[60%_50%]" />
+      </div>
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_14_22/0.9)_0%,rgb(10_14_22/0.66)_40%,rgb(10_14_22/0.28)_75%,rgb(10_14_22/0.4)_100%)]" />
+    </div>
+  );
+}
+
 /**
- * The stages of a case, on the page itself, with papers riding the wind behind the text and in front
- * of it and clouds drifting at the section's foot (PaperSky). With motion allowed the section holds
- * the screen while the page scrolls through it: one stage at a time rises in large at the top left,
- * drifts with the scroll and gives way to the next, as the papers cross from the bottom left to the
- * top right. Under reduced motion the four stages stand one under the other. A module opens what it
- * includes in place, under its own stage; one at a time.
+ * The stages of a case over a painted sky of papers in the wind. On a computer with motion allowed
+ * the section holds the screen while the page scrolls through it: the four stage names stand on the
+ * left as outlined capitals, the one being read fills in, and its words and modules take the right;
+ * the papers drift behind. On a phone, or under reduced motion, the four stages stand one under the
+ * other. A module opens what it includes in place, under its own stage; one at a time.
  */
 export function LandingStages() {
-  const [open, setOpen] = useState<{ stage: number; tag: string } | null>(null);
-  const [scrolly, setScrolly] = useState(false);
+  const [open, setOpen] = useState<Open>(null);
+  const [active, setActive] = useState(0);
   const section = useRef<HTMLElement>(null);
-  const near = useNearViewport(section);
+  const wide = useWide();
 
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    const sync = () => setScrolly(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const root = section.current;
-    if (!near || !scrolly || !root) return;
-    let cancelled = false;
-    let ctx: { revert(): void } | undefined;
-    void loadGsap().then(({ gsap, ScrollTrigger }) => {
-      if (cancelled) return;
-      ctx = gsap.context(() => {
-        const articles = gsap.utils.toArray<HTMLElement>("[data-stage-text]", root);
-        const last = articles.length - 1;
-        const timeline = gsap.timeline({ defaults: { ease: "none" } });
-        articles.forEach((article, index) => {
-          // Each stage drifts up through its stretch of the scroll, and crosses to the next at its end.
-          timeline.fromTo(article.firstElementChild, { y: 28 }, { y: -28, duration: index ? 1.25 : 1 }, Math.max(0, index - 0.25));
-          // One leaves before the next comes, so two stages never share the screen.
-          if (index > 0) timeline.fromTo(article, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.16, ease: "power1.out" }, index - 0.08);
-          if (index < last) timeline.to(article, { autoAlpha: 0, y: -40, duration: 0.16, ease: "power1.in" }, index + 0.76);
-        });
-        timeline.set({}, {}, articles.length);
-        ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", scrub: 0.6, animation: timeline });
-        ScrollTrigger.refresh();
-      }, root);
+  const motion = useScene(section, ({ gsap, ScrollTrigger }, root) => {
+    gsap.fromTo("[data-papers]", { scale: 1.16, xPercent: -3, yPercent: 3 }, {
+      scale: 1, xPercent: 3, yPercent: -3, ease: "none",
+      scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.6 },
     });
-    return () => { cancelled = true; ctx?.revert(); };
-  }, [near, scrolly]);
+    ScrollTrigger.create({
+      trigger: root, start: "top top", end: "bottom bottom",
+      onUpdate: ({ progress }) => setActive(Math.min(stages.length - 1, Math.floor(progress * stages.length * 0.999))),
+    });
+  }, { enabled: wide, deps: [wide] });
+
+  const pinned = motion && wide;
 
   return (
-    <section ref={section} id="jornada" aria-labelledby="jornada-title" className={cn("scroll-mt-24", scrolly && "h-[420dvh]")}>
-      <div className={cn("relative isolate overflow-hidden", scrolly ? "sticky top-0 h-dvh" : "pb-[min(30vh,28vw)]")}>
-        <PaperSky className="-z-10" track="#jornada" />
-        <h2 id="jornada-title" className="sr-only">Etapas do caso</h2>
-        <ol className={cn("mx-auto grid max-w-[1320px] px-5 sm:px-10 lg:px-16", scrolly ? "pt-28 lg:pt-32" : "gap-16 pt-24 lg:pt-32")}>
-          {stages.map(({ title, text, tags }, stage) => {
-            const detail = open?.stage === stage ? moduleDetails[open.tag] : null;
-            return (
-              <li key={title} data-stage-text className={cn("max-w-[680px]", scrolly && "self-start [grid-area:1/1]")}>
-                <div>
-                  <h3 className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">{title}</h3>
-                  <p className="mt-5 max-w-[42ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[19px]">{text}</p>
-                  <div className="mt-8 flex flex-wrap gap-1.5" aria-label={`Módulos de ${title.toLowerCase()}`} role="group">
-                    {tags.map(tag => {
-                      const selected = open?.stage === stage && open.tag === tag;
-                      return (
-                        <button key={tag} type="button" aria-pressed={selected}
-                          onClick={() => setOpen(selected ? null : { stage, tag })}
-                          className={cn("inline-flex min-h-11 items-center rounded-[7px] border px-3 text-[13.5px] font-medium transition-colors duration-150 ease-(--ease) md:min-h-8", focusRing,
-                            selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/85 text-foreground hover:border-border-strong hover:bg-selected")}>
-                          {tag}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div aria-live="polite">
-                    {detail && (
-                      <div className="horizon-card mt-5 max-w-[52ch] rounded-[10px] border border-border bg-card/90 p-4 backdrop-blur-md">
-                        <p className="text-[15px] font-medium text-foreground">{detail.title}</p>
-                        <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">{detail.description}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
+    <section ref={section} id="jornada" aria-labelledby="jornada-title" className={cn("jx-dark relative scroll-mt-16", pinned ? "h-[420dvh]" : "overflow-hidden")}>
+      {!pinned ? <>
+        <Papers className="bottom-auto h-[70vh] [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]" />
+        <div className="relative px-[var(--jx-gutter)] pt-28 pb-28 sm:pt-36">
+          <h2 id="jornada-title" className="jx-label text-[var(--jx-pearl-dim)]">Etapas do caso</h2>
+          <ol className="mt-12 grid gap-20">
+            {stages.map((item, stage) => (
+              <li key={item.title} className="max-w-[680px]">
+                <StageBody stage={stage} open={open} setOpen={setOpen} headingLevel />
               </li>
-            );
-          })}
-        </ol>
-        <PaperSky layer="front" track="#jornada" />
+            ))}
+          </ol>
+        </div>
+      </> : (
+      <div className="sticky top-0 h-dvh overflow-hidden">
+        <Papers />
+        <div className="relative grid h-full grid-cols-6 gap-x-[var(--jx-gutter)] px-[var(--jx-gutter)] pt-28 pb-14">
+          <div className="col-span-3 flex flex-col justify-between">
+            <h2 id="jornada-title" className="jx-label text-[var(--jx-pearl-dim)]">Etapas do caso</h2>
+            <ol className="grid gap-2">
+              {stages.map(({ title }, stage) => (
+                <li key={title} className="flex items-start gap-4">
+                  <span aria-hidden="true" className={cn("mt-[0.55em] h-px w-8 shrink-0 transition-[background-color,width] duration-500", stage === active ? "w-14 bg-[var(--jx-sky)]" : "bg-[var(--jx-line-strong)]")} />
+                  <h3 data-active={stage === active} className="jx-display jx-outline text-[clamp(36px,3.7vw,68px)] leading-[0.94]" aria-current={stage === active ? "step" : undefined}>{title}</h3>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="col-span-3 col-start-4 grid items-end pl-[8.333%]">
+            {stages.map(({ title }, stage) => (
+              <div key={title} className={cn("[grid-area:1/1] transition-[opacity,translate,visibility] duration-500 ease-(--ease)", stage === active ? "visible translate-y-0 opacity-100" : "invisible translate-y-6 opacity-0")}
+                aria-hidden={stage !== active}>
+                <StageBody stage={stage} open={open} setOpen={setOpen} />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
+      )}
     </section>
   );
 }

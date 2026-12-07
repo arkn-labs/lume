@@ -7,6 +7,7 @@ import { appMono } from "@/components/landing/fonts";
 import { script } from "@/components/sign/fonts";
 import { FitScale, Tab } from "@/components/landing/demo-frame";
 import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
+import { useScene } from "@/components/landing/atelier/motion";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
 
@@ -217,13 +218,12 @@ export function LandingClient() {
   const step = stepAt(frameT);
 
   return (
-    <section id="cliente" aria-labelledby="cliente-title" className="scroll-mt-24 px-5 sm:px-8">
-      <div ref={scene} className={cn(scrolly ? "h-[260dvh]" : "pt-24 lg:pt-32")}>
-        <div className={cn("mx-auto flex max-w-[1240px] flex-col", scrolly && "sticky top-0 h-dvh justify-center pt-16 pb-6")}>
-          <h2 id="cliente-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">{copy.title}</h2>
-          <p className="mt-5 max-w-[64ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">{copy.paragraph}</p>
+    <section id="cliente" aria-labelledby="cliente-title" className="jx-light relative scroll-mt-16 px-[var(--jx-gutter)]">
+      <ClientIntro title={copy.title} paragraph={copy.paragraph} />
 
-          <div className="relative mt-12 lg:mt-14">
+      <div ref={scene} className={cn(scrolly ? "h-[260dvh]" : "pt-16 lg:pt-20")}>
+        <div className={cn("flex flex-col", scrolly && "sticky top-0 h-dvh justify-center pt-20 pb-6")}>
+          <div className="relative">
             {/* The line the marks sit on: down the left on a phone; on a computer each mark draws its own
                 stretch of it, in ink once the scene has passed. */}
             <div aria-hidden="true" className="absolute top-0 bottom-0 left-[3.5px] w-px bg-line lg:hidden" />
@@ -236,9 +236,9 @@ export function LandingClient() {
                     <div aria-hidden="true" className="transition-opacity duration-300 ease-(--ease)" style={{ opacity: strong ? 1 : 0.4 }}>
                       <div data-client-frame>
                         {index === 1 ? (
-                          <FitScale width={320} height={640} className="h-[560px] w-full lg:h-[min(44dvh,440px)]"><PhoneFrame t={frameT} /></FitScale>
+                          <FitScale width={320} height={640} className="h-[560px] w-full lg:h-[min(52dvh,500px)]"><PhoneFrame t={frameT} /></FitScale>
                         ) : (
-                          <FitScale width={560} height={440} className="aspect-[560/440] w-full lg:aspect-auto lg:h-[min(44dvh,440px)]"><OfficeFrame signed={index === 2} /></FitScale>
+                          <FitScale width={560} height={440} className="aspect-[560/440] w-full lg:aspect-auto lg:h-[min(52dvh,500px)]"><OfficeFrame signed={index === 2} /></FitScale>
                         )}
                       </div>
                     </div>
@@ -248,8 +248,8 @@ export function LandingClient() {
                         {index < copy.marks.length - 1 && <span className={cn("absolute -right-4 left-1/2 hidden h-px lg:block", step > index ? "bg-foreground" : "bg-line")} />}
                         <span className={cn("relative block size-2 rounded-full", lit ? markTone[index].dot : "bg-border-strong")} />
                       </span>
-                      <span className={cn("text-[15px] font-medium", lit ? markTone[index].text : "text-muted-foreground")}>{label}</span>
-                      <span className="text-[13.5px] text-muted-foreground">{caption}</span>
+                      <span className={cn("jx-label", lit ? markTone[index].text : "text-muted-foreground")}>{label}</span>
+                      <span className="mt-1 text-[13.5px] text-muted-foreground">{caption}</span>
                     </p>
                   </li>
                 );
@@ -260,19 +260,46 @@ export function LandingClient() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1240px] pt-12 pb-24 lg:pt-16 lg:pb-32">
-        <dl className="grid border-t border-line sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4">
-          {copy.facts.map(({ label, value }) => (
-            <div key={label} className="border-b border-line py-5 lg:border-b-0">
-              <dt className="text-[13.5px] text-muted-foreground">{label}</dt>
-              <dd className="mt-1.5 max-w-[34ch] text-[16px] leading-snug text-pretty">{value}</dd>
+      <div className="pt-12 pb-28 lg:pt-16 lg:pb-36">
+        <dl className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
+          {copy.facts.map(({ label, value }, index) => (
+            <div key={label} className={cn("border-b border-line py-7 sm:px-6 lg:border-b-0 lg:px-8", index % 2 === 1 && "sm:border-l", index > 0 && "lg:border-l", "sm:first:pl-0")}>
+              <dt className="jx-label text-muted-foreground">{label}</dt>
+              <dd className="mt-3 max-w-[30ch] text-[17px] leading-snug tracking-[-0.01em] text-pretty">{value}</dd>
             </div>
           ))}
         </dl>
         {copy.link && (
-          <a href={copy.link.href} className="mt-6 inline-flex min-h-11 items-center text-[14px] text-muted-foreground transition-colors duration-150 ease-(--ease) outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">{copy.link.label}</a>
+          <a href={copy.link.href} className="mt-8 inline-flex min-h-11 items-center gap-2 border-b border-foreground/30 text-[14px] font-medium text-foreground transition-colors duration-150 ease-(--ease) outline-none hover:border-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">{copy.link.label} →</a>
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * The section's opening: the heading in capitals and its paragraph beside a macro of a pen signing,
+ * drifting a little against the scroll.
+ */
+function ClientIntro({ title, paragraph }: { title: string; paragraph: string }) {
+  const intro = useRef<HTMLDivElement>(null);
+  useScene(intro, ({ gsap }, root) => {
+    gsap.fromTo("[data-pen]", { yPercent: -8 }, { yPercent: 8, ease: "none", scrollTrigger: { trigger: root, start: "top bottom", end: "bottom top", scrub: 0.4 } });
+  });
+  return (
+    <div ref={intro} className="grid grid-cols-1 items-end gap-12 pt-28 sm:pt-36 lg:grid-cols-6 lg:gap-x-[var(--jx-gutter)]">
+      <div className="lg:col-span-3">
+        <h2 id="cliente-title" className="jx-display text-[clamp(42px,6.4vw,112px)]">{title}</h2>
+        <p className="mt-8 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">{paragraph}</p>
+      </div>
+      <figure className="jx-crop relative aspect-[4/5] overflow-hidden lg:col-span-2 lg:col-start-5 lg:aspect-[3/4]">
+        <div data-pen className="absolute inset-x-0 -top-[9%] h-[118%]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a painting placed by the scroll */}
+          <img src="/landing/caneta-1600.webp" srcSet="/landing/caneta-900.webp 900w, /landing/caneta-1600.webp 1600w" sizes="(min-width: 1024px) 30vw, 100vw"
+            alt="Fotografia macro de uma caneta-tinteiro de pena dourada assinando um contrato em tinta azul" loading="lazy" decoding="async"
+            className="size-full object-cover" />
+        </div>
+      </figure>
+    </div>
   );
 }

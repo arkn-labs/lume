@@ -1,18 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowDownIcon, CaretDownIcon, CheckIcon } from "@/components/ui/icons";
+import { CaretDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
 import { LandingCitationProof } from "@/components/landing/citation-scene";
 import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { LandingClient } from "@/components/landing/client-scene";
-import { LandingComparison } from "@/components/landing/comparison-section";
 import { sans } from "@/components/landing/fonts";
-import { HeroVideo, LandingAnnouncement, LandingHeader, ShowreelVideo } from "@/components/landing/landing-hero";
 import { LandingStages } from "@/components/landing/landing-sections";
-import { LumeLogo } from "@/components/lume-logo";
-import { colorShift, focusRing, PublicFooter, PublicHeaderLinks } from "@/components/landing/public-frame";
-import { LandingManifesto } from "@/components/landing/meeting-hands";
+import { Curtain, GridOverlay, ScrollProgress, SiteHeader, SmoothScroll } from "@/components/landing/atelier/chrome";
+import { AtelierFooter } from "@/components/landing/atelier/footer";
+import { HeroScene } from "@/components/landing/atelier/hero";
+import { ClosingScene, ComparisonScene, ManifestoScene, ShowreelScene } from "@/components/landing/atelier/scenes";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
 import { billingSettings } from "@/lib/billing/office-billing";
 import { PLAN_INCLUDES, PLAN_NAME, TRIAL_DAYS } from "@/lib/billing/plan-copy";
@@ -27,8 +25,8 @@ const title = "Justisia | Software jurídico para advogados e escritórios";
 const description = BRAND_CANONICAL;
 const siteUrl = BRAND_SITE_URL;
 
-/** The browser's bar matches the Horizon obsidian surface. */
-export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#131417" };
+/** The browser's bar matches the landing's night ink. */
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#0A0E16" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -158,169 +156,137 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
     offers: { "@type": "Offer", price: (plan.price / 100).toFixed(2), priceCurrency: "BRL", availability: "https://schema.org/InStock", url: `${siteUrl}#planos` },
     publisher: { "@id": `${siteUrl}#org` },
   };
+  const demo = `mailto:${BRAND_CONTACT_EMAIL}?subject=Demonstra%C3%A7%C3%A3o%20de%2015%20minutos%20da%20Justisia`;
   return (
-    <div className={cn(sans.className, "landing-horizon min-h-dvh bg-background text-foreground")}>
+    <div className={cn(sans.className, "landing-atelier min-h-dvh")}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplication).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[7px] focus:border focus:border-border focus:bg-popover focus:px-4 focus:py-2">Ir para o conteúdo</a>
-      <LandingAnnouncement />
-
-      <LandingHeader watch="acesso">
-        <PublicHeaderLinks access="anchor" wordmark={false} />
-      </LandingHeader>
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[101] focus:bg-[var(--jx-pearl)] focus:px-4 focus:py-2 focus:text-[var(--jx-ink)]">Ir para o conteúdo</a>
+      <Curtain />
+      <SmoothScroll />
+      <GridOverlay />
+      <ScrollProgress />
+      <SiteHeader />
 
       <main id="conteudo">
-        {/* Horizon atmospheric hero: nocturnal dithered sky with Lady Justice clouds fading seamlessly into #131417. */}
-        <section id="acesso" aria-labelledby="hero-title" className="relative isolate flex flex-col overflow-hidden bg-[#0B1730] text-foreground lg:min-h-[min(100dvh,920px)]">
-          <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-14 sm:px-10 sm:pb-16 lg:pt-6 lg:pb-28">
-            <div className="flex items-center justify-between gap-6">
-              <Link prefetch={false} href="/" aria-label="Justisia, início" className="inline-flex min-h-11 items-center gap-2.5 rounded-[6px] text-[18px] font-medium tracking-[-0.02em] text-white outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
-                <LumeLogo className="h-6" />
-                <span>Justisia</span>
-              </Link>
-              <nav aria-label="Navegação principal" className="hidden items-center gap-6 md:flex">
-                <a href="#citacoes" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Citações</a>
-                <a href="#jornada" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Etapas</a>
-                <a href="#comparativo" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Comparativo</a>
-                <a href="#planos" className={cn("text-[13.5px] text-white/75 underline-offset-4 hover:text-white hover:underline", colorShift, focusRing)}>Planos</a>
-              </nav>
-            </div>
+        {/* The painting of Lady Justice at dawn, the headline and the office's access. */}
+        <HeroScene trialDays={TRIAL_DAYS} card={<AccessCard anchor="acesso" {...card} />} />
 
-            <div className="flex max-w-[520px] flex-col gap-6 pt-10 lg:pt-14 xl:max-w-[560px]">
-              <div className="grid gap-4">
-                <h1 id="hero-title" className="text-[30px] leading-[1.12] font-medium tracking-[-0.03em] text-balance text-white sm:text-[38px] xl:text-[44px]">
-                  Peticione sem medo de citação inventada. Cada julgado conferido antes da peça sair.
-                </h1>
-                <p className="max-w-[490px] text-[15.5px] leading-relaxed text-white/80 sm:text-[16.5px]">
-                  Para advogados autônomos e pequenos escritórios: a Justisia lê os autos, redige no modelo Word do escritório e marca o que confere antes do protocolo.
-                </p>
-                <p className="flex items-center gap-2 text-[14.5px] font-medium text-success-ink">
-                  <CheckIcon className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Comece com {TRIAL_DAYS} dias grátis, sem cartão.</span>
-                </p>
-              </div>
-              <AccessCard anchor="acesso" {...card} />
-            </div>
-          </div>
-
-          <div className="absolute bottom-10 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
-            <a href="#citacoes" className={cn("horizon-hud-pill inline-flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", colorShift, focusRing)}>
-              Veja a conferência na prática<ArrowDownIcon className="size-3.5" aria-hidden="true" />
-            </a>
-          </div>
-
-          {/* Nocturnal dithered film backdrop fading cleanly into the obsidian canvas. */}
-          <div aria-hidden="true" className="relative -mt-12 aspect-[4/5] overflow-hidden max-lg:mask-[linear-gradient(180deg,transparent,#000_20%)] sm:aspect-[16/11] lg:absolute lg:inset-0 lg:-z-20 lg:mt-0 lg:aspect-auto">
-            <HeroVideo className="size-full -scale-x-100 object-cover object-[10%_100%] opacity-60 brightness-[0.52] contrast-[1.24] saturate-[1.28] lg:object-[25%_50%]" />
-            <div className="horizon-dither absolute inset-0 text-[#C8DCFF]/[0.11]" />
-            <div className="absolute inset-0 bg-linear-to-r from-[#0B1730]/92 via-[#0B1730]/55 via-45% to-transparent to-75% max-lg:hidden" />
-            <div className="absolute inset-x-0 bottom-0 h-44 bg-linear-to-b from-transparent via-background/70 to-background" />
-          </div>
-        </section>
-
-        {/* Below the hero, prove the headline's mechanism immediately with an interactive citation check,
-            then hydrate each animated section in its own Suspense boundary. */}
+        {/* Clouds rise over the hero with the citation heading, then the interactive check lies on paper. */}
         <Suspense fallback={null}><LandingCitationProof /></Suspense>
 
+        {/* The four stages of a case over papers in the wind. */}
         <Suspense fallback={null}><LandingStages /></Suspense>
 
         {/* The client's side: the office sends a document, the client signs it on the phone, the case has it back. */}
         <Suspense fallback={null}><LandingClient /></Suspense>
 
-        {/* The presentation: the Horizon product showreel in a wide frame under its heading. */}
-        <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
-          <div className="mx-auto max-w-[1240px] px-2">
-            <h2 id="apresentacao-title" className="text-[36px] leading-[1.08] font-medium tracking-[-0.03em] text-balance sm:text-[48px] lg:text-[56px]">Veja a Justisia em ação</h2>
-            <p className="mt-4 max-w-[46ch] text-[16.5px] leading-relaxed text-pretty text-muted-foreground lg:text-[17.5px]">Do pedido à Justisia até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
-          </div>
-          <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-[12px] border border-border bg-card shadow-[var(--shadow-float)] lg:mt-16">
-            <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
-          </div>
-        </section>
+        <Suspense fallback={null}><ShowreelScene /></Suspense>
 
-        {/* Sober process comparison: Justisia vs. a generic AI chat. */}
-        <LandingComparison />
+        {/* Justisia beside a generic AI chat, under the arches of the Palace of Justice. */}
+        <Suspense fallback={null}><ComparisonScene /></Suspense>
 
-        {/* The manifesto between the two hands, meeting as the page scrolls. */}
-        <Suspense fallback={null}><LandingManifesto /></Suspense>
+        {/* The manifesto between the two hands. */}
+        <Suspense fallback={null}><ManifestoScene /></Suspense>
 
-        {/* Collapsible FAQ items, accessible by keyboard and still readable in HTML for answer engines. */}
-        <section id="perguntas" aria-labelledby="perguntas-title" className="scroll-mt-24 px-5 py-24 sm:px-8 lg:py-32">
-          <div className="mx-auto max-w-[920px]">
-            <h2 id="perguntas-title" className="text-[36px] leading-[1.08] font-medium tracking-[-0.03em] sm:text-[46px] lg:text-[54px]">Perguntas frequentes</h2>
-            <div className="mt-10 divide-y divide-line border-y border-line lg:mt-14">
+        {/* Questions on paper beside the library, collapsible and still readable in HTML for answer engines. */}
+        <section id="perguntas" aria-labelledby="perguntas-title" className="jx-light relative scroll-mt-16 px-[var(--jx-gutter)] py-28 sm:py-36">
+          <div className="grid grid-cols-1 gap-14 lg:grid-cols-6 lg:gap-x-[var(--jx-gutter)]">
+            <div className="lg:col-span-2">
+              <div className="lg:sticky lg:top-28">
+                <h2 id="perguntas-title" className="jx-display text-[clamp(42px,5.4vw,96px)]">Perguntas frequentes</h2>
+                <figure className="jx-crop relative mt-10 aspect-[4/3] overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a painting in a crop */}
+                  <img src="/landing/biblioteca-1280.webp" srcSet="/landing/biblioteca-1280.webp 1280w, /landing/biblioteca-2560.webp 2560w" sizes="(min-width: 1024px) 32vw, 100vw"
+                    alt="Pintura a óleo de uma antiga biblioteca jurídica pela manhã, com estantes de livros encadernados e um livro aberto sobre a mesa"
+                    loading="lazy" decoding="async" className="size-full object-cover object-[30%_50%]" />
+                </figure>
+              </div>
+            </div>
+            <div className="border-t border-line lg:col-span-4 lg:col-start-3 lg:pl-[8.333%]">
               {questions.map(({ q, a }, index) => (
-                <details key={q} open={index === 0} className="group py-1">
-                  <summary className={cn("flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-[17px] leading-snug font-medium tracking-[-0.015em] text-foreground marker:content-none [&::-webkit-details-marker]:hidden sm:text-[18.5px]", focusRing)}>
+                <details key={q} open={index === 0} className="group border-b border-line">
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-6 text-left text-[clamp(18px,1.6vw,23px)] leading-snug font-medium tracking-[-0.02em] text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
                     <span className="text-balance">{q}</span>
-                    <CaretDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-(--ease) group-open:rotate-180" aria-hidden="true" />
+                    <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center border border-line transition-colors duration-150 ease-(--ease) group-open:border-foreground group-open:bg-foreground group-open:text-background">
+                      <CaretDownIcon className="size-4 transition-transform duration-300 ease-(--ease) group-open:rotate-180" />
+                    </span>
                   </summary>
-                  <p className="max-w-[66ch] pb-5 text-[15.5px] leading-relaxed text-pretty text-muted-foreground">{a}</p>
+                  <p className="max-w-[62ch] pb-7 text-[16px] leading-relaxed text-pretty text-muted-foreground">{a}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Plans: the Plano Justisia on the muted card and the extra modules beside it on paper. The prices are
-            the ones offices pay today: the plan's from the billing settings, the modules' from Administração. */}
-        <section id="planos" aria-labelledby="planos-title" className="scroll-mt-24 px-5 sm:px-8">
-          <div className="mx-auto grid max-w-[1240px] gap-8 rounded-[12px] border border-border bg-pane p-6 sm:p-10 lg:grid-cols-2 lg:gap-12">
-            <div className="flex flex-col">
-              <h2 id="planos-title" className="text-[34px] leading-[1.08] font-medium tracking-[-0.03em] text-balance sm:text-[42px] lg:text-[48px]">Um plano para o escritório, módulos quando precisar</h2>
-              <p className="mt-3 max-w-[50ch] text-[15.5px] leading-relaxed text-pretty text-muted-foreground">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
-              <div className="mt-8 border-t border-line pt-6">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[16px] font-medium tracking-[-0.01em]">{PLAN_NAME}</h3>
-                  <span className="rounded-[5px] bg-success/15 px-2 py-0.5 text-[12.5px] font-medium text-success-ink">{TRIAL_DAYS} dias grátis, sem cartão</span>
-                </div>
-                <p className="mt-3 flex items-baseline gap-2">
-                  <span className="text-[40px] leading-none font-medium tracking-[-0.03em] tabular-nums">{money(plan.price)}</span>
-                  <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
-                </p>
-                <p className="mt-2 text-[13.5px] text-muted-foreground">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
-                <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
-                  {PLAN_INCLUDES.map(item => (
-                    <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[14.5px] leading-snug">
-                      <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden="true" />{item}
-                    </li>
-                  ))}
-                </ul>
+        {/* Plans: the Plano Justisia and the extra modules. The prices are the ones offices pay today:
+            the plan's from the billing settings, the modules' from Administração. */}
+        <section id="planos" aria-labelledby="planos-title" className="jx-dark relative scroll-mt-16 px-[var(--jx-gutter)] py-28 sm:py-36">
+          <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-6 lg:gap-x-[var(--jx-gutter)]">
+            <h2 id="planos-title" className="jx-display text-[clamp(40px,5.6vw,100px)] lg:col-span-4">Um plano para o escritório, módulos quando precisar</h2>
+            <p className="max-w-[44ch] text-[16px] leading-relaxed text-pretty text-[var(--jx-pearl-dim)] lg:col-span-2">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
+          </div>
+
+          <div className="jx-crop mt-16 grid grid-cols-1 border-y border-[var(--jx-line-strong)] lg:mt-20 lg:grid-cols-6">
+            <div className="relative flex flex-col py-10 lg:col-span-3 lg:pr-[var(--jx-gutter)]">
+              <span aria-hidden="true" className="absolute inset-x-0 -top-px h-[2px] bg-[var(--jx-sky)]" />
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h3 className="text-[19px] font-medium tracking-[-0.015em]">{PLAN_NAME}</h3>
+                <span className="jx-label text-[var(--jx-sky)]">{TRIAL_DAYS} dias grátis, sem cartão</span>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
-                <a href="#acesso" data-access="criar" className={cn("inline-flex h-10 items-center rounded-[7px] bg-primary px-5 text-[14.5px] font-medium text-primary-foreground hover:bg-primary/85", colorShift, focusRing)}>Testar grátis por {TRIAL_DAYS} dias</a>
-                <a href={`mailto:${BRAND_CONTACT_EMAIL}?subject=Demonstra%C3%A7%C3%A3o%20de%2015%20minutos%20da%20Justisia`} className={cn("inline-flex min-h-10 items-center rounded-[7px] px-2.5 text-[14px] text-muted-foreground hover:bg-accent hover:text-foreground", colorShift, focusRing)}>Prefere agendar uma demonstração de 15 min?</a>
+              <p className="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+                <span className="text-[clamp(56px,6vw,96px)] leading-none font-medium tracking-[-0.055em] tabular-nums">{money(plan.price)}</span>
+                <span className="text-[14px] text-[var(--jx-pearl-faint)]">por mês, por escritório</span>
+              </p>
+              <p className="mt-3 text-[13.5px] text-[var(--jx-pearl-dim)]">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
+              <ul className="mt-8 grid gap-x-8 border-t border-[var(--jx-line)] sm:grid-cols-2">
+                {PLAN_INCLUDES.map(item => (
+                  <li key={item} className="flex items-start gap-2.5 border-b border-[var(--jx-line)] py-3.5 text-[14.5px] leading-snug">
+                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-[var(--jx-sky)]" aria-hidden="true" />{item}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <a href="#acesso" data-access="criar" className="jx-button jx-button-sky">Testar grátis por {TRIAL_DAYS} dias</a>
+                <a href={demo} className="inline-flex min-h-11 items-center text-[14px] text-[var(--jx-pearl-dim)] underline decoration-[var(--jx-line-strong)] underline-offset-4 transition-colors hover:text-[var(--jx-pearl)] hover:decoration-[var(--jx-pearl)]">Prefere agendar uma demonstração de 15 min?</a>
               </div>
             </div>
-            <div className="horizon-card flex flex-col rounded-[10px] border border-border bg-card p-6 sm:p-8">
-              <h3 className="text-[17px] tracking-[-0.01em]">Módulos extras</h3>
-              <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Quando o mês termina, os dados continuam guardados.</p>
+            <div className="flex flex-col border-t border-[var(--jx-line-strong)] py-10 lg:col-span-3 lg:border-t-0 lg:border-l lg:pl-[var(--jx-gutter)]">
+              <h3 className="text-[19px] font-medium tracking-[-0.015em]">Módulos extras</h3>
+              <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[var(--jx-pearl-dim)]">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Quando o mês termina, os dados continuam guardados.</p>
               {plan.extras.length ? (
-                <dl className="mt-6 border-t border-line">
+                <dl className="mt-8 border-t border-[var(--jx-line)]">
                   {plan.extras.map(({ module, label, priceCents }) => {
                     const summary = extraModuleDescriptions[module];
                     return (
-                      <div key={module} className="flex items-baseline justify-between gap-4 border-b border-line py-3.5">
+                      <div key={module} className="flex items-baseline justify-between gap-6 border-b border-[var(--jx-line)] py-5">
                         <dt className="min-w-0">
-                          <span className="block text-[15px] font-medium">{label}</span>
-                          {summary && <span className="mt-0.5 block text-[13.5px] leading-snug text-pretty text-muted-foreground">{summary}</span>}
+                          <span className="block text-[16px] font-medium tracking-[-0.01em]">{label}</span>
+                          {summary && <span className="mt-1 block text-[13.5px] leading-snug text-pretty text-[var(--jx-pearl-dim)]">{summary}</span>}
                         </dt>
-                        <dd className="shrink-0 text-[15px] tabular-nums">{money(priceCents)}<span className="ml-1 text-[13px] text-muted-foreground">por mês</span></dd>
+                        <dd className="shrink-0 text-[17px] font-medium tabular-nums">{money(priceCents)}<span className="ml-1 text-[13px] font-normal text-[var(--jx-pearl-faint)]">por mês</span></dd>
                       </div>
                     );
                   })}
                 </dl>
               ) : (
-                <p className="mt-6 text-[14px] text-muted-foreground">Os preços dos módulos extras não puderam ser carregados agora.</p>
+                <p className="mt-8 text-[14px] text-[var(--jx-pearl-dim)]">Os preços dos módulos extras não puderam ser carregados agora.</p>
               )}
             </div>
           </div>
         </section>
+
+        {/* The closing over the Praça dos Três Poderes at nightfall. */}
+        <Suspense fallback={null}>
+          <ClosingScene trialDays={TRIAL_DAYS}>
+            <a href={demo} className="jx-button jx-button-line backdrop-blur-[2px]">Prefere agendar uma demonstração de 15 min?</a>
+          </ClosingScene>
+        </Suspense>
       </main>
 
-      <PublicFooter access="anchor" className="mt-20" />
+      <AtelierFooter contactEmail={BRAND_CONTACT_EMAIL} description={BRAND_CANONICAL} />
     </div>
   );
 }
