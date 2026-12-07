@@ -217,6 +217,19 @@ html:has(.landing-atelier) { background: #0A0E16; color-scheme: dark; }
 /* Media that fills its scene. */
 .jx-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
+/* A painting with layers placed on it: a plate sized and placed like object-fit: cover inside its
+   size container ([container-type:size]), so a layer at a percentage stays on the same spot of the
+   painting at any aspect. --ar is the painting's width over height; --px and --py its position. */
+.jx-plate {
+  --pw: max(100cqw, calc(100cqh * var(--ar)));
+  --ph: max(100cqh, calc(100cqw / var(--ar)));
+  position: absolute;
+  width: var(--pw);
+  height: var(--ph);
+  left: calc((100cqw - var(--pw)) * var(--px, 0.5));
+  top: calc((100cqh - var(--ph)) * var(--py, 0.5));
+}
+
 /* Film grain over the paintings. */
 .jx-grain::after {
   content: "";
