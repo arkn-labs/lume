@@ -39,7 +39,7 @@ export function HeroVideo({ className }: { className?: string }) {
  * it plays while it is on screen and pauses when it leaves, with the browser's controls to pause or replay it. Under reduced motion it
  * waits on its poster until the person presses play.
  */
-const SHOWREEL_RATE = 0.75;
+const SHOWREEL_RATE = 1;
 
 export function ShowreelVideo({ className }: { className?: string }) {
   const film = useRef<HTMLVideoElement>(null);
