@@ -67,11 +67,14 @@ export function LandingAnnouncement() {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
   return (
-    <div role="region" aria-label="Novidade" className="relative flex min-h-10 items-center justify-center bg-primary px-11 py-2 text-center text-[13.5px] text-primary-foreground">
-      <p className="text-balance"><span className="text-primary-foreground/75">Beta aberto · </span><span className="font-medium">Justisia v0.1.0 com {TRIAL_DAYS} dias grátis para escritórios</span></p>
+    <div role="region" aria-label="Novidade" className="relative flex min-h-9 items-center justify-center border-b border-border bg-pane px-11 py-1.5 text-center text-[12.5px] text-muted-foreground">
+      <p className="inline-flex items-center gap-2 text-balance">
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
+        <span>Beta aberto · <strong className="font-medium text-foreground">Justisia v0.1.0 com {TRIAL_DAYS} dias grátis para escritórios</strong></span>
+      </p>
       <button type="button" onClick={() => setDismissed(true)} aria-label="Fechar aviso"
-        className="absolute right-1 inline-flex size-11 items-center justify-center rounded-full text-primary-foreground/70 transition-colors duration-150 ease-(--ease) outline-none hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-white md:right-2 md:size-8">
-        <XIcon className="size-4" aria-hidden="true" />
+        className="absolute right-1.5 inline-flex size-9 items-center justify-center rounded-[6px] text-muted-foreground transition-colors duration-150 ease-(--ease) outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:right-2 md:size-7">
+        <XIcon className="size-3.5" aria-hidden="true" />
       </button>
     </div>
   );
@@ -94,7 +97,7 @@ export function LandingHeader({ watch, children }: { watch: string; children: Re
     <header data-shown={shown} inert={!shown}
       className={cn("pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] transition-[translate,opacity] duration-500 ease-(--ease) motion-reduce:transition-none",
         !shown && "-translate-y-full opacity-0")}>
-      <div className="glass pointer-events-auto flex h-14 w-max items-center gap-1 rounded-full py-1.5 pr-1.5 pl-2 md:h-12">{children}</div>
+      <div className="horizon-hud-pill pointer-events-auto flex h-12 w-max items-center gap-1 rounded-[9px] py-1.5 pr-1.5 pl-2.5 shadow-[var(--shadow-float)]">{children}</div>
     </header>
   );
 }

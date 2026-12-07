@@ -53,8 +53,8 @@ const subscribePhone = (onChange: () => void) => {
   return () => media.removeEventListener("change", onChange);
 };
 
-const control = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
-const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs outline-none transition-all duration-150 ease-(--ease) hover:bg-primary/85 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
+const control = "grid size-[30px] shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
+const round = "grid size-8 shrink-0 place-items-center rounded-[7px] bg-primary text-primary-foreground shadow-xs outline-none transition-all duration-150 ease-(--ease) hover:bg-primary/85 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
 const menuItem = "flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent md:min-h-9";
 
 function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean; children: React.ReactElement }) {

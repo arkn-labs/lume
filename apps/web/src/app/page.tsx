@@ -27,8 +27,8 @@ const title = "Justisia | Software jurídico para advogados e escritórios";
 const description = BRAND_CANONICAL;
 const siteUrl = BRAND_SITE_URL;
 
-/** The browser's bar takes the sky at the top of the hero (the `--day-sky` token). */
-export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#0063B8" };
+/** The browser's bar matches the Horizon obsidian surface. */
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#131417" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -135,12 +135,12 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
     publisher: { "@id": `${siteUrl}#org` },
   };
   return (
-    <div className={cn(sans.className, "landing-day type-lora min-h-dvh bg-background text-foreground")}>
+    <div className={cn(sans.className, "landing-horizon min-h-dvh bg-background text-foreground")}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplication).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:bg-background focus:px-4 focus:py-2">Ir para o conteúdo</a>
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[7px] focus:border focus:border-border focus:bg-popover focus:px-4 focus:py-2">Ir para o conteúdo</a>
       <LandingAnnouncement />
 
       <LandingHeader watch="acesso">
@@ -148,23 +148,31 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       </LandingHeader>
 
       <main id="conteudo">
-        {/* The hero is daylight: the film of Lady Justice with clouds passing on the right, and on the open
-            sky to the left the heading and the access, in white, with no card under them. */}
-        <section id="acesso" aria-labelledby="hero-title" className="relative isolate flex flex-col overflow-hidden bg-day-sky text-white lg:min-h-dvh">
-          {/* Fine diagonal lines in the top left corner, like light through the air. */}
-          <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-[70%] w-[min(100%,720px)]" />
+        {/* Horizon atmospheric hero: nocturnal dithered sky with Lady Justice clouds fading seamlessly into #131417. */}
+        <section id="acesso" aria-labelledby="hero-title" className="relative isolate flex flex-col overflow-hidden bg-[#0B1730] text-foreground lg:min-h-[min(100dvh,920px)]">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-14 sm:px-10 sm:pb-16 lg:pt-6 lg:pb-28">
+            <div className="flex items-center justify-between gap-4">
+              <Link prefetch={false} href="/" aria-label="Justisia, início" className="horizon-hud-pill inline-flex h-9 items-center gap-2 rounded-[7px] px-3 text-[15px] font-medium tracking-[-0.015em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <LumeLogo className="h-5" />Justisia
+              </Link>
+              <nav aria-label="Navegação principal" className="hidden items-center gap-1.5 md:flex">
+                <a href="#citacoes" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Citações</a>
+                <a href="#jornada" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Etapas</a>
+                <a href="#comparativo" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Comparativo</a>
+                <a href="#planos" className={cn("horizon-hud-pill inline-flex h-8 items-center rounded-[7px] px-2.5 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", focusRing)}>Planos</a>
+              </nav>
+            </div>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-14 sm:px-10 sm:pb-16 lg:pt-10 lg:pb-28">
-            <Link prefetch={false} href="/" aria-label="Justisia, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
-              <LumeLogo className="h-11" />Justisia
-            </Link>
-            {/* The heading and the access sit close together, just under the mark. */}
-            <div className="flex max-w-[480px] flex-col gap-6 pt-8 lg:pt-12 xl:max-w-[540px]">
+            <div className="flex max-w-[520px] flex-col gap-6 pt-10 lg:pt-14 xl:max-w-[560px]">
               <div className="grid gap-4">
-                <h1 id="hero-title" className="text-[28px] leading-[1.18] font-normal tracking-[-0.025em] text-balance sm:text-[36px] xl:text-[40px]">
-                  <strong className="font-semibold text-white">Peticione sem medo</strong> de citação inventada. Cada julgado conferido na fonte antes da peça sair.
+                <span className="inline-flex w-fit items-center gap-2 rounded-[6px] border border-white/15 bg-black/25 px-2.5 py-1 text-[12px] font-medium text-white/90 backdrop-blur-md">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+                  Agente jurídico com conferência na fonte
+                </span>
+                <h1 id="hero-title" className="text-[30px] leading-[1.12] font-medium tracking-[-0.03em] text-balance text-white sm:text-[38px] xl:text-[44px]">
+                  Peticione sem medo de citação inventada. Cada julgado conferido antes da peça sair.
                 </h1>
-                <p className="max-w-[480px] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
+                <p className="max-w-[490px] text-[15.5px] leading-relaxed text-white/80 sm:text-[16.5px]">
                   Para advogados autônomos e pequenos escritórios: a Justisia lê os autos, redige no modelo Word do escritório e marca o que confere antes do protocolo.
                 </p>
               </div>
@@ -172,19 +180,18 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             </div>
           </div>
 
-          {/* On a computer the hero fills the screen, so a glass pill at its foot says the page goes on. */}
-          <div className="absolute bottom-16 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
-            <a href="#citacoes" className={cn("glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-foreground/75 hover:text-foreground", colorShift, focusRing)}>
-              Veja a conferência na prática<ArrowDownIcon className="size-4" aria-hidden="true" />
+          <div className="absolute bottom-10 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
+            <a href="#citacoes" className={cn("horizon-hud-pill inline-flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-[12.5px] font-medium text-foreground/85 hover:text-foreground", colorShift, focusRing)}>
+              Veja a conferência na prática<ArrowDownIcon className="size-3.5" aria-hidden="true" />
             </a>
           </div>
 
-          {/* The film, mirrored so Lady Justice stands on the right, clear of the text. On a computer it fills
-              the hero behind everything, with the sky's own blue over its left side so the clouds passing
-              there never take the text; on a phone it comes right after the text, rising out of the same sky. */}
+          {/* Nocturnal dithered film backdrop fading cleanly into the obsidian canvas. */}
           <div aria-hidden="true" className="relative -mt-12 aspect-[4/5] overflow-hidden max-lg:mask-[linear-gradient(180deg,transparent,#000_20%)] sm:aspect-[16/11] lg:absolute lg:inset-0 lg:-z-20 lg:mt-0 lg:aspect-auto">
-            <HeroVideo className="size-full -scale-x-100 object-cover object-[10%_100%] lg:object-[25%_50%]" />
-            <div className="absolute inset-0 bg-linear-to-r from-day-sky/85 via-day-sky/40 via-40% to-transparent to-60% max-lg:hidden" />
+            <HeroVideo className="size-full -scale-x-100 object-cover object-[10%_100%] opacity-60 brightness-[0.52] contrast-[1.24] saturate-[1.28] lg:object-[25%_50%]" />
+            <div className="horizon-dither absolute inset-0 text-[#C8DCFF]/[0.11]" />
+            <div className="absolute inset-0 bg-linear-to-r from-[#0B1730]/92 via-[#0B1730]/55 via-45% to-transparent to-75% max-lg:hidden" />
+            <div className="absolute inset-x-0 bottom-0 h-44 bg-linear-to-b from-transparent via-background/70 to-background" />
           </div>
         </section>
 
@@ -203,7 +210,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">A Justisia em 30 segundos</h2>
             <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido à Justisia até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
           </div>
-          <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-4xl bg-day-sky lg:mt-16">
+          <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-[12px] border border-border bg-card shadow-[var(--shadow-float)] lg:mt-16">
             <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
           </div>
         </section>
@@ -232,34 +239,34 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         {/* Plans: the Plano Justisia on the muted card and the extra modules beside it on paper. The prices are
             the ones offices pay today: the plan's from the billing settings, the modules' from Administração. */}
         <section id="planos" aria-labelledby="planos-title" className="scroll-mt-24 px-5 sm:px-8">
-          <div className="mx-auto grid max-w-[1240px] gap-8 rounded-4xl bg-muted p-6 sm:p-12 lg:grid-cols-2 lg:gap-12">
+          <div className="mx-auto grid max-w-[1240px] gap-8 rounded-[12px] border border-border bg-pane p-6 sm:p-10 lg:grid-cols-2 lg:gap-12">
             <div className="flex flex-col">
-              <h2 id="planos-title" className="text-[36px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[44px] lg:text-[52px]">Um plano para o escritório, módulos quando precisar</h2>
-              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
+              <h2 id="planos-title" className="text-[34px] leading-[1.08] font-medium tracking-[-0.03em] text-balance sm:text-[42px] lg:text-[48px]">Um plano para o escritório, módulos quando precisar</h2>
+              <p className="mt-3 max-w-[50ch] text-[15.5px] leading-relaxed text-pretty text-muted-foreground">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
               <div className="mt-8 border-t border-line pt-6">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-[17px] tracking-[-0.01em]">{PLAN_NAME}</h3>
-                  <span className="text-[13.5px] font-medium text-success-ink">{TRIAL_DAYS} dias grátis, sem cartão</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[16px] font-medium tracking-[-0.01em]">{PLAN_NAME}</h3>
+                  <span className="rounded-[5px] bg-success/15 px-2 py-0.5 text-[12.5px] font-medium text-success-ink">{TRIAL_DAYS} dias grátis, sem cartão</span>
                 </div>
                 <p className="mt-3 flex items-baseline gap-2">
-                  <span className="text-[40px] leading-none tracking-[-0.03em] tabular-nums">{money(plan.price)}</span>
+                  <span className="text-[40px] leading-none font-medium tracking-[-0.03em] tabular-nums">{money(plan.price)}</span>
                   <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
                 </p>
                 <p className="mt-2 text-[13.5px] text-muted-foreground">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
                 <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
                   {PLAN_INCLUDES.map(item => (
-                    <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
-                      <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item}
+                    <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[14.5px] leading-snug">
+                      <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden="true" />{item}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <a href="#acesso" data-access="criar" className={cn("inline-flex h-11 items-center rounded-full bg-primary px-5 text-[15px] font-medium text-primary-foreground hover:bg-primary/85", colorShift, focusRing)}>Testar grátis por {TRIAL_DAYS} dias</a>
-                <a href={`mailto:${BRAND_CONTACT_EMAIL}?subject=Demonstra%C3%A7%C3%A3o%20de%2015%20minutos%20da%20Justisia`} className={cn("inline-flex min-h-11 items-center rounded-full px-1 text-[14.5px] text-muted-foreground hover:text-foreground", colorShift, focusRing)}>Prefere agendar uma demonstração de 15 min?</a>
+              <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <a href="#acesso" data-access="criar" className={cn("inline-flex h-10 items-center rounded-[7px] bg-primary px-5 text-[14.5px] font-medium text-primary-foreground hover:bg-primary/85", colorShift, focusRing)}>Testar grátis por {TRIAL_DAYS} dias</a>
+                <a href={`mailto:${BRAND_CONTACT_EMAIL}?subject=Demonstra%C3%A7%C3%A3o%20de%2015%20minutos%20da%20Justisia`} className={cn("inline-flex min-h-10 items-center rounded-[7px] px-2.5 text-[14px] text-muted-foreground hover:bg-accent hover:text-foreground", colorShift, focusRing)}>Prefere agendar uma demonstração de 15 min?</a>
               </div>
             </div>
-            <div className="flex flex-col rounded-xl bg-card p-6 sm:p-8">
+            <div className="horizon-card flex flex-col rounded-[10px] border border-border bg-card p-6 sm:p-8">
               <h3 className="text-[17px] tracking-[-0.01em]">Módulos extras</h3>
               <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Quando o mês termina, os dados continuam guardados.</p>
               {plan.extras.length ? (

@@ -112,7 +112,8 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
   function openNotifications(from: HTMLElement) { opener.current = from; setNotifications(true); }
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 
-  const isOverlayHero = state.mode === 'focused' || (state.mode === 'collapsed' && isHomeHref(state.href));
+  const isOverlayHero =
+    state.mode === 'focused' || ((state.mode === 'collapsed' || state.mode === 'floating') && isHomeHref(state.href));
 
   return (
     <ShellContext value={shell}>
@@ -145,17 +146,6 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
           sigRef={toggle}
         />
         <div ref={row} className="relative flex min-h-0 min-w-0 flex-1">
-          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
-            <aside ref={aside} id="lume-panel" aria-label="Justisia" tabIndex={-1} inert={shell.panel === 'collapsed'}
-              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
-              {lume}
-            </aside>
-          </div>
-          <ResizeHandle label="Largura do painel da Justisia" className="lume-panel-resize hidden w-2.5 md:flex" resizes="before"
-            min={360} max={Math.max(360, Math.round(rowWidth * 0.55))} value={panelWidth}
-            measure={() => aside.current?.getBoundingClientRect().width ?? slot.current?.getBoundingClientRect().width ?? 0}
-            onResize={(width) => { setPanelWidth(width); if (state.mode === 'split') shell.setPanelMode('floating'); }}
-            onReset={() => setPanelWidth(null)} />
           <section ref={canvas} tabIndex={-1} aria-label="Canvas do escritório"
             className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none">
             {canvasBar}
@@ -164,6 +154,17 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
               {children}
             </main>
           </section>
+          <ResizeHandle label="Largura do painel da Justisia" className="lume-panel-resize hidden w-2.5 md:flex" resizes="after"
+            min={360} max={Math.max(360, Math.round(rowWidth * 0.55))} value={panelWidth}
+            measure={() => aside.current?.getBoundingClientRect().width ?? slot.current?.getBoundingClientRect().width ?? 0}
+            onResize={(width) => setPanelWidth(width)}
+            onReset={() => setPanelWidth(null)} />
+          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
+            <aside ref={aside} id="lume-panel" aria-label="Justisia" tabIndex={-1} inert={shell.panel === 'collapsed'}
+              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
+              {lume}
+            </aside>
+          </div>
         </div>
         <FloatingStatusPill panelMode={state.mode} activity={shell.activity} onToggleSig={toggleSig} />
       </div>

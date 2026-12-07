@@ -283,14 +283,14 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   --color-selected: var(--selected);
   --color-border-strong: var(--border-strong);
   --color-subtle-foreground: var(--subtle-foreground);
-  /* DM Sans is the interface and the chat; Lora (serif, heading) sets titles and documents; mono keeps figures aligned in columns. */
+  /* DM Sans sets both interface text and headings across the workspace; Lora stays reserved for document prose; mono aligns figures. */
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   /* The prototype sets every small size at 1.45. */
   --text-xs--line-height: 1.45;
   --text-sm--line-height: 1.45;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: var(--font-lora), ui-serif, Georgia, serif;
-  --font-heading: var(--font-lora), ui-serif, Georgia, serif;
+  --font-heading: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --ease-expo: cubic-bezier(.16, 1, .3, 1);
   --color-panel: var(--panel);
   --color-panel-foreground: var(--panel-foreground);
@@ -356,10 +356,61 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   }
 }
 
-/* The landing sets the mono roles in Lora too (it puts Geist Mono back inside the product it draws).
-   On :root so dialogs and menus portaled into body follow. */
-:root:has(.type-lora) {
-  --font-geist-mono: var(--font-lora);
+/* Landing & public surfaces: Horizon obsidian aesthetic matching the office command shell. */
+html:has(.landing-horizon) { background: #131417; color-scheme: dark; }
+.landing-horizon {
+  color-scheme: dark;
+  --background: #131417;
+  --foreground: #F2F3F5;
+  --canvas: #0E0F12;
+  --pane: #17181C;
+  --panel: #22242B;
+  --panel-foreground: #F2F3F5;
+  --card: #1A1C21;
+  --card-foreground: #F2F3F5;
+  --popover: #1D1F25;
+  --popover-foreground: #F2F3F5;
+  --brand: #4F8FF7;
+  --brand-foreground: #0A0D12;
+  --brand-ink: #7EB2FF;
+  --brand-soft: rgb(79 143 247 / .15);
+  --chart-mark: #3B82F6;
+  --primary: #F2F3F5;
+  --primary-foreground: #131417;
+  --secondary: #22242B;
+  --secondary-foreground: #F2F3F5;
+  --muted: #21232A;
+  --muted-foreground: #8F94A0;
+  --subtle-foreground: #6E7380;
+  --accent: rgb(255 255 255 / .055);
+  --accent-foreground: #F2F3F5;
+  --selected: rgb(255 255 255 / .095);
+  --destructive: #F87171;
+  --success: #34C785;
+  --success-ink: #5EDBA1;
+  --warning: #E8AE45;
+  --warning-ink: #F2C166;
+  --border-strong: rgb(255 255 255 / .14);
+  --line: rgb(255 255 255 / .09);
+  --border: rgb(255 255 255 / .075);
+  --input: rgb(255 255 255 / .14);
+  --ring: #4F8FF7;
+  --overlay: #000000;
+  --chrome-bg: rgb(22 24 29 / .76);
+  --chrome-hover: rgb(35 38 46 / .90);
+  --office-sky: #131417;
+  --day-sky: #0D1C3A;
+  --glass-edge: rgb(255 255 255 / .10);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / .42), 0 18px 44px rgb(0 0 0 / .50);
+  --shadow-sheet: 0 1px 2px rgb(0 0 0 / .36), 0 12px 32px rgb(0 0 0 / .40);
+}
+.landing-horizon .horizon-hud-pill {
+  background: var(--chrome-bg);
+  border-color: var(--border);
+}
+.landing-horizon .horizon-hud-pill:hover {
+  background: var(--chrome-hover);
+  border-color: var(--border-strong);
 }
 
 /* Clears the mobile tab bar and the home indicator. */
@@ -367,13 +418,8 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
 }
 
-/* ---------------------------------------------------------------------------
-   The landing's daylight: the page is white ink-on-paper under a blue sky (src/app/page.tsx). It
-   keeps the light theme whatever theme the office uses (.landing-day above), down to the page's own
-   ground behind an overscroll. Glass is the card that sits on its panels.
-   --------------------------------------------------------------------------- */
+/* Legacy light public fallback if any route still opts into `.landing-day`. */
 html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
-/* The hero's sky (--day-sky, set in :root), flat around the film it holds. */
 .landing-day { --day-sky: #0063B8; }
 @theme inline { --color-day-sky: var(--day-sky); }
 /* Fine diagonal lines of light in a sky's top left corner, fading out. */
@@ -473,9 +519,9 @@ html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
    underline and only gains the chevron. */
 select:not([multiple], [size]) {
   appearance: none;
-  padding-inline: 1rem 2.5rem;
+  padding-inline: 0.75rem 2.25rem;
   border-color: var(--input);
-  border-radius: 9999px;
+  border-radius: 7px;
   background-image: var(--select-chevron);
   background-repeat: no-repeat;
   background-position: right .875rem center;

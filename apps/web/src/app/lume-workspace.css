@@ -1,7 +1,7 @@
-/* On a computer the sidebar runs down the left; the Lume's panel and the canvas share the row beside it. */
+/* Full-bleed Horizon workspace: canvas takes the viewport, while the Justisia panel glides in seamlessly from the right edge. */
 .lume-workspace { position: relative; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--background); }
 .lume-panel-header { display: flex; height: 52px; flex: none; align-items: center; gap: 8px; padding: 0 14px; }
-.lume-icon { display: inline-flex; flex: none; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 999px; color: var(--muted-foreground); cursor: pointer; }
+.lume-icon { display: inline-flex; flex: none; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 6px; color: var(--muted-foreground); cursor: pointer; }
 .lume-icon svg { width: 16px; height: 16px; }
 .lume-icon:hover { background: var(--accent); color: var(--foreground); }
 .lume-icon:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
@@ -12,29 +12,66 @@
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }
 @media (min-width: 768px) {
   .lume-workspace { background: var(--background); }
-  /* Full-bleed edge-to-edge horizon row: Justisia on the left, the active module/document on the right. */
+  /* Full-bleed edge-to-edge horizon row: active module/Início on the left, Justisia drawer/dock on the right. */
   .lume-workspace div:has(> .lume-panel-slot) { padding: 0; gap: 0; }
-  .lume-canvas, .lume-panel { border-radius: 0; border: 0; box-shadow: none; background: var(--background); overflow: hidden; }
+  .lume-canvas { border-radius: 0; border: 0; box-shadow: none; background: var(--background); overflow: hidden; flex: 1 1 0%; min-width: 0; }
+  .lume-panel { border-radius: 0; border: 0; box-shadow: none; background: var(--pane); overflow: hidden; }
   .lume-panel-slot { min-width: 0; }
-  .lume-workspace[data-mode="collapsed"] .lume-canvas { flex: 1 1 0%; }
-  .lume-workspace[data-mode="collapsed"] .lume-panel-slot { flex: 0 0 auto; width: 0; margin-left: 0; }
-  .lume-workspace[data-mode="collapsed"] .lume-panel { visibility: hidden; border: 0; box-shadow: none; }
-  .lume-workspace[data-mode="collapsed"] .lume-panel-resize { display: none; }
-  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 1 1 0%; min-width: 420px; }
-  .lume-workspace[data-mode="floating"] .lume-panel-slot { flex: 0 0 auto; width: clamp(360px, var(--lume-panel-width, min(440px, 34vw)), calc(100% - 420px)); }
-  .lume-workspace[data-mode="floating"] .lume-panel { background: var(--pane); border-right: 1px solid var(--border); }
-  .lume-workspace[data-mode="floating"] .lume-panel-resize { display: flex; width: 10px; margin-inline: -5px; }
-  .lume-workspace[data-mode="split"] .lume-canvas { flex: 1 1 0%; min-width: 360px; }
-  .lume-workspace[data-mode="split"] .lume-panel-slot { flex: 1 1 0%; min-width: 360px; }
-  .lume-workspace[data-mode="split"] .lume-panel { background: var(--pane); border-right: 1px solid var(--border); }
+
+  /* Floating right-hand overlay drawer (collapsed + floating share fixed geometry so toggling causes zero page reflow!). */
+  .lume-workspace[data-mode="collapsed"] .lume-panel-slot,
+  .lume-workspace[data-mode="floating"] .lume-panel-slot {
+    position: fixed;
+    top: 56px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 35;
+    width: clamp(370px, var(--lume-panel-width, 430px), min(540px, calc(100vw - 24px)));
+    height: auto;
+    transition: transform 220ms var(--ease), opacity 180ms var(--ease), visibility 220ms var(--ease);
+    will-change: transform, opacity;
+  }
+  .lume-workspace[data-mode="collapsed"] .lume-panel-slot {
+    transform: translate3d(calc(100% + 28px), 0, 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .lume-workspace[data-mode="floating"] .lume-panel-slot {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .lume-workspace[data-mode="collapsed"] .lume-panel,
+  .lume-workspace[data-mode="floating"] .lume-panel {
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-float);
+    background: var(--pane);
+  }
+  .lume-workspace[data-mode="collapsed"] .lume-panel-resize,
+  .lume-workspace[data-mode="floating"] .lume-panel-resize { display: none; }
+
+  /* Split: docked side-by-side (canvas left, Justisia right) with draggable divider. */
+  .lume-workspace[data-mode="split"] .lume-canvas { flex: 1 1 0%; min-width: 380px; }
+  .lume-workspace[data-mode="split"] .lume-panel-slot { position: relative; flex: 0 0 auto; width: clamp(380px, var(--lume-panel-width, 46vw), calc(100% - 380px)); }
+  .lume-workspace[data-mode="split"] .lume-panel { background: var(--pane); border-left: 1px solid var(--border); }
   .lume-workspace[data-mode="split"] .lume-panel-resize { display: flex; width: 10px; margin-inline: -5px; }
+
+  /* Focused: full-width centered conversation. */
   .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
-  .lume-workspace[data-mode="focused"] .lume-panel-slot { flex: 1 1 0%; min-width: 0; }
-  .lume-workspace[data-mode="focused"] .lume-panel { background: var(--background); border-right: 0; }
+  .lume-workspace[data-mode="focused"] .lume-panel-slot { position: relative; flex: 1 1 0%; min-width: 0; }
+  .lume-workspace[data-mode="focused"] .lume-panel { background: var(--background); border-left: 0; }
   .lume-workspace[data-mode="focused"] .lume-panel-resize { display: none; }
   .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
+
   /* The conversation reads in one centred column, its title above and the composer below. */
   .lume-panel :is(.lume-chat-title, .lume-thread-messages, .lume-composer-wrap, .agent-chat-history > *) { width: 100%; max-width: 760px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lume-workspace[data-mode="collapsed"] .lume-panel-slot,
+  .lume-workspace[data-mode="floating"] .lume-panel-slot { transition: none; }
 }
 @media (max-width: 767px) {
   .lume-workspace { padding-top: env(safe-area-inset-top, 0px); }

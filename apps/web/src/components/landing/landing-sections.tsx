@@ -169,8 +169,8 @@ export function LandingStages() {
                       return (
                         <button key={tag} type="button" aria-pressed={selected}
                           onClick={() => setOpen(selected ? null : { stage, tag })}
-                          className={cn("inline-flex min-h-11 items-center rounded-full px-4 text-[14px] transition-colors duration-150 ease-(--ease) md:min-h-9", focusRing,
-                            selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-selected")}>
+                          className={cn("inline-flex min-h-11 items-center rounded-[7px] border px-3 text-[13.5px] font-medium transition-colors duration-150 ease-(--ease) md:min-h-8", focusRing,
+                            selected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card/85 text-foreground hover:border-border-strong hover:bg-selected")}>
                           {tag}
                         </button>
                       );
@@ -178,9 +178,9 @@ export function LandingStages() {
                   </div>
                   <div aria-live="polite">
                     {detail && (
-                      <div className="mt-6 max-w-[52ch]">
-                        <p className="text-[16px] font-medium">{detail.title}</p>
-                        <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{detail.description}</p>
+                      <div className="horizon-card mt-5 max-w-[52ch] rounded-[10px] border border-border bg-card/90 p-4 backdrop-blur-md">
+                        <p className="text-[15px] font-medium text-foreground">{detail.title}</p>
+                        <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">{detail.description}</p>
                       </div>
                     )}
                   </div>

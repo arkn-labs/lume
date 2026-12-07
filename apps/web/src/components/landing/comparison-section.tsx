@@ -57,10 +57,10 @@ export function LandingComparison({ showLinks = true }: { showLinks?: boolean })
           </p>
         </div>
 
-        <div className="mt-12 border-t border-line lg:mt-16">
+        <div className="mt-12 rounded-[12px] border border-border bg-card/65 px-5 sm:px-7 lg:mt-16">
           <div
             aria-hidden="true"
-            className="hidden border-b border-line py-4 text-[13.5px] font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,4.5fr)_minmax(0,4.5fr)] md:gap-10"
+            className="hidden border-b border-line py-4 text-[13px] font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,4.5fr)_minmax(0,4.5fr)] md:gap-10"
           >
             <span>Etapa</span>
             <span className="text-foreground">Na Justisia</span>

@@ -78,7 +78,7 @@ export function LandingManifesto() {
     <section ref={section} id="manifesto" aria-labelledby="manifesto-title" className={cn(scrolly ? "h-[260dvh]" : "py-24 lg:py-32")}>
       <div data-stage className={cn("relative flex flex-col items-center justify-center gap-8 overflow-hidden pt-16 [--w:104vw] md:[--w:min(60vw,calc((100dvh_-_400px)/0.58),1100px)] lg:gap-10",
         scrolly && "sticky top-0 h-dvh")}>
-        <h2 id="manifesto-title" className="mx-auto max-w-[30ch] px-6 text-center font-(family-name:--font-lora) text-[30px] leading-[1.2] tracking-[-0.02em] text-balance sm:text-[44px] lg:text-[56px]">
+        <h2 id="manifesto-title" className="mx-auto max-w-[30ch] px-6 text-center text-[30px] leading-[1.16] font-medium tracking-[-0.03em] text-balance sm:text-[44px] lg:text-[54px]">
           {SENTENCE.split(" ").map((word, index) => (
             <Fragment key={index}>{index > 0 && " "}<span data-word>{word}</span></Fragment>
           ))}

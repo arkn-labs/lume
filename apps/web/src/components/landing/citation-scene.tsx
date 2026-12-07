@@ -165,10 +165,10 @@ export function LandingCitationProof() {
           </p>
         </div>
 
-        <div className="mt-12 rounded-4xl p-3 sm:p-5 lg:mt-16" style={officeGround}>
+        <div className="mt-12 rounded-[12px] border border-border bg-pane p-3 sm:p-4 lg:mt-16" style={officeGround}>
           <div className="grid gap-3 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-4">
-            {/* Document sheet: Lora serif, matching the office editor and Word template preview. */}
-            <div className="flex min-w-0 flex-col rounded-xl bg-card p-6 shadow-(--shadow-sheet) sm:p-8 lg:p-10">
+            {/* Document sheet inside Horizon bento container. */}
+            <div className="flex min-w-0 flex-col rounded-[10px] border border-border bg-card p-6 sm:p-8 lg:p-9">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4 text-[13px] text-muted-foreground">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <FolderIcon className="size-3.5 shrink-0" />
@@ -221,10 +221,10 @@ export function LandingCitationProof() {
             </div>
 
             {/* Review column: mirrors `document/checked-citations.tsx` and `citation-summary.tsx`. */}
-            <div className="flex min-w-0 flex-col rounded-xl bg-card p-5 shadow-(--shadow-sheet) sm:p-6">
+            <div className="flex min-w-0 flex-col rounded-[10px] border border-border bg-card p-5 sm:p-6">
               <div>
                 <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-serif text-[19px] leading-snug font-normal tracking-[-0.015em]">Citações</h3>
+                  <h3 className="text-[16px] leading-snug font-medium tracking-[-0.015em]">Citações</h3>
                   <span className="text-[12.5px] text-muted-foreground tabular-nums">4 conferidas</span>
                 </div>
                 <div
@@ -256,17 +256,17 @@ export function LandingCitationProof() {
                       aria-pressed={active}
                       onClick={() => setSelected(item.id)}
                       className={cn(
-                        "flex w-full cursor-pointer flex-col gap-1.5 rounded-lg bg-canvas p-3.5 text-left",
-                        active && "ring-1 ring-inset ring-border-strong bg-muted/85",
+                        "flex w-full cursor-pointer flex-col gap-1.5 rounded-[8px] border border-border bg-pane p-3.5 text-left",
+                        active && "border-border-strong bg-muted/90",
                         colorShift,
                         focusRing,
                       )}
                     >
-                      <span className={cn("flex items-center gap-1.5 text-[13px] font-medium", toneText(item.tone))}>
+                      <span className={cn("flex items-center gap-1.5 text-[12.5px] font-medium", toneText(item.tone))}>
                         <Icon className="size-4 shrink-0" />
                         {item.label}
                       </span>
-                      <span className="font-serif text-[15px] leading-snug text-foreground">{item.quote}</span>
+                      <span className="text-[14.5px] leading-snug font-medium text-foreground">{item.quote}</span>
                       <span className="text-[12.5px] text-muted-foreground">{item.source}</span>
                       {active && (
                         <span className="mt-0.5 text-[13.5px] leading-relaxed text-foreground/85 text-pretty">

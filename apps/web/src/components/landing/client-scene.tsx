@@ -56,7 +56,7 @@ function FileRow({ name, detail, tone = "muted", selected = false }: { name: str
 /** The office with the case open: frame 1 sends the contract, frame 3 has it back, signed. */
 function OfficeFrame({ signed }: { signed: boolean }) {
   return (
-    <div className="flex size-full flex-col overflow-hidden rounded-[22px] font-serif text-foreground" style={officeGround}>
+    <div className="flex size-full flex-col overflow-hidden rounded-[12px] border border-border text-foreground" style={officeGround}>
       <div className="flex h-12 shrink-0 items-center gap-1 px-3">
         <SquaresFourIcon className="mx-2 size-4 text-muted-foreground" />
         <Tab Icon={HouseIcon} title="Início" />
@@ -67,7 +67,7 @@ function OfficeFrame({ signed }: { signed: boolean }) {
           {signed && <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-brand" />}
         </span>
       </div>
-      <div className="glass relative mx-2.5 mb-2.5 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-4xl px-6 pt-6">
+      <div className="relative mx-2.5 mb-2.5 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-[10px] border border-border bg-card px-6 pt-6">
         <h4 className="text-[24px] leading-tight tracking-[-0.02em]">{CASE}</h4>
         <div className="flex flex-col gap-1">
           <p className="px-3 text-[13px] text-muted-foreground">Arquivos</p>

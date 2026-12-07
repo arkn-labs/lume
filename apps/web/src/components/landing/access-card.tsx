@@ -15,19 +15,19 @@ import { TRIAL_DAYS } from "@/lib/billing/plan-copy";
 import { LEGAL_VERSION } from "@/lib/legal-version";
 import { cn } from "@/lib/utils";
 
-/** The card is set straight on the landing's sky photograph or panel, in white, with no frame under it. */
+/** Horizon-aligned elevated obsidian access card with square-ish inputs and buttons. */
 const look = {
-  frame: "w-full max-w-[520px] text-left text-white",
-  field: "h-12 rounded-full border-transparent bg-white px-5 text-[15px] text-foreground placeholder:text-foreground/45 focus-visible:border-white focus-visible:ring-white/45 md:text-[15px]",
-  label: "px-5 text-[13.5px] font-normal text-white/85",
-  muted: "text-white/75",
-  quiet: "text-white/80 hover:text-white",
-  link: "underline underline-offset-4 transition-colors duration-150 ease-(--ease) hover:text-white",
-  strong: "text-white",
-  error: "font-medium text-white",
-  chosen: "bg-white/15",
-  reveal: "text-foreground/55 hover:bg-transparent hover:text-foreground",
-  button: "h-12 bg-primary text-primary-foreground hover:bg-primary/85",
+  frame: "horizon-composer-card w-full max-w-[490px] rounded-[12px] border border-border-strong bg-card/92 p-5 text-left text-foreground shadow-[var(--shadow-float)] backdrop-blur-md",
+  field: "h-11 rounded-[7px] border border-border-strong bg-pane px-3.5 text-[14.5px] text-foreground placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:ring-ring/35 md:text-[14.5px]",
+  label: "px-0.5 text-[12.5px] font-medium text-muted-foreground",
+  muted: "text-muted-foreground",
+  quiet: "text-muted-foreground hover:text-foreground",
+  link: "underline underline-offset-4 transition-colors duration-150 ease-(--ease) hover:text-foreground",
+  strong: "text-foreground",
+  error: "font-medium text-destructive",
+  chosen: "rounded-[7px] border border-border bg-pane/90",
+  reveal: "text-muted-foreground hover:bg-accent hover:text-foreground",
+  button: "h-11 rounded-[7px] bg-primary text-primary-foreground hover:bg-primary/88",
 };
 const noop = () => () => {};
 /** In the sign-up, the four fields pair up in two columns; everything else spans both. */
@@ -233,7 +233,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     return (
       <div className={frame}>
         <p className="text-center text-[16px] leading-relaxed">Sua sessão na Justisia já está aberta.</p>
-        <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir a Justisia</Link></Button>
+        <Button asChild className={cn("mt-4 h-11 w-full rounded-[7px] text-[14.5px]", look.button)}><Link prefetch={false} href={destination}>Abrir a Justisia</Link></Button>
       </div>
     );
   }
@@ -244,7 +244,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
         <p className="text-[19px] leading-snug tracking-[-0.015em]">Confira seu e-mail</p>
         <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar na Justisia.</p>
         <p className={cn("text-sm", look.muted)}>Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
-        <Button type="button" className={cn("mt-1 h-11 w-full rounded-full text-[15px]", look.button)} onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
+        <Button type="button" className={cn("mt-1 h-11 w-full rounded-[7px] text-[14.5px]", look.button)} onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
       </div>
     );
   }
@@ -253,13 +253,13 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     <div ref={frameRef} className={frame}>
       {context && <p className={cn("mb-4 text-center text-[14.5px]", look.muted)}>{context}</p>}
       {!context && step === "email" && (
-        <p className="mb-3 px-1 text-[14px] leading-snug text-white/90">
-          Entre com seu e-mail ou comece com {TRIAL_DAYS} dias grátis, sem cartão.
+        <p className="mb-3.5 text-[13.5px] leading-snug text-muted-foreground">
+          Entre com seu e-mail ou comece com <span className="font-medium text-foreground">{TRIAL_DAYS} dias grátis</span>, sem cartão.
         </p>
       )}
       {!context && step === "signup" && (
-        <p className="mb-3 px-1 text-[14px] leading-snug text-white/90">
-          Seu escritório começa com {TRIAL_DAYS} dias grátis, sem cartão.
+        <p className="mb-3.5 text-[13.5px] leading-snug text-muted-foreground">
+          Seu escritório começa com <span className="font-medium text-foreground">{TRIAL_DAYS} dias grátis</span>, sem cartão.
         </p>
       )}
       {/* The step still speaks to screen readers; the heading beside the card already says what the form is. */}
@@ -274,9 +274,9 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             </div>
           ) : <>
             {/* The address the server answered for; changing it starts over. */}
-            <div data-enter className={cn("flex min-h-11 items-center gap-2 rounded-full px-4 text-[14.5px]", wide, look.chosen)}>
+            <div data-enter className={cn("flex min-h-11 items-center gap-2 px-3.5 text-[14px]", wide, look.chosen)}>
               <span className="min-w-0 flex-1 truncate" id={id("email-chosen")}>{address}</span>
-              <button type="button" onClick={restart} className={cn("-mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-2 text-[13.5px] underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring", look.quiet)} aria-describedby={id("email-chosen")}>Alterar</button>
+              <button type="button" onClick={restart} className={cn("-mr-1.5 inline-flex min-h-8 shrink-0 items-center rounded-[6px] px-2 text-[13px] underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring", look.quiet)} aria-describedby={id("email-chosen")}>Alterar</button>
             </div>
             {/* Lets password managers pair the password with the address. */}
             <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />
@@ -299,7 +299,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
               <div className="relative">
                 <Input {...field("password")} type={showPassword ? "text" : "password"} autoComplete={step === "signup" ? "new-password" : "current-password"} placeholder={step === "signup" ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className={cn(look.field, "pr-12")} />
                 <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
-                  className={cn("absolute inset-y-1 right-1.5 h-auto rounded-full", look.reveal)}>
+                  className={cn("absolute inset-y-1 right-1.5 h-auto rounded-[6px]", look.reveal)}>
                   {showPassword ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
                 </Button>
               </div>
@@ -324,7 +324,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             {challenge && <div className={wide}><TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} /></div>}
           </>}
           {error && <p className={cn("flex items-start gap-2 px-1 text-sm", wide, look.error)} role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
-          <Button type="submit" className={cn("mt-1 h-11 w-full gap-2 rounded-full text-[15px]", wide, look.button)}>
+          <Button type="submit" className={cn("mt-1 h-11 w-full gap-2 rounded-[7px] text-[14.5px] font-medium", wide, look.button)}>
             {pending && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : `Começar ${TRIAL_DAYS} dias grátis`) : (pending ? "Entrando…" : "Entrar")}
           </Button>

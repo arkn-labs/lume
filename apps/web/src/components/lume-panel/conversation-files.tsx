@@ -14,7 +14,7 @@ import { queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-quer
 import { cn } from "@/lib/utils";
 
 const row = "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:h-11";
-const more = "grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
+const more = "grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 type SaveSource = { kind: "document"; id: string; version: number; title: string; includeOfficeHeader: boolean; includeOfficeTemplate: boolean } | { kind: "attachment"; id: string; title: string };
 
@@ -86,9 +86,9 @@ export function ConversationFiles({ conversationId, revision, references, open, 
       <Hint label="O que a Justisia criou, os arquivos enviados e o que a conversa citou.">
         <PopoverTrigger asChild>
           <button type="button" aria-label={label}
-            className="inline-flex h-[30px] min-w-[30px] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground">
-            <FilesIcon className="size-4" aria-hidden="true" />
-            {count > 0 && <span aria-hidden="true" className="font-mono text-[12px] tabular-nums">{count}</span>}
+            className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-[6px] px-1.5 text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground">
+            <FilesIcon className="size-[15px]" aria-hidden="true" />
+            {count > 0 && <span aria-hidden="true" className="font-mono text-[11.5px] tabular-nums">{count}</span>}
           </button>
         </PopoverTrigger>
       </Hint>

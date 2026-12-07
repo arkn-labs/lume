@@ -31,7 +31,7 @@ export function FloatingStatusPill({ panelMode, activity, onToggleSig, className
   const { conversations, selectedId, loading } = useConversationList();
   const [open, setOpen] = useState(false);
 
-  if (panelMode === 'focused') return null;
+  if (panelMode !== 'collapsed') return null;
 
   const panelOpen = panelMode !== 'collapsed';
   const recent = recentConversations(conversations, MAX_DOCK_CONVERSATIONS);
