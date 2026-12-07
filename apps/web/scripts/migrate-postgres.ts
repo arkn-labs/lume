@@ -60,7 +60,7 @@ main().catch(error => {
   // Do not print driver messages, URLs, row details or credentials.
   const code = error && typeof error.code === 'string' ? error.code : undefined;
   if (code === '28P01' || code === '28000') {
-    console.error(`PostgreSQL recusou a autenticação (${code}) de ${connectionVariable}. A credencial pode ter expirado ou sido revogada. No PlanetScale, emita/renove o papel correspondente e atualize essa variável no ambiente ou no arquivo selecionado por K5_ENV_FILE (padrão .env.postgres.local). A chave K5_CREDENTIALS_NEXT_KEY não substitui a senha do banco.`);
+    console.error(`PostgreSQL recusou a autenticação (${code}) de ${connectionVariable}. A credencial pode ter sido rotacionada ou revogada no AWS RDS. Atualize essa variável no ambiente/Cloudflare ou no arquivo selecionado por K5_ENV_FILE (padrão .env.postgres.local). A chave K5_CREDENTIALS_NEXT_KEY não substitui a senha do banco.`);
   } else if (code) {
     console.error(`Falha no PostgreSQL usando ${connectionVariable}; confira conectividade, permissões e migrações. Código: ${/^[A-Z0-9_]+$/.test(code) ? code : 'indisponível'}.`);
   } else {

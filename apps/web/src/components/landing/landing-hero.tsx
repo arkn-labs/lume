@@ -35,7 +35,7 @@ export function HeroVideo({ className }: { className?: string }) {
 }
 
 /**
- * The presentation film (public/media/lume-showreel.mp4, silent), shown at half its speed:
+ * The presentation film (public/media/justisia-showreel-2026.mp4, silent), played at natural speed:
  * it plays while it is on screen and pauses when it leaves, with the browser's controls to pause or replay it. Under reduced motion it
  * waits on its poster until the person presses play.
  */
@@ -57,7 +57,7 @@ export function ShowreelVideo({ className }: { className?: string }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <video ref={film} src="/media/lume-showreel.mp4" poster="/media/lume-showreel.webp" muted loop playsInline controls preload="none"
+    <video ref={film} src="/media/justisia-showreel-2026.mp4" poster="/media/justisia-showreel-2026.webp" muted loop playsInline controls preload="none"
       aria-label="Apresentação da Justisia, 30 segundos, sem som" className={className} />
   );
 }
