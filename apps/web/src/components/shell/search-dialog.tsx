@@ -202,7 +202,7 @@ export function SearchDialog({ open, onOpenChange, access }: { open: boolean; on
           <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5 max-md:h-14">
             <DialogTitle className="flex-1 text-[15px] font-medium">Procurar</DialogTitle>
             <DialogDescription id={`${ids}-description`} className="sr-only">Casos, documentos, conversas e pessoas do escritório. Setas mudam de linha e de tipo; Enter abre.</DialogDescription>
-            <DialogClose className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11">
+            <DialogClose className="grid size-8 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11">
               <XIcon className="size-4" aria-hidden="true" /><span className="sr-only">Fechar</span>
             </DialogClose>
           </div>

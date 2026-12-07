@@ -121,15 +121,18 @@ function TopbarAccountMenu({
             <Avatar name={person.name} src={person.avatarUrl} className="size-[24px] rounded-[5px] text-[11px] font-medium" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={8} className="w-64 p-1.5">
-          <div className="px-2.5 py-2">
-            <p className="truncate text-[13.5px] font-medium text-foreground">{person.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{officeName}</p>
-            <div className="mt-1 flex items-center gap-1.5">
-              {person.email && <span className="min-w-0 flex-1 truncate text-[11px] text-subtle-foreground">{person.email}</span>}
-              <span className="shrink-0 rounded-full border border-border bg-muted/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {PLAN_NAME}
-              </span>
+        <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-[8px] p-1.5 text-[13px]">
+          <div className="flex items-center gap-2.5 px-2 py-2">
+            <Avatar name={person.name} src={person.avatarUrl} className="size-8 rounded-[6px] text-xs font-medium" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{person.name}</p>
+                <span className="shrink-0 rounded-[5px] border border-border bg-muted/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  {PLAN_NAME}
+                </span>
+              </div>
+              <p className="truncate text-[11.5px] text-muted-foreground">{officeName}</p>
+              {person.email && <p className="truncate text-[11px] text-subtle-foreground">{person.email}</p>}
             </div>
           </div>
           <DropdownMenuSeparator />
@@ -254,6 +257,7 @@ export function OfficeTopbar({
           access={access}
           panelMode={panelMode}
           attentionCount={unread}
+          className="shrink-0"
         />
 
         <ModuleTabBar access={access} />

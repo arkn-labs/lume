@@ -6,7 +6,6 @@ import { FeedbackDialog } from '@/components/feedback-dialog';
 import { NotificationPanel } from '@/components/notification-panel';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Person } from './account-menu';
-import { FloatingStatusPill } from './floating-status-pill';
 import type { ShellAccess } from './modules';
 import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
 import { PhoneBar } from './phone-bar';
@@ -42,12 +41,11 @@ const subscribeMobile = (listener: () => void) => {
 };
 
 /**
- * On a computer a floating top HUD (`OfficeTopbar`) and bottom-right status pill frame a full-bleed
- * workspace where the conversation with Justisia fills the window (`focused`), shares it with a
- * document or module in a split/floating panel (`floating` / `split`), or folds away while Início
- * or a module page takes the window (`collapsed`). On a phone a top bar (`PhoneBar`) takes over:
- * its menu opens the sidebar sheet, and the conversation or the canvas fills the screen under it.
- * The chrome shares the workspace controller and keeps the chat mounted.
+ * On a computer a top HUD (`OfficeTopbar`) frames a full-bleed workspace where the conversation
+ * with Justisia fills the window (`focused`), docks beside a document or module (`floating` / `split`),
+ * or folds away while Início or a module page takes the window (`collapsed`). On a phone a top bar
+ * (`PhoneBar`) takes over: its menu opens the sidebar sheet, and the conversation or the canvas fills
+ * the screen under it. The chrome shares the workspace controller and keeps the chat mounted.
  */
 export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, canvasBar, children }: OfficeShellProps) {
   const pathname = usePathname();
@@ -166,7 +164,6 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
             </aside>
           </div>
         </div>
-        <FloatingStatusPill panelMode={state.mode} activity={shell.activity} onToggleSig={toggleSig} />
       </div>
       </TooltipProvider>
       <SearchDialog open={search} onOpenChange={setSearch} access={access} />

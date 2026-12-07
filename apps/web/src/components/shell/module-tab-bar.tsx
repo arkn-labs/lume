@@ -91,7 +91,7 @@ export function ModuleTabBar({ access }: { access: ShellAccess }) {
       {tabs.length > 0 && (
         <nav
           aria-label="Abas de módulos"
-          className="flex min-w-0 max-w-[min(46vw,540px)] items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+          className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
         >
           {tabs.map((tab) => {
             const Icon = placeOf(tab.href).icon;
@@ -166,7 +166,7 @@ export function ModuleTabBar({ access }: { access: ShellAccess }) {
         <DropdownMenuContent
           align="start"
           sideOffset={8}
-          className="max-h-[min(76dvh,560px)] w-[280px] overflow-y-auto rounded-[10px] p-1.5 [scrollbar-width:thin]"
+          className="max-h-[min(76dvh,560px)] w-[280px] overflow-y-auto rounded-[8px] p-1.5 [scrollbar-width:thin]"
         >
           <DropdownMenuLabel className="px-2.5 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             Abrir módulo em aba

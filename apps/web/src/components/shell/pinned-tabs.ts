@@ -30,7 +30,7 @@ export function resolveSwitcherAnchor(params: {
 }
 
 const EMPTY_TABS: readonly PinnedTab[] = Object.freeze([]);
-const MAX_PINNED_TABS = 8;
+const MAX_PINNED_TABS = 12;
 
 export function normalizePinnedHref(href: string): string {
   try {

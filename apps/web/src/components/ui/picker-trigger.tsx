@@ -12,7 +12,7 @@ function PickerTrigger({ className, children, ...props }: React.ComponentProps<"
       type="button"
       data-slot="picker-trigger"
       className={cn(
-        "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-full border border-input bg-background pr-3 pl-4 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:h-9",
+        "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-[7px] border border-input bg-background pr-2.5 pl-3 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:h-9",
         className
       )}
       {...props}
