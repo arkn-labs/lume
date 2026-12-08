@@ -24,7 +24,7 @@ const folderMissing = () => new CapabilityError('NOT_FOUND', 'Pasta não encontr
 const depthExceeded = () => new CapabilityError('CONFLICT', `Limite de ${DRIVE_MAX_DEPTH} níveis de pastas atingido neste caminho.`);
 const duplicateName = () => new CapabilityError('CONFLICT', 'Já existe uma pasta com esse nome neste lugar.');
 
-const DEFAULT_LIMIT = { 'meu-drive': 200, casos: 200, compartilhados: 200, recentes: 30 } as const;
+const DEFAULT_LIMIT = { 'meu-drive': 200, casos: 200, arquivos: 200, compartilhados: 200, recentes: 30 } as const;
 const MAX_CASES = 500;
 const READ_BATCH = 100;
 
@@ -82,7 +82,7 @@ async function subtreeHeight(tx: Transaction, officeId: string, folderId: string
   return Number(row?.height ?? 0);
 }
 
-async function folderEntries(tx: Transaction, context: WorkspaceContext, parentId: string | null, onlyId?: string): Promise<DriveFolderEntry[]> {
+async function folderEntries(tx: Transaction, context: WorkspaceContext, parentId: string | null, onlyId?: string, tab: 'meu-drive' | 'arquivos' = 'meu-drive'): Promise<DriveFolderEntry[]> {
   const rows = await tx.prepare(`SELECT f.id,f.name,f.updated_at AS "updatedAt",
       (SELECT count(*) FROM drive_folder c WHERE c.parent_id=f.id AND c.office_id=f.office_id AND c.deleted_at IS NULL) AS "folderCount",
       (SELECT count(*) FROM vault_document d WHERE d.drive_folder_id=f.id AND d.office_id=f.office_id AND d.deleted_at IS NULL)
@@ -91,7 +91,7 @@ async function folderEntries(tx: Transaction, context: WorkspaceContext, parentI
       AND ${onlyId ? 'f.id=?' : 'f.parent_id IS NOT DISTINCT FROM ?::text'}
     ORDER BY lower(f.name),f.id`)
     .all<{ id: string; name: string; updatedAt: string; folderCount: number | string; itemCount: number | string }>(context.userId, context.officeId, onlyId ?? parentId);
-  return rows.map(row => ({ id: row.id, kind: 'drive-folder', name: row.name, updatedAt: String(row.updatedAt), href: driveFolderHref(row.id),
+  return rows.map(row => ({ id: row.id, kind: 'drive-folder', name: row.name, updatedAt: String(row.updatedAt), href: driveFolderHref(row.id, tab),
     meta: { folderCount: Number(row.folderCount), itemCount: Number(row.itemCount) } }));
 }
 
@@ -283,16 +283,21 @@ function cut(items: DriveItem[], limit: number) {
 
 export async function listDrive(context: WorkspaceContext, query: DriveListQuery): Promise<DriveListing> {
   const limit = query.limit ?? DEFAULT_LIMIT[query.tab];
-  if (query.folderId && query.tab !== 'meu-drive') throw new CapabilityError('INVALID', 'Só o Meu Drive tem pastas para abrir aqui. Abra o caso para ver as pastas dele.');
+  const supportsFolders = query.tab === 'meu-drive' || query.tab === 'arquivos';
+  if (query.folderId && !supportsFolders) throw new CapabilityError('INVALID', 'Só Início e Arquivos têm pastas para abrir aqui. Abra o caso para ver as pastas dele.');
   // A cursor is only a position: everything below still filters by session, folder and tab.
   const cursor = query.cursor ? decodeDriveCursor(query.cursor) : null;
   if (query.cursor && !cursor) throw new CapabilityError('INVALID', 'Cursor de paginação inválido.');
   return aclReadTransaction(async tx => {
     await assertDriveOwner(context, tx);
-    if (query.tab === 'meu-drive') {
+    if (query.tab === 'meu-drive' || query.tab === 'arquivos') {
       const folderId = query.folderId ?? null;
       const path = folderId ? await folderPath(tx, context.officeId, folderId) : [];
-      const folders = cursor ? [] : [...await folderEntries(tx, context, folderId), ...(folderId ? [] : await caseEntries(tx, context, false))];
+      const includeCases = query.tab === 'meu-drive' && !folderId;
+      const folders = cursor ? [] : [
+        ...await folderEntries(tx, context, folderId, undefined, query.tab),
+        ...(includeCases ? await caseEntries(tx, context, false) : []),
+      ];
       const level = { folderId };
       const [files, documents] = [
         await fileItems(tx, context, level, limit + 1, cursor),

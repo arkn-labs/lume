@@ -6,7 +6,7 @@ import { z } from 'zod';
  * shared by the API routes, the service and the Drive screen, so they stay free of server imports.
  */
 export const DRIVE_MAX_DEPTH = 8;
-export const driveTabs = ['meu-drive', 'casos', 'compartilhados', 'recentes'] as const;
+export const driveTabs = ['meu-drive', 'casos', 'arquivos', 'compartilhados', 'recentes'] as const;
 export type DriveTab = typeof driveTabs[number];
 
 const id = z.string().trim().min(1).max(128);
@@ -56,8 +56,12 @@ export type DriveItem = {
  */
 export type DriveListing = { path: DriveCrumb[]; folders: DriveFolderEntry[]; items: DriveItem[]; hasMore: boolean; nextCursor: string | null };
 
-export const driveFolderHref = (folderId: string | null) =>
-  folderId ? `/app/vault?folderId=${encodeURIComponent(folderId)}` : '/app/vault';
+export const driveFolderHref = (folderId: string | null, tab: 'meu-drive' | 'arquivos' = 'meu-drive') => {
+  if (tab === 'arquivos') {
+    return folderId ? `/app/vault?tab=arquivos&folderId=${encodeURIComponent(folderId)}` : '/app/vault?tab=arquivos';
+  }
+  return folderId ? `/app/vault?folderId=${encodeURIComponent(folderId)}` : '/app/vault';
+};
 export const caseHref = (caseId: string) => `/app/vault/cases/${encodeURIComponent(caseId)}`;
 export const vaultFileHref = (documentId: string) => `/app/vault/files/${encodeURIComponent(documentId)}`;
 export const lumeDocumentHref = (artifactId: string) => `/app/documents/${encodeURIComponent(artifactId)}`;

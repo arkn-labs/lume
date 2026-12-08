@@ -12,6 +12,7 @@ export const DRIVE_PATH = '/app/vault';
 export const driveTabLabels: Record<DriveTab, string> = {
   'meu-drive': 'Início',
   casos: 'Casos',
+  arquivos: 'Arquivos',
   compartilhados: 'Compartilhados comigo',
   recentes: 'Recentes',
 };
@@ -21,24 +22,26 @@ export function driveTabOf(value: string | null | undefined): DriveTab {
   return (driveTabs as readonly string[]).includes(value ?? '') ? value as DriveTab : 'meu-drive';
 }
 
-/** Only Meu Drive opens folders: elsewhere a folder id is dropped. */
+const supportsFolders = (tab: DriveTab) => tab === 'meu-drive' || tab === 'arquivos';
+
+/** Only Início (`meu-drive`) and Arquivos open Drive folders: elsewhere a folder id is dropped. */
 export function driveLocation(tab: string | null | undefined, folderId: string | null | undefined): { tab: DriveTab; folderId: string | null } {
   const chosen = driveTabOf(tab);
-  return { tab: chosen, folderId: chosen === 'meu-drive' && folderId ? folderId : null };
+  return { tab: chosen, folderId: supportsFolders(chosen) && folderId ? folderId : null };
 }
 
 /** A tab's or a folder's address. The Cofre tab (`meu-drive`) is the module itself, so its root has no parameter. */
 export function driveScreenHref(tab: DriveTab, folderId: string | null = null): string {
   const params = new URLSearchParams();
   if (tab !== 'meu-drive') params.set('tab', tab);
-  else if (folderId) params.set('folderId', folderId);
+  if (supportsFolders(tab) && folderId) params.set('folderId', folderId);
   return params.size ? `${DRIVE_PATH}?${params}` : DRIVE_PATH;
 }
 
 /** What the screen reads from `GET /api/drive`; a `cursor` asks for the page after it. */
 export function driveApiHref(tab: DriveTab, folderId: string | null, cursor: string | null = null): string {
   const params = new URLSearchParams({ tab });
-  if (tab === 'meu-drive' && folderId) params.set('folderId', folderId);
+  if (supportsFolders(tab) && folderId) params.set('folderId', folderId);
   if (cursor) params.set('cursor', cursor);
   return `/api/drive?${params}`;
 }
@@ -166,7 +169,7 @@ export function itemRowDetail(item: DriveItem, tab?: DriveTab): string {
  */
 export function canMoveItem(item: DriveItem, tab: DriveTab): item is DriveItem & { kind: 'file' | 'lume-document' } {
   if (item.kind === 'lume-document') return tab !== 'compartilhados';
-  return item.kind === 'file' && tab === 'meu-drive';
+  return item.kind === 'file' && supportsFolders(tab);
 }
 
 /** The listing narrowed by the search field, by name, ignoring case and accents. */
@@ -183,6 +186,7 @@ export function filterListing(listing: Pick<DriveListing, 'folders' | 'items'>, 
 /** The one quiet sentence of an empty tab. */
 export function emptyMessage(tab: DriveTab, folderId: string | null): string {
   if (tab === 'meu-drive') return folderId ? 'Esta pasta está vazia.' : 'Crie uma pasta ou envie um arquivo para começar.';
+  if (tab === 'arquivos') return folderId ? 'Esta pasta está vazia.' : 'Nenhuma pasta ou arquivo ainda. Crie uma pasta ou envie um arquivo em Novo.';
   if (tab === 'casos') return 'Nenhum caso ainda. Crie o primeiro em Novo.';
   if (tab === 'compartilhados') return 'Nada foi compartilhado com você ainda.';
   return 'Nenhum arquivo recente.';

@@ -162,7 +162,8 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     focusFrom.current = itemCount;
     void listing.fetchNextPage();
   }
-  const here = tab === "meu-drive" ? folderId : null;
+  const hasFolders = tab === "meu-drive" || tab === "arquivos";
+  const here = hasFolders ? folderId : null;
 
   // New things land in Meu Drive: from Casos or Compartilhados the screen follows them there.
   function followToMeuDrive() {
@@ -223,7 +224,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
         <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{queryErrorMessage(listing.error, "Não foi possível abrir o Cofre.")}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void listing.refetch()}>Tentar novamente</Button>
-          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref("meu-drive")}>Voltar ao Cofre</Link></Button>}
+          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref(tab === "arquivos" ? "arquivos" : "meu-drive")}>{tab === "arquivos" ? "Voltar para Arquivos" : "Voltar ao Cofre"}</Link></Button>}
         </div>
       </div>
     );
@@ -341,13 +342,13 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
             </div>
           </div>
 
-          {tab === "meu-drive" && folderId && data && data.path.length > 0 && (
+          {hasFolders && folderId && data && data.path.length > 0 && (
             <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground">
-              <Link href={driveScreenHref("meu-drive")} className={crumbLink}>Cofre</Link>
+              <Link href={driveScreenHref(tab)} className={crumbLink}>{tab === "arquivos" ? "Arquivos" : "Cofre"}</Link>
               {data.path.map((crumb, index) => (
                 <span key={crumb.id} className="flex min-w-0 items-center gap-1">
                   <CaretRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  <Link href={driveScreenHref("meu-drive", crumb.id)} aria-current={index === data.path.length - 1 ? "page" : undefined}
+                  <Link href={driveScreenHref(tab, crumb.id)} aria-current={index === data.path.length - 1 ? "page" : undefined}
                     className={cn(crumbLink, index === data.path.length - 1 && "text-foreground")}>{crumb.name}</Link>
                 </span>
               ))}
@@ -386,7 +387,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {moving && <MoveDialog item={moving} currentFolderId={tab === "meu-drive" ? folderId : undefined} onClose={() => setMoving(null)} />}
+      {moving && <MoveDialog item={moving} currentFolderId={hasFolders ? folderId : undefined} onClose={() => setMoving(null)} />}
       <CaseFormDialog open={creatingCase} onOpenChange={setCreatingCase} onSaved={(record) => { invalidateWorkspaceData(); router.push(caseHref(record.id)); }} />
     </div>
   );

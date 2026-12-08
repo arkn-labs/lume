@@ -13,11 +13,13 @@ const caseFolder = (openTasks: number, openDeadlines: number, ownerOfficeName?: 
   id: `c-${name}`, kind: 'case', name, updatedAt: at, href: '/app/vault/cases/c1', meta: { openTasks, openDeadlines, nextDueOn, participants: 1, ...(ownerOfficeName ? { ownerOfficeName } : {}) },
 });
 
-test('the address names the tab; only Meu Drive keeps a folder', () => {
+test('the address names the tab; only Início and Arquivos keep a folder', () => {
   assert.equal(driveTabOf('recentes'), 'recentes');
+  assert.equal(driveTabOf('arquivos'), 'arquivos');
   assert.equal(driveTabOf('lixeira'), 'meu-drive');
   assert.equal(driveTabOf(null), 'meu-drive');
   assert.deepEqual(driveLocation(null, 'f1'), { tab: 'meu-drive', folderId: 'f1' });
+  assert.deepEqual(driveLocation('arquivos', 'f1'), { tab: 'arquivos', folderId: 'f1' });
   assert.deepEqual(driveLocation('casos', 'f1'), { tab: 'casos', folderId: null });
   assert.deepEqual(driveLocation('meu-drive', ''), { tab: 'meu-drive', folderId: null });
 });
@@ -25,8 +27,11 @@ test('the address names the tab; only Meu Drive keeps a folder', () => {
 test('tabs and folders lead to one address each, and read the matching listing', () => {
   assert.equal(driveScreenHref('meu-drive'), '/app/vault');
   assert.equal(driveScreenHref('meu-drive', 'f 1'), '/app/vault?folderId=f+1');
+  assert.equal(driveScreenHref('arquivos'), '/app/vault?tab=arquivos');
+  assert.equal(driveScreenHref('arquivos', 'f 1'), '/app/vault?tab=arquivos&folderId=f+1');
   assert.equal(driveScreenHref('recentes', 'f1'), '/app/vault?tab=recentes');
   assert.equal(driveApiHref('meu-drive', 'f1'), '/api/drive?tab=meu-drive&folderId=f1');
+  assert.equal(driveApiHref('arquivos', 'f1'), '/api/drive?tab=arquivos&folderId=f1');
   assert.equal(driveApiHref('compartilhados', 'f1'), '/api/drive?tab=compartilhados');
   assert.equal(driveApiHref('recentes', null, 'abc_-1'), '/api/drive?tab=recentes&cursor=abc_-1');
   assert.equal(driveApiHref('meu-drive', 'f1', null), '/api/drive?tab=meu-drive&folderId=f1');
@@ -81,8 +86,9 @@ test('a file is drawn by its name, else by its media type', () => {
   assert.equal(driveItemKind(file('sem extensão')), 'file');
 });
 
-test('only Library files of Meu Drive and the person\'s Lume documents move', () => {
+test('only Library files of Início or Arquivos and the person\'s Lume documents move', () => {
   assert.equal(canMoveItem(file('a.pdf'), 'meu-drive'), true);
+  assert.equal(canMoveItem(file('a.pdf'), 'arquivos'), true);
   assert.equal(canMoveItem(file('a.pdf'), 'recentes'), false);
   assert.equal(canMoveItem(file('a.pdf'), 'compartilhados'), false);
   assert.equal(canMoveItem(lumeDocument(), 'recentes'), true);
@@ -101,6 +107,8 @@ test('the search narrows folders and items by name, ignoring case and accents', 
 test('each empty tab has its own quiet sentence', () => {
   assert.equal(emptyMessage('meu-drive', null), 'Crie uma pasta ou envie um arquivo para começar.');
   assert.equal(emptyMessage('meu-drive', 'f1'), 'Esta pasta está vazia.');
+  assert.equal(emptyMessage('arquivos', 'f1'), 'Esta pasta está vazia.');
+  assert.match(emptyMessage('arquivos', null), /pasta ou arquivo/i);
   assert.match(emptyMessage('compartilhados', null), /compartilhado/);
 });
 

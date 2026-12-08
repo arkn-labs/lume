@@ -107,7 +107,7 @@ test('a case participant from another office never sees Meu Drive folders or the
   await moveDriveItem(owner, { kind: 'file', id: file, folderId: folder.id });
   await moveDriveItem(owner, { kind: 'lume-document', id: document.id, folderId: folder.id });
 
-  for (const tab of ['meu-drive', 'casos', 'compartilhados', 'recentes'] as const) {
+  for (const tab of ['meu-drive', 'casos', 'arquivos', 'compartilhados', 'recentes'] as const) {
     const listing = await listDrive(guest, { tab });
     assert.ok(!listing.folders.some(entry => entry.id === folder.id), tab);
     assert.ok(!listing.items.some(item => item.id === file || item.id === document.id), tab);
@@ -311,6 +311,18 @@ test('listing shape per tab, with case meta and the released flag', async () => 
   assert.deepEqual(cases.folders.map(entry => entry.id), [caseId]);
   assert.deepEqual(cases.items, []);
   await assert.rejects(listDrive(owner, { tab: 'casos', folderId: folder.id }), { code: 'INVALID' });
+
+  const filesOnly = await listDrive(owner, { tab: 'arquivos' });
+  assert.deepEqual(filesOnly.path, []);
+  assert.deepEqual(filesOnly.folders.map(entry => entry.id), [folder.id]);
+  assert.equal(filesOnly.folders[0].kind, 'drive-folder');
+  assert.equal(filesOnly.folders[0].href, `/app/vault?tab=arquivos&folderId=${folder.id}`);
+  assert.ok(!filesOnly.folders.some(entry => entry.kind === 'case'), 'Arquivos never includes cases');
+  assert.ok(filesOnly.items.some(item => item.id === rootFile));
+  assert.ok(filesOnly.items.some(item => item.id === kept.id));
+  const filesInside = await listDrive(owner, { tab: 'arquivos', folderId: folder.id });
+  assert.deepEqual(filesInside.path, [{ id: folder.id, name: 'Modelos' }]);
+  assert.deepEqual(filesInside.items.map(item => item.id), [file]);
 
   const shared = await listDrive(owner, { tab: 'compartilhados' });
   const sharedCase = shared.folders.find(entry => entry.id === theirCase);
