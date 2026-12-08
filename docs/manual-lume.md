@@ -10,9 +10,9 @@ Um caso do escritório organiza um assunto de trabalho, seus arquivos, clientes 
 
 ## Entrar e sair
 
-O acesso fica na página inicial. O cartão do topo tem duas abas, Criar conta e Entrar, e pede primeiro o e-mail. O cadastro pede depois nome, escritório e senha e cria o escritório pessoal do advogado. Cada advogado tem um único escritório. Associados colaboram nos casos em que forem incluídos.
+O acesso fica na página inicial e nas páginas dedicadas de entrada (`/sign-in`) e cadastro (`/sign-up`). Na página inicial, o cartão pede primeiro o e-mail para identificar se a conta já existe. O cadastro pede nome, escritório, e-mail e senha e cria o escritório pessoal do advogado. Cada advogado tem um único escritório. Associados colaboram nos casos em que forem incluídos.
 
-Sair encerra todas as sessões da conta. O servidor verifica sessões e acesso. Esqueci minha senha envia um link de uso único quando o e-mail da plataforma está configurado. Redefinir a senha encerra sessões anteriores. O portal do cliente tem o mesmo fluxo; o cadastro ainda não verifica e-mail.
+Sair encerra todas as sessões da conta. O servidor verifica sessões e acesso. Quando o envio de e-mail da plataforma está configurado, o cadastro solicita confirmação do endereço e "Esqueci minha senha" envia um link de uso único. Redefinir a senha encerra sessões anteriores. O portal do cliente (`/client`) usa autenticação separada, liberada por convite do escritório.
 
 ## Privacidade e acesso
 

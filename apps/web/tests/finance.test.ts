@@ -418,13 +418,16 @@ test('cashflow groups overdue items in Vencidos and projects recurrences beyond 
     .get<{ n: number }>(f.context.officeId);
   assert.equal(beforeRows?.n, 12);
 
-  const horizonEnd = addMonthsWithAnchor(today, 17, 28);
+  const horizonEnd = addMonthsWithAnchor(today, 17, 31);
   const flow = await reports.getCashflowReport(f.context, { from: today, to: horizonEnd, granularity: 'month' });
   assert.equal(flow.overdueBucket.isOverdueBucket, true);
   assert.equal(flow.overdueBucket.label, 'Vencidos');
   assert.equal(flow.overdueBucket.outflowExpectedCents, 12_000);
-  // All 18 occurrences (12 materialized + 6 projected in memory) appear in the monthly buckets.
-  assert.equal(flow.totals.outflowExpectedCents, 18 * 5_000);
+  // All 18 occurrences (12 materialized + 6 projected in memory) appear in the monthly buckets;
+  // totals include both the monthly buckets and the overdue bucket.
+  const bucketsOutflow = flow.buckets.reduce((sum, bucket) => sum + bucket.outflowExpectedCents, 0);
+  assert.equal(bucketsOutflow, 18 * 5_000);
+  assert.equal(flow.totals.outflowExpectedCents, 18 * 5_000 + 12_000);
 
   const afterRows = await testDb.prepare('SELECT COUNT(*)::int AS n FROM finance_entry WHERE office_id=? AND recurrence_id IS NOT NULL')
     .get<{ n: number }>(f.context.officeId);

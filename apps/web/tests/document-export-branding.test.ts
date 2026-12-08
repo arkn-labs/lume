@@ -67,6 +67,7 @@ test('HTTP artifact format & export routes start clean, validate options, and om
   assert.deepEqual(await initialFormat.json(), {
     typography: null, templateName: null, configuredTemplateName: null,
     officeName: 'Banca Modelo S/A', includeOfficeHeader: false, includeOfficeTemplate: true,
+    hasOfficeLogo: false, hasOfficeBranding: false,
   });
 
   // Default PDF export omits the office name.

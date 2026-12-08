@@ -57,7 +57,7 @@ function expireFirstAttempt(t: TestContext, turn: ChatTurn) {
   const controller = new AbortController();
   const nativeTimeout = AbortSignal.timeout;
   const budget = 90_000;
-  t.mock.method(AbortSignal, 'timeout', (ms: number) => ms >= 44_000 && ms <= 45_000 ? controller.signal : nativeTimeout(ms));
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => ms >= 40_000 && ms <= 46_000 ? controller.signal : nativeTimeout(ms));
   const run = new ChatRun(turn.lease.token);
   const running = executeChatRun(run, { ...turn, lease: { ...turn.lease, expiresAt: Date.now() + TURN_ABORT_MARGIN_MS + budget } });
   return { running, expire: () => controller.abort(new DOMException('Deadline', 'TimeoutError')) };
@@ -119,7 +119,7 @@ test('timeout na Agenda retoma com o checkpoint e sem ferramentas de escrita, um
   const resumed: Prompt[] = [];
   const entered = Promise.withResolvers<void>();
   model(t, (prompt, signal) => {
-    const system = prompt.messages.find(message => message.role === 'system')?.content ?? '';
+    const system = prompt.messages.filter(message => message.role === 'system').map(message => message.content).join('\n');
     if (system.includes('única retomada automática')) {
       resumed.push(prompt);
       return resumed.length === 1 ? tool('k5_tools_select_modules', { modules: ['artifacts'] })

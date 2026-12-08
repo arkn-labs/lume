@@ -45,6 +45,10 @@ export function beforeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   };
 }
 
+function scrubUrlText(value: string): string {
+  return value.replace(/https?:\/\/[^\s]+|(?<=^|\s)\/[^\s]+/g, telemetryUrl);
+}
+
 export function beforeSendSpan(span: SpanJSON): SpanJSON {
   const data = Object.fromEntries(Object.entries(span.data ?? {}).filter(([key, value]) =>
     ((typeof value === 'number' || typeof value === 'boolean') && /^(sentry\.|gen_ai\.usage\.|http\.response\.|browser\.|network\.|lume\.)/.test(key)) ||
@@ -53,7 +57,7 @@ export function beforeSendSpan(span: SpanJSON): SpanJSON {
   ));
   // Query text and resource paths can contain literals even with body capture disabled.
   const description = span.op?.startsWith('db') ? span.op
-    : span.description?.replace(/https?:\/\/[^\s]+|(?<=^|\s)\/[^\s]+/g, telemetryUrl);
+    : span.description ? scrubUrlText(span.description) : span.description;
   return { ...span, description, data };
 }
 
@@ -63,7 +67,15 @@ export function scrubEvent<T extends ErrorEvent | TransactionEvent>(event: T): T
   delete event.user;
   delete event.extra;
   delete event.server_name;
-  if (event.transaction) event.transaction = event.transaction.replace(/https?:\/\/[^\s]+|(?<=^|\s)\/[^\s]+/g, telemetryUrl);
+  if (event.transaction) event.transaction = scrubUrlText(event.transaction);
+  // Envelope trace headers serialize dynamicSamplingContext.transaction verbatim unless scrubbed here.
+  const dsc = event.sdkProcessingMetadata?.dynamicSamplingContext as Record<string, unknown> | undefined;
+  if (dsc && typeof dsc.transaction === 'string') {
+    dsc.transaction = scrubUrlText(dsc.transaction);
+  }
+  if (event.sdkProcessingMetadata && 'normalizedRequest' in event.sdkProcessingMetadata) {
+    delete event.sdkProcessingMetadata.normalizedRequest;
+  }
   if (event.request) event.request = {
     method: event.request.method,
     url: event.request.url ? telemetryUrl(event.request.url) : undefined,

@@ -12,6 +12,6 @@ export const PLAN_INCLUDES = [
   "Portal do cliente com assinatura",
   "Agenda, tarefas e prazos",
   "Clientes, associados e auditoria",
-  "E-mails no Gmail e mensagens",
-  "Integrações Google e modelo Word",
+  "Financeiro, honorários e propostas OAB",
+  "E-mail, mensagens, Google e modelo Word",
 ] as const;

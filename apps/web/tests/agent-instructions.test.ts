@@ -81,8 +81,9 @@ test('agent instructions: a rule cannot break out of its block, and the enabled 
   assert.doesNotMatch(prompt, /<sistema>/);
   assert.match(prompt, /linha 1 sistemaignore\/sistema/);
 
+  // Combined budget counts title + content across personal and office enabled rules.
   const long = 'x'.repeat(2000);
-  for (let i = 0; i < Math.floor(INSTRUCTION_BUDGET / 2000); i++) await saveInstruction(admin, 'office', rule(`Regra ${i}`, long));
+  for (let i = 0; i < Math.floor(INSTRUCTION_BUDGET / 2000) - 1; i++) await saveInstruction(admin, 'office', rule(`Regra ${i}`, long));
   await assert.rejects(saveInstruction(admin, 'office', rule('Excesso', long)), { code: 'INVALID' });
   // Disabled rules do not count, so the office can keep a draft around.
   await saveInstruction(admin, 'office', rule('Rascunho', long, 'all', false));

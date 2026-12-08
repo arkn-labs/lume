@@ -43,7 +43,7 @@ const hiddenLandingExtras = new Set(["ads", "dataset-review"]);
 const faqs = [
   {
     q: "A Justisia tem teste grátis sem cartão de crédito?",
-    a: `Sim. Todo escritório novo começa com ${TRIAL_DAYS} dias grátis, com acesso completo e sem cadastrar cartão de crédito.`,
+    a: `Sim. Todo escritório novo começa com ${TRIAL_DAYS} dias grátis no ${PLAN_NAME}, sem cadastrar cartão de crédito.`,
   },
   {
     q: "A cobrança é por usuário ou por escritório?",

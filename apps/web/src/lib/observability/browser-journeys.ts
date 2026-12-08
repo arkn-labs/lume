@@ -239,9 +239,9 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
           await currentPage.waitForFunction(() => document.querySelector('#terms-title') == null);
         }
         await currentPage.waitForFunction(() => {
-          return ['Tarefas até hoje', 'Próximas reuniões', 'Casos no Cofre', 'Clientes ativos', 'Conversas com a Justisia'].every(title => {
+          return ['Em andamento', 'Precisa de você', 'Casos ativos', 'Agenda e clientes'].every(title => {
             const section = document.querySelector(`section[aria-label="${title}"]`);
-            return section && !section.querySelector('[role="status"], [role="alert"]');
+            return section && section.getAttribute('aria-busy') !== 'true' && !section.querySelector('[role="status"], [role="alert"]');
           });
         });
         if (!(await currentPage.$('h1')) || await currentPage.$('[role="alert"]')) throw new Error('synthetic_overview_failed');

@@ -5,7 +5,12 @@ export async function recordTelemetry() {
   const { ServerRuntimeClient, createStackParser, createTransport, nodeStackLineParser, setCurrentClient } = await import('@sentry/core');
   const { serverOptions } = await import('../../src/lib/observability/options');
   const sent: string[] = [];
-  const options = serverOptions('web', { SENTRY_DSN: 'https://public@o0.ingest.sentry.io/0', SENTRY_ENABLED: 'true', SENTRY_ENVIRONMENT: 'test' });
+  const options = serverOptions('web', {
+    SENTRY_DSN: 'https://public@o0.ingest.sentry.io/0',
+    SENTRY_ENABLED: 'true',
+    SENTRY_ENVIRONMENT: 'test',
+    SENTRY_TRACES_SAMPLE_RATE: '1',
+  });
   const client = new ServerRuntimeClient({
     ...options, integrations: [], stackParser: createStackParser(nodeStackLineParser()),
     transport: transportOptions => createTransport(transportOptions, async request => {
