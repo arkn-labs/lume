@@ -255,7 +255,6 @@ export function OfficeTopbar({
       <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-1.5">
         <ModeSwitcher
           access={access}
-          attentionCount={unread}
           className="shrink-0"
         />
 

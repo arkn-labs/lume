@@ -231,34 +231,48 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   } else if (!data) {
     content = <DriveLoading view={view} />;
   } else if (!data.folders.length && !data.items.length) {
-    const cohesiveEmpty = (tab === "meu-drive" && !folderId) || tab === "casos";
-    content = cohesiveEmpty ? (
-      <div className="flex flex-col gap-6">
-        <section aria-label="Começar no Cofre" className="rounded-2xl border border-dashed border-border-strong bg-pane/70 px-6 py-8 text-center">
-          <UploadSimpleIcon aria-hidden="true" className="mx-auto size-6 text-muted-foreground" />
-          <p className="mt-3 text-[15px] font-medium text-foreground">Comece trazendo um processo ou arquivo</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-muted-foreground">Crie um caso ou envie arquivos para o Cofre. A Justisia lê o que estiver aqui quando você pedir.</p>
+    if (tab === "casos") {
+      content = (
+        <section aria-label="Começar com casos" className="rounded-2xl border border-dashed border-border-strong bg-pane/70 px-6 py-8 text-center">
+          <BriefcaseIcon aria-hidden="true" className="mx-auto size-6 text-muted-foreground" />
+          <p className="mt-3 text-[15px] font-medium text-foreground">Nenhum caso criado ainda</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-muted-foreground">Crie seu primeiro caso para organizar pastas, enviar arquivos do processo e trabalhar com a Justisia.</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Button type="button" onClick={() => { setFailure(""); setCreatingCase(true); }}>Novo caso</Button>
-            <Button type="button" variant="outline" disabled={upload.busy} onClick={() => upload.open()}>Enviar arquivos</Button>
           </div>
         </section>
-        <div className="border-t border-border">
-          {[
-            { label: "Importar do Google Drive", icon: ArrowSquareInIcon, onClick: () => setImporting(true) },
-            { label: "Criar pasta", icon: FolderPlusIcon, onClick: () => { setFailure(""); setCreatingFolder(true); } },
-            { label: "Pedir à Justisia para ler um PDF", icon: FileTextIcon, onClick: () => { void askSig("Leia um PDF do Cofre e me conte o que importa."); } },
-          ].map((row) => (
-            <button key={row.label} type="button" onClick={row.onClick}
-              className="flex min-h-11 w-full items-center gap-3 border-b border-border px-2 py-2 text-left text-[13.5px] transition-colors duration-150 ease-(--ease) hover:bg-pane focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
-              <row.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate">{row.label}</span>
-              <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-            </button>
-          ))}
+      );
+    } else if (tab === "meu-drive" && !folderId) {
+      content = (
+        <div className="flex flex-col gap-6">
+          <section aria-label="Começar no Cofre" className="rounded-2xl border border-dashed border-border-strong bg-pane/70 px-6 py-8 text-center">
+            <UploadSimpleIcon aria-hidden="true" className="mx-auto size-6 text-muted-foreground" />
+            <p className="mt-3 text-[15px] font-medium text-foreground">Comece trazendo um processo ou arquivo</p>
+            <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-muted-foreground">Crie um caso ou envie arquivos para o Cofre. A Justisia lê o que estiver aqui quando você pedir.</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" onClick={() => { setFailure(""); setCreatingCase(true); }}>Novo caso</Button>
+              <Button type="button" variant="outline" disabled={upload.busy} onClick={() => upload.open()}>Enviar arquivos</Button>
+            </div>
+          </section>
+          <div className="border-t border-border">
+            {[
+              { label: "Importar do Google Drive", icon: ArrowSquareInIcon, onClick: () => setImporting(true) },
+              { label: "Criar pasta", icon: FolderPlusIcon, onClick: () => { setFailure(""); setCreatingFolder(true); } },
+              { label: "Pedir à Justisia para ler um PDF", icon: FileTextIcon, onClick: () => { void askSig("Leia um PDF do Cofre e me conte o que importa."); } },
+            ].map((row) => (
+              <button key={row.label} type="button" onClick={row.onClick}
+                className="flex min-h-11 w-full items-center gap-3 border-b border-border px-2 py-2 text-left text-[13.5px] transition-colors duration-150 ease-(--ease) hover:bg-pane focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
+                <row.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-    ) : <p className="py-6 text-[13.5px] text-muted-foreground">{emptyMessage(tab, folderId)}</p>;
+      );
+    } else {
+      content = <p className="py-6 text-[13.5px] text-muted-foreground">{emptyMessage(tab, folderId)}</p>;
+    }
   } else if (!shown.folders.length && !shown.items.length) {
     content = (
       <p className="py-6 text-[13.5px] text-muted-foreground">

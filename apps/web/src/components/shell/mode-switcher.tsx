@@ -48,19 +48,18 @@ import {
 
 export type ModeSwitcherProps = {
   access: ShellAccess;
-  attentionCount: number;
   className?: string;
 };
 
 const HOME_ANCHOR: SwitcherAnchor = { href: HOME_HREF, label: 'Início' };
 
 /**
- * Top-left Horizon HUD mode switcher (`[🏠 Início 3 ⌄]`).
+ * Top-left Horizon HUD mode switcher (`[🏠 Início ⌄]`).
  * Stays anchored on the last non-pinned destination (defaulting to Início) when the user clicks a
  * pinned module tab so one click on the label returns straight there, while the caret opens the
  * unified navigation menu.
  */
-export function ModeSwitcher({ access, attentionCount, className }: ModeSwitcherProps) {
+export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
   const shell = useShell();
   const { href, resource } = useLumeState();
   const locked = useLockedModules();
@@ -145,8 +144,6 @@ export function ModeSwitcher({ access, attentionCount, className }: ModeSwitcher
     openModule(target, label);
   };
 
-  const badgeLabel = attentionCount > 99 ? '99+' : String(attentionCount);
-
   return (
     <DropdownMenu>
       {isAnchorActive ? (
@@ -154,7 +151,7 @@ export function ModeSwitcher({ access, attentionCount, className }: ModeSwitcher
           <button
             type="button"
             data-tutorial="navigation"
-            aria-label={`Alternar modo ou módulo, atual: ${currentLabel}${attentionCount > 0 ? `, ${attentionCount} ${attentionCount === 1 ? 'alerta' : 'alertas'}` : ''}`}
+            aria-label={`Alternar modo ou módulo, atual: ${currentLabel}`}
             className={cn(
               'horizon-hud-pill inline-flex h-8 max-w-[232px] items-center gap-2 rounded-[7px] border-border-strong px-2.5 text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border-strong',
               className,
@@ -162,14 +159,6 @@ export function ModeSwitcher({ access, attentionCount, className }: ModeSwitcher
           >
             <AnchorIcon className="size-3.5 shrink-0 text-foreground/80" aria-hidden="true" />
             <span className="min-w-0 truncate">{currentLabel}</span>
-            {attentionCount > 0 && (
-              <span
-                aria-hidden="true"
-                className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
-              >
-                {badgeLabel}
-              </span>
-            )}
             <CaretDownIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
@@ -187,19 +176,11 @@ export function ModeSwitcher({ access, attentionCount, className }: ModeSwitcher
               onClick={openAnchor}
               onMouseEnter={() => prefetch(anchor.href)}
               onFocus={() => prefetch(anchor.href)}
-              aria-label={`Voltar para ${currentLabel}${attentionCount > 0 ? `, ${attentionCount} ${attentionCount === 1 ? 'alerta' : 'alertas'}` : ''}`}
+              aria-label={`Voltar para ${currentLabel}`}
               className="inline-flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[5px] px-2 font-medium text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <AnchorIcon className="size-3.5 shrink-0 opacity-85" aria-hidden="true" />
               <span className="min-w-0 truncate">{currentLabel}</span>
-              {attentionCount > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-warning/15 px-1.5 font-mono text-[11px] font-semibold tabular-nums leading-none text-warning-ink"
-                >
-                  {badgeLabel}
-                </span>
-              )}
             </button>
           </Hint>
           <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border/70" />
