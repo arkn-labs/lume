@@ -4,12 +4,12 @@ import { CALENDAR_PATH, OFFICE_PATH, defaultCalendarView, defaultOfficeView, leg
 import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, type NavSlug } from './navigation';
 
 /**
- * How the conversation and the canvas share a computer's window. `focused`: the conversation alone in
- * the centre. `floating`: the conversation beside the canvas at a dragged width. `split`: the canvas
- * and the conversation share the row evenly, for reviewing a document beside the thread. `collapsed`:
- * the canvas alone, a module page or a document at full width.
+ * How the conversation and the canvas share a computer's window. `floating`: the conversation
+ * docked on the right beside the canvas at a resizable width. `split`: the canvas and the
+ * conversation share the row evenly, for reviewing a document beside the thread. `collapsed`:
+ * the canvas alone, Início, a module page or a document at full width.
  */
-export type PanelMode = 'floating' | 'split' | 'focused' | 'collapsed';
+export type PanelMode = 'floating' | 'split' | 'collapsed';
 /** On a phone one surface fills the screen: the conversation or the canvas. */
 export type MobileSurface = 'chat' | 'canvas';
 export type CanvasResource = { href: string; title: string } & (
@@ -117,17 +117,18 @@ export function isDocumentHref(href: string) {
   return /^\/app\/documents\/[^/]+$/.test(path) || /^\/app\/vault\/cases\/[^/]+\/pages\/[^/]+$/.test(path);
 }
 
-/** Início: the home with a composer of its own, the one place the conversation never sits beside. */
+/** Início: the home workspace with its own composer and Horizon bento dashboard. */
 export function isHomeHref(href: string) {
   return new URL(href, 'https://lume.invalid').pathname === '/app/command-center';
 }
 
 /**
- * The conversation opens beside the place on screen (a module, a page, a document), and alone in the
- * centre over Início, whose own composer it would repeat.
+ * The conversation always opens docked on the right side (`floating`) beside Início, any module,
+ * or a document, where the person can resize it freely.
  */
-export function openPanelMode(href: string): PanelMode {
-  return isHomeHref(href) ? 'focused' : 'floating';
+export function openPanelMode(href?: string): PanelMode {
+  void href;
+  return 'floating';
 }
 
 /**

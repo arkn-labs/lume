@@ -8,10 +8,10 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/chat-scope';
-import { canonicalCanvasHref, isHomeHref, type MessageScope } from '@/lib/lume-workspace';
+import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, ChatsIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, ArrowLeftIcon, CaretDownIcon, ChatsIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
@@ -37,7 +37,6 @@ import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, 
 import { subjectChip } from '@/components/lume-panel/icons';
 import { resourceSubject } from '@/components/lume/redesign-shell-state';
 import { useShell } from '@/components/shell/shell-context';
-import { HorizonBackdrop } from '@/components/shell/horizon-backdrop';
 import { clearReads, markRead } from '@/components/lume/lume-reads';
 import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
@@ -472,8 +471,6 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
 export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false } }: { identityKey: string; displayName?: string; modalities?: Modalities }) {
   const { controller, openResource, conversationIntent } = useLumeWorkspace();
   const workspace = useLumeState();
-  const shell = useShell();
-  const isFocused = shell?.panelMode === 'focused';
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const activeConversation = useRef<string | null>(null);
@@ -795,8 +792,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   return (
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
-      <div className="agent-chat relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        {isFocused && <HorizonBackdrop compact className="hidden md:block" />}
+      <div className="agent-chat relative flex min-h-0 flex-1 flex-col overflow-hidden bg-pane">
         <ConversationTitle
           title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Justisia'}
           historyOpen={listOpen}
@@ -828,20 +824,19 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         )}
 
         <div data-chat-frame className="relative z-[1] flex min-h-0 flex-1">
-          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t border-border bg-pane md:border-t-0 md:bg-background/95 md:backdrop-blur-md">
-              {/* The sidebar's "Ver todas" (in the phone's menu too) shows the whole list in the conversation's column. */}
-              <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
-                <h2 className="flex-1 text-[15px] leading-tight font-medium tracking-[-0.01em] text-foreground">Conversas</h2>
+          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto bg-pane">
+              <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border/70 px-3 max-md:h-12 max-md:px-4">
+                <h2 className="flex-1 text-[13px] leading-tight font-medium text-foreground max-md:text-[15px]">Conversas</h2>
                 <button type="button" onClick={() => writeListOpen(false)} aria-label="Fechar a lista de conversas"
                   className="grid size-7 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11">
                   <XIcon className="size-4" aria-hidden="true" />
                 </button>
               </div>
               {loading && conversations.length === 0 ? (
-                <div className="grid gap-2 p-3" aria-hidden="true">
-                  <Skeleton className="h-16 w-full rounded-md" />
-                  <Skeleton className="h-16 w-full rounded-md" />
-                  <Skeleton className="h-16 w-full rounded-md" />
+                <div className="grid gap-1.5 p-2.5" aria-hidden="true">
+                  <Skeleton className="h-9 w-full rounded-md" />
+                  <Skeleton className="h-9 w-full rounded-md" />
+                  <Skeleton className="h-9 w-full rounded-md" />
                 </div>
               ) : (
                 <ConversationCards conversations={conversations} selectedId={selectedId} onSelect={selectConversation} onDelete={setDeleting} onRename={(id, title) => void renameConversation(id, title)} />
@@ -917,22 +912,17 @@ function ConversationTitle({
   children?: ReactNode;
 }) {
   const shell = useShell();
-  const { href } = useLumeState();
-  const focused = shell?.panelMode === 'focused';
-  const onHome = isHomeHref(href);
-  const closeLabel = onHome && focused ? 'Voltar ao Início' : 'Fechar painel da Justisia';
+  const closeLabel = 'Fechar painel da Justisia';
   const buttonClass = "grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <div className={focused
-      ? "lume-chat-title relative z-[1] hidden shrink-0 items-center gap-1.5 px-5 pt-14 pb-2 md:flex"
-      : "lume-chat-title relative z-[1] hidden h-11 shrink-0 items-center gap-1 border-b border-border/70 px-3 md:flex"}>
+    <div className="lume-chat-title relative z-[1] hidden h-11 shrink-0 items-center gap-1 border-b border-border/70 bg-pane px-3 md:flex">
       <Hint label={historyOpen ? 'Voltar para a conversa atual' : 'Trocar ou ver histórico de conversas'} side="bottom" align="start">
         <button
           type="button"
           onClick={onToggleHistory}
           aria-label={historyOpen ? 'Voltar à conversa' : `Conversas: ${title}`}
           aria-pressed={historyOpen}
-          className="inline-flex h-7 min-w-0 max-w-[62%] items-center gap-1.5 rounded-[6px] px-2 text-left text-[13px] font-medium text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-7 min-w-0 max-w-[68%] items-center gap-1.5 rounded-[6px] px-2 text-left text-[13px] font-medium text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           {historyOpen ? (
             <ArrowLeftIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -967,14 +957,6 @@ function ConversationTitle({
         {shell && (
           <>
             <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border" />
-            {!(onHome && focused) && (
-              <Hint label={focused ? 'Voltar para painel lateral' : 'Expandir em tela cheia'} side="bottom" align="end">
-                <button type="button" onClick={() => shell.setPanelMode(focused ? 'floating' : 'focused')} aria-label={focused ? 'Voltar para painel lateral' : 'Expandir em tela cheia'}
-                  className={buttonClass}>
-                  {focused ? <ArrowsInIcon className="size-[15px]" aria-hidden="true" /> : <ArrowsOutIcon className="size-[15px]" aria-hidden="true" />}
-                </button>
-              </Hint>
-            )}
             <Hint label={closeLabel} side="bottom" align="end">
               <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label={closeLabel} className={buttonClass}>
                 <XIcon className="size-[15px]" aria-hidden="true" />

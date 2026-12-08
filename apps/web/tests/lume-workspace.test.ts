@@ -113,7 +113,7 @@ test('panel modes and mobile switching retain sources and do not invalidate the 
   workspace.dispatch({ type: 'authorized', resource: caseA });
   workspace.dispatch({ type: 'sources', sources: { caseId: 'case-a', documentIds: ['file-a'], researchReferenceIds: [] } });
   const started = workspace.getSnapshot().navigation;
-  for (const mode of ['focused', 'collapsed', 'floating', 'split'] as const) workspace.dispatch({ type: 'mode', mode });
+  for (const mode of ['collapsed', 'floating', 'split'] as const) workspace.dispatch({ type: 'mode', mode });
   workspace.dispatch({ type: 'mobile', mobile: 'chat' });
   workspace.dispatch({ type: 'mobile', mobile: 'canvas' });
   assert.equal(workspace.canPresentResult(started), true);
@@ -124,26 +124,26 @@ test('panel modes and mobile switching retain sources and do not invalidate the 
   assert.equal(workspace.canPresentResult(started), false, 'returning to the same URL still counts as navigation');
 });
 
-test('layout: the conversation sits beside any place but Início, and a place opened without it takes the window', () => {
+test('layout: the conversation always opens in the right panel, and a place opened without it takes the window', () => {
   assert.equal(isDocumentHref('/app/documents/draft-a'), true);
   assert.equal(isDocumentHref('/app/vault/cases/case-a/pages/page-1?conversationId=c'), true);
   assert.equal(isDocumentHref('/app/vault/cases/case-a'), false);
   assert.equal(openPanelMode('/app/documents/draft-a'), 'floating');
   assert.equal(openPanelMode('/app/honorarios'), 'floating');
-  assert.equal(openPanelMode('/app/command-center'), 'focused');
-  assert.equal(openPanelMode('/app/command-center?conversationId=c'), 'focused');
+  assert.equal(openPanelMode('/app/command-center'), 'floating');
+  assert.equal(openPanelMode('/app/command-center?conversationId=c'), 'floating');
   // With the conversation on screen, a document or a module opens beside it; Início takes the window.
-  assert.equal(destinationMode('focused', '/app/documents/draft-a'), 'floating');
-  assert.equal(destinationMode('focused', '/app/vault'), 'floating');
+  assert.equal(destinationMode('floating', '/app/documents/draft-a'), 'floating');
+  assert.equal(destinationMode('floating', '/app/vault'), 'floating');
   assert.equal(destinationMode('floating', '/app/calendar'), 'floating');
   assert.equal(destinationMode('floating', '/app/command-center'), 'collapsed');
   // Opened from the Cofre, with the conversation folded away, a document or a module is a full page.
   assert.equal(destinationMode('collapsed', '/app/documents/draft-a'), 'collapsed');
   assert.equal(destinationMode('collapsed', '/app/calendar'), 'collapsed');
   // What the conversation opens stays beside it; the address that names the conversation shows it.
-  assert.equal(destinationMode('focused', '/app/calendar', { beside: true }), 'floating');
+  assert.equal(destinationMode('floating', '/app/calendar', { beside: true }), 'floating');
   assert.equal(destinationMode('collapsed', '/app/calendar', { beside: true }), 'collapsed');
-  assert.equal(destinationMode('collapsed', '/app/command-center', { conversation: true }), 'focused');
+  assert.equal(destinationMode('collapsed', '/app/command-center', { conversation: true }), 'floating');
   assert.equal(destinationMode('collapsed', '/app/calendar', { conversation: true }), 'floating');
   assert.equal(destinationMode('collapsed', '/app/documents/draft-a', { conversation: true }), 'floating');
   assert.equal(new LumeWorkspaceController('/app/command-center', 'canvas', 'collapsed').getSnapshot().mode, 'collapsed');
@@ -161,7 +161,7 @@ test('layout: split keeps documents beside the conversation and releases modules
   assert.equal(destinationMode('split', '/app/honorarios'), 'floating');
   // Início takes the window, unless the address names the conversation.
   assert.equal(destinationMode('split', '/app/command-center'), 'collapsed');
-  assert.equal(destinationMode('split', '/app/command-center', { conversation: true }), 'focused');
+  assert.equal(destinationMode('split', '/app/command-center', { conversation: true }), 'floating');
   assert.equal(destinationMode('split', '/app/documents/draft-a', { conversation: true }), 'floating');
   assert.equal(destinationMode('split', '/app/calendar', { conversation: true }), 'floating');
   assert.equal(new LumeWorkspaceController('/app/documents/draft-a', 'canvas', 'split').getSnapshot().mode, 'split');

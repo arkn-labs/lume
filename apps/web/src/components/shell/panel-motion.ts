@@ -16,8 +16,7 @@ export type PanelMotionRefs = {
 };
 
 /**
- * Opening the docked right-side Justisia panel settles horizontally; expanding into full-screen
- * `focused` mode (for example from Início) settles upward in place without a side-drawer slide.
+ * Opening the docked right-side Justisia panel settles horizontally in place.
  */
 export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMotionRefs) {
   const previous = useRef(mode);
@@ -30,10 +29,9 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
     const panel = refs.panel.current;
     if (!panel || typeof panel.animate !== 'function') return;
 
-    const startTransform = mode === 'focused' ? 'translate3d(0, 10px, 0)' : 'translate3d(16px, 0, 0)';
     const animation = panel.animate(
       [
-        { opacity: 0.88, transform: startTransform },
+        { opacity: 0.88, transform: 'translate3d(16px, 0, 0)' },
         { opacity: 1, transform: 'translate3d(0, 0, 0)' },
       ],
       { duration: DURATION, easing: EXPO_OUT },

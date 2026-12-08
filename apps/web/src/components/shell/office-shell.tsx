@@ -40,10 +40,11 @@ const subscribeMobile = (listener: () => void) => {
 
 /**
  * On a computer a top HUD (`OfficeTopbar`) frames a full-bleed workspace where the conversation
- * with Justisia fills the window (`focused`), docks beside a document or module (`floating` / `split`),
- * or folds away while Início or a module page takes the window (`collapsed`). On a phone a top bar
- * (`PhoneBar`) takes over: its menu opens the sidebar sheet, and the conversation or the canvas fills
- * the screen under it. The chrome shares the workspace controller and keeps the chat mounted.
+ * with Justisia docks beside Início, a module, or a document (`floating` / `split`) with a
+ * resizable divider, or folds away while the active workspace takes the full window (`collapsed`).
+ * On a phone a top bar (`PhoneBar`) takes over: its menu opens the sidebar sheet, and the
+ * conversation or the canvas fills the screen under it. The chrome shares the workspace controller
+ * and keeps the chat mounted.
  */
 export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, children }: OfficeShellProps) {
   const pathname = usePathname();
@@ -108,8 +109,7 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
   function openNotifications(from: HTMLElement) { opener.current = from; setNotifications(true); }
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 
-  const isOverlayHero =
-    state.mode === 'focused' || (state.mode === 'collapsed' && isHomeHref(state.href));
+  const isOverlayHero = state.mode === 'collapsed' && isHomeHref(state.href);
 
   return (
     <ShellContext value={shell}>
@@ -118,10 +118,8 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
         style={panelWidth ? { ['--lume-panel-width' as string]: `${panelWidth}px` } : undefined}>
         <a href="#main-content" onClick={event => {
           event.preventDefault();
-          // The conversation alone in the centre is the content; otherwise the canvas is.
-          const focused = controller.getSnapshot().mode === 'focused';
-          if (!focused) controller.dispatch({ type: 'mobile', mobile: 'canvas' });
-          requestAnimationFrame(() => (focused ? document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel') : document.getElementById('main-content'))?.focus());
+          controller.dispatch({ type: 'mobile', mobile: 'canvas' });
+          requestAnimationFrame(() => document.getElementById('main-content')?.focus());
         }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:border-border focus:bg-popover focus:px-4 focus:py-2">Ir para o conteúdo</a>
         <PhoneBar access={access} person={person} unread={unread} pending={pending} onSearch={() => setSearch(true)}
           onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />

@@ -44,12 +44,12 @@ export function Inicio({
 
   const requested = useSyncExternalStore(subscribeNewRequest, newRequestSerial, serverNewRequestSerial);
 
-  // The conversation expands in place (`focused`) with the request in it, while the new conversation
-  // is created behind it; a failure folds it back so the text and the reason show here.
+  // The conversation opens docked on the right (`floating`) beside Início with the request in it,
+  // while the new conversation is created behind it; a failure folds it back so the text and reason stay here.
   async function send(text: string, mentions: ChatMention[], files: File[]) {
     setBusy(true);
     setFailure('');
-    shell?.setPanelMode('focused');
+    shell?.setPanelMode('floating');
     try {
       if (!(await bridge?.start({ text, mentions, files }, true))) {
         setFailure('Leia e aceite o aviso sobre os dados no painel da Justisia para começar.');

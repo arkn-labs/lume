@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Width = "default" | "wide";
+type Width = "default" | "wide" | "full";
 
-/** A view inside the canvas: one centered column, 880px for modules and 1120px for wide views. */
+/** A view inside the canvas: one centered column, 880px for modules, 1120px for wide views, and 1480px for full-bleed grids. */
 export function CanvasPage({ width = "default", className, children }: { width?: Width; className?: string; children: ReactNode }) {
   return (
     <div className={cn("mx-auto flex w-full flex-col gap-8 px-4 pt-[18px] pb-10 md:gap-14 md:px-12 md:pt-10 md:pb-16",
-      width === "default" ? "max-w-[880px]" : "max-w-[1120px] md:px-10 md:pt-7", className)}>
+      width === "default" ? "max-w-[880px]" : width === "wide" ? "max-w-[1120px] md:px-10 md:pt-7" : "max-w-[1480px] md:px-8 md:pt-7", className)}>
       {children}
     </div>
   );

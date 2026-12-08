@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
-import { isHomeHref, type PanelMode } from '@/lib/lume-workspace';
+import { isHomeHref } from '@/lib/lume-workspace';
 import { adminNavigation, lumeProfilePages, tutorialNavigation } from '@/lib/navigation';
 import { useWorkspacePrefetch } from '@/lib/query/prefetch';
 import { cn } from '@/lib/utils';
@@ -48,7 +48,6 @@ import {
 
 export type ModeSwitcherProps = {
   access: ShellAccess;
-  panelMode: PanelMode;
   attentionCount: number;
   className?: string;
 };
@@ -61,7 +60,7 @@ const HOME_ANCHOR: SwitcherAnchor = { href: HOME_HREF, label: 'Início' };
  * pinned module tab so one click on the label returns straight there, while the caret opens the
  * unified navigation menu.
  */
-export function ModeSwitcher({ access, panelMode, attentionCount, className }: ModeSwitcherProps) {
+export function ModeSwitcher({ access, attentionCount, className }: ModeSwitcherProps) {
   const shell = useShell();
   const { href, resource } = useLumeState();
   const locked = useLockedModules();
@@ -74,8 +73,7 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
   const place = placeOf(href);
   const experimental = experimentalModules({ ...access, locked });
 
-  const isFocusedChat = panelMode === 'focused';
-  const isHomeActive = !isFocusedChat && isHomeHref(href);
+  const isHomeActive = isHomeHref(href);
 
   const matchesPinned = (targetHref: string) => {
     if (isHomeHref(targetHref)) return false;
@@ -116,23 +114,20 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
   const anchorSection = sectionOf(anchor.href);
   const anchorLink = activeSidebarLink(anchor.href);
   const isAnchorActive =
-    !isFocusedChat &&
-    (isHomeHref(anchor.href)
+    isHomeHref(anchor.href)
       ? isHomeHref(href)
       : anchorLink
         ? anchorLink === activeLink
-        : anchorSection === here);
+        : anchorSection === here;
 
   const AnchorIcon = placeOf(anchor.href).icon;
   const currentLabel = anchor.label;
 
   const openHome = () => {
-    if (panelMode === 'focused') shell?.setPanelMode('floating');
     if (!isHomeHref(href)) shell?.open(HOME_HREF, 'Início');
   };
 
   const openAnchor = () => {
-    if (panelMode === 'focused') shell?.setPanelMode('floating');
     if (isHomeHref(anchor.href)) {
       if (!isHomeHref(href)) shell?.open(HOME_HREF, 'Início');
       return;
@@ -141,7 +136,6 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
   };
 
   const openModule = (target: string, label: string) => {
-    if (panelMode === 'focused') shell?.setPanelMode('floating');
     shell?.open(target, label);
   };
 
@@ -254,7 +248,7 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
 
         {sidebarLinks.map((link) => {
           const Icon = link.icon;
-          const active = !isFocusedChat && activeLink === link.id;
+          const active = activeLink === link.id;
           return (
             <DropdownMenuItem key={link.id} asChild>
               <a
@@ -280,7 +274,7 @@ export function ModeSwitcher({ access, panelMode, attentionCount, className }: M
               Experimental
             </DropdownMenuLabel>
             {experimental.map(({ slug, href: itemHref, label, icon: Icon, locked: closed }) => {
-              const active = !isFocusedChat && here === slug;
+              const active = here === slug;
               return (
                 <DropdownMenuItem key={slug} asChild>
                   <a

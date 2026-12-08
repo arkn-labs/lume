@@ -37,9 +37,8 @@ export function useRedesignShellState(): { shell: Shell } {
     for (const resource of stale) controller.dispatch({ type: 'close', key: resourceKey(resource) });
   }, [controller, state.tabs, state.resource]);
 
-  // Opening the conversation expands in place over Início (`focused`) or docks beside any other
-  // module or document (`floating`); already on screen, it keeps its layout. Folding it gives the
-  // canvas the whole area.
+  // Opening the conversation docks the resizable right-side panel (`floating`) beside Início or
+  // any module/document; already on screen, it keeps its layout. Folding it gives the canvas the whole area.
   const setPanel = useCallback<Shell['setPanel']>(next => {
     const current = controller.getSnapshot();
     controller.dispatch({ type: 'mode', mode: next === 'collapsed' ? 'collapsed' : current.mode !== 'collapsed' ? current.mode : openPanelMode(current.href) });

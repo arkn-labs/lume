@@ -251,7 +251,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     // On a phone, a place the Lume opens while it works waits behind the conversation on screen.
     const waits = isMobile() && navigation !== undefined && origin.mobile !== 'canvas';
     // An address that names the conversation opens on it, unless it is a document's, which fills the screen.
-    const surface = waits ? origin.mobile : nextMode === 'focused' || (showChat && !isDocumentHref(canonical ?? requested)) ? 'chat' : 'canvas';
+    const surface = waits ? origin.mobile : showChat && !isDocumentHref(canonical ?? requested) ? 'chat' : 'canvas';
     controller.dispatch({ type: 'mobile', mobile: surface });
     if (conversation) requestConversation(conversation);
     // The destination's address names the conversation that stays on screen.
@@ -490,13 +490,13 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
 
   const canvasLayout: CanvasLayout = mobile
     ? (state.mobile === 'canvas' ? (state.mode === 'floating' ? 'panel' : 'page') : 'hidden')
-    : state.mode === 'focused' ? 'hidden' : state.mode === 'floating' ? 'panel' : maximized === state.href ? 'maximized' : 'page';
+    : state.mode === 'floating' ? 'panel' : maximized === state.href ? 'maximized' : 'page';
 
   const closeCanvas = useCallback(async () => {
     const snapshot = controller.getSnapshot();
-    // A place the conversation opened beside it stays where it is, behind the conversation.
+    // On a phone, returning from a place opened beside the conversation brings the chat back on screen.
     if (!isDocumentHref(snapshot.href)) {
-      controller.dispatch({ type: 'mode', mode: 'focused' });
+      controller.dispatch({ type: 'mode', mode: 'floating' });
       controller.dispatch({ type: 'mobile', mobile: 'chat' });
       return;
     }
@@ -547,7 +547,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   const chatHidden = mobile ? state.mobile === 'canvas' : state.mode === 'collapsed';
   const [chatOpened, setChatOpened] = useState(() => !chatHidden);
   if (!chatHidden && !chatOpened) setChatOpened(true);
-  const canvasHidden = mobile ? state.mobile === 'chat' : state.mode === 'focused';
+  const canvasHidden = mobile ? state.mobile === 'chat' : false;
 
   // Before AgentChat mounts (e.g. landing on Início with the panel collapsed), load the existing
   // conversation summaries once so "Em andamento" and "Conversas" show real data or their empty

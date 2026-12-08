@@ -198,7 +198,10 @@ export function AgendaTimeGrid({
               {HOURS.map((hour) => (
                 <span
                   key={hour}
-                  className="absolute right-2 -translate-y-1/2 text-[11.5px] text-muted-foreground tabular-nums"
+                  className={cn(
+                    'absolute right-2 text-[11.5px] text-muted-foreground tabular-nums',
+                    hour === GRID_START_HOUR ? 'translate-y-1' : '-translate-y-1/2',
+                  )}
                   style={{ top: (hour - GRID_START_HOUR) * GRID_ROW_HEIGHT }}
                 >
                   {`${String(hour).padStart(2, '0')}:00`}

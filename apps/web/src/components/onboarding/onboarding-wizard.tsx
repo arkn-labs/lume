@@ -2,7 +2,6 @@
 
 import { useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import {
   ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, CircleNotchIcon, FileTextIcon, UploadSimpleIcon, XIcon,
 } from '@/components/ui/icons';
@@ -40,8 +39,6 @@ type Props = {
   initialOffice: OfficeProfileCard;
   initialTemplate: TemplateView | null;
   trialEndsAt: string | null;
-  googleConfigured: boolean;
-  gmailConnected: boolean;
 };
 
 const stepOrder: WizardStep[] = ['welcome', 'office', 'materials'];
@@ -73,8 +70,6 @@ export function OnboardingWizard({
   initialOffice,
   initialTemplate,
   trialEndsAt,
-  googleConfigured,
-  gmailConnected,
 }: Props) {
   const router = useRouter();
   const [step, setStep] = useState<WizardStep>(initialStep);
@@ -536,7 +531,7 @@ export function OnboardingWizard({
           </section>
         )}
 
-        {/* STEP 3: LOGO, LETTERHEAD, SAMPLES & GMAIL (2-column wide layout, no desktop scroll) */}
+        {/* STEP 3: LOGO, LETTERHEAD & SAMPLES (2-column wide layout, no desktop scroll) */}
         {step === 'materials' && (
           <section aria-labelledby="onboarding-materials-title" className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
@@ -622,78 +617,56 @@ export function OnboardingWizard({
                 )}
               </div>
 
-              {/* Right column: Samples + Gmail */}
-              <div className="flex flex-col gap-4 lg:col-span-6">
-                <div className="flex flex-col gap-3 rounded-xl border border-border bg-pane p-4">
-                  <div className="flex flex-col gap-0.5">
-                    <h2 className="text-[14.5px] font-medium">Exemplos de peças, minutas ou contratos</h2>
-                    <p className="text-[12.5px] leading-snug text-muted-foreground">
-                      Envie de 1 a 5 exemplos do escritório. A Justisia analisa seu estilo em segundo plano e cria um Guia de Estilo revisável (sem guardar dados de clientes).
-                    </p>
-                  </div>
-
-                  <input
-                    ref={samplesInputRef}
-                    type="file"
-                    multiple
-                    accept={DOCUMENT_ACCEPT}
-                    className="sr-only"
-                    tabIndex={-1}
-                    onChange={e => { if (e.target.files?.length) void handleUploadSamples(e.target.files); }}
-                  />
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={Boolean(busy) || samples.length >= 5}
-                      onClick={() => samplesInputRef.current?.click()}
-                    >
-                      {busy === 'samples' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadSimpleIcon className="size-4" aria-hidden="true" />}
-                      {samples.length ? `Adicionar mais (${samples.length}/5)` : 'Enviar modelos de referência'}
-                    </Button>
-                  </div>
-
-                  {samples.length > 0 && (
-                    <ul className="flex max-h-32 flex-col gap-1.5 overflow-y-auto">
-                      {samples.map(item => (
-                        <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-[12.5px]">
-                          <span className="flex min-w-0 items-center gap-2">
-                            <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            <span className="truncate">{item.name}</span>
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={`Remover ${item.name} da lista`}
-                            onClick={() => setSamples(prev => prev.filter(entry => entry.id !== item.id))}
-                            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                          >
-                            <XIcon className="size-3.5" aria-hidden="true" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+              {/* Right column: Samples */}
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-pane p-4 lg:col-span-6">
+                <div className="flex flex-col gap-0.5">
+                  <h2 className="text-[14.5px] font-medium">Exemplos de peças, minutas ou contratos</h2>
+                  <p className="text-[12.5px] leading-snug text-muted-foreground">
+                    Envie de 1 a 5 exemplos do escritório. A Justisia analisa seu estilo em segundo plano e cria um Guia de Estilo revisável (sem guardar dados de clientes).
+                  </p>
                 </div>
 
-                {googleConfigured && (
-                  <div className="flex flex-col gap-2 rounded-xl border border-border bg-pane p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex flex-col gap-0.5">
-                        <h2 className="text-[14.5px] font-medium">Estilo de e-mails automático (Gmail)</h2>
-                        <p className="text-[12.5px] leading-snug text-muted-foreground">
-                          {gmailConnected
-                            ? 'Gmail conectado. A Justisia analisa seus últimos e-mails enviados automaticamente para seguir sua saudação, tom e assinatura.'
-                            : 'Ao conectar o Gmail em Integrações, a Justisia aprende automaticamente seu jeito de escrever a partir dos seus e-mails enviados.'}
-                        </p>
-                      </div>
-                      {!gmailConnected && (
-                        <Button asChild variant="outline" size="sm" className="shrink-0">
-                          <Link href="/app/integrations">Conectar depois</Link>
-                        </Button>
-                      )}
-                    </div>
-                  </div>
+                <input
+                  ref={samplesInputRef}
+                  type="file"
+                  multiple
+                  accept={DOCUMENT_ACCEPT}
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={e => { if (e.target.files?.length) void handleUploadSamples(e.target.files); }}
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={Boolean(busy) || samples.length >= 5}
+                    onClick={() => samplesInputRef.current?.click()}
+                  >
+                    {busy === 'samples' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadSimpleIcon className="size-4" aria-hidden="true" />}
+                    {samples.length ? `Adicionar mais (${samples.length}/5)` : 'Enviar modelos de referência'}
+                  </Button>
+                </div>
+
+                {samples.length > 0 && (
+                  <ul className="flex max-h-32 flex-col gap-1.5 overflow-y-auto">
+                    {samples.map(item => (
+                      <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-[12.5px]">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <span className="truncate">{item.name}</span>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remover ${item.name} da lista`}
+                          onClick={() => setSamples(prev => prev.filter(entry => entry.id !== item.id))}
+                          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                        >
+                          <XIcon className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
             </div>

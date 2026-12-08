@@ -121,7 +121,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
                 onMouseEnter={() => { if (targetHref) prefetch(targetHref); }}
                 onFocus={() => { if (targetHref) prefetch(targetHref); }}
                 onClick={() => {
-                  if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'focused' }); }
+                  if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'floating' }); }
                   else go(targetHref!);
                 }}><Icon className="size-4" aria-hidden="true" /><span>{item.label}</span>{navIsBeta(item) && <BetaLabel className="ml-auto" />}</button>;
             })}

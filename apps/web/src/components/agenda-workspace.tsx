@@ -281,7 +281,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     </div>}
   </section>;
 
-  return <CanvasPage width={board ? 'wide' : 'default'} className="gap-5 md:gap-5">
+  return <CanvasPage width={view === 'calendar' || board ? 'full' : 'default'} className="gap-5 md:gap-5">
     <header className="flex items-center gap-3">
       <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>{view === 'clients' ? 'Escritório' : 'Agenda'}</h1>
       {!personal && <NewMenu busy={opening}>
@@ -316,11 +316,13 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
       {view === 'clients' && <FilterMenu quiet label="Área" value={legalArea} options={areaOptions} onChange={filter(setLegalArea)} />}
       <FilterMenu quiet label="Caso" value={caseId} options={[{ value: '', label: 'Todos os casos' }, ...(caseId && !cases.some(item => item.id === caseId) ? [{ value: caseId, label: 'Caso selecionado' }] : []), ...cases.map(item => ({ value: item.id, label: item.name }))]} onChange={filter(setCaseId)} />
       {view !== 'clients' && <ClientPicker variant="quiet" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setExtraClients(current => current.some(item => item.id === client.id) ? current : [...current, client]); }} />}
-      <Hint label="Atualizar"><Button variant="ghost" size="icon-sm" aria-label="Atualizar" className="ml-auto text-muted-foreground" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><ArrowsClockwiseIcon aria-hidden="true" className="size-3.5" /></Button></Hint>
+      <div className="ml-auto flex items-center gap-2">
+        {view === 'calendar' && calendarMode === 'office' && day && (
+          <ChoiceGroup label="Visualização do calendário" value={calendarLayout} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} onChange={setCalendarLayout} />
+        )}
+        <Hint label="Atualizar"><Button variant="ghost" size="icon-sm" aria-label="Atualizar" className="text-muted-foreground" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><ArrowsClockwiseIcon aria-hidden="true" className="size-3.5" /></Button></Hint>
+      </div>
     </div>}
-    {view === 'calendar' && calendarMode === 'office' && day && (
-      <ChoiceGroup label="Visualização do calendário" value={calendarLayout} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} onChange={setCalendarLayout} />
-    )}
     {view === 'calendar'
       ? personal && day
         ? <div className="flex flex-col gap-8 md:flex-row md:items-start">

@@ -52,7 +52,7 @@ function UserMention({ data }: { data: ChatMention }) {
   return mentionsOutsideText(text, [data]).length ? <ChatMentionView data={data} /> : null;
 }
 /** The person's bubble; a request starting its conversation borrows it before the thread exists. */
-export const userBubble = "max-w-[86%] rounded-[20px] border border-border/70 bg-muted/90 px-4 py-2.5 text-[15px] leading-[1.55] text-foreground break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]";
+export const userBubble = "max-w-[86%] rounded-[20px] border border-border/90 bg-card px-4 py-2.5 text-[15px] leading-[1.55] text-foreground shadow-2xs break-words whitespace-pre-wrap dark:border-border/70 dark:bg-muted/90 dark:shadow-none max-md:max-w-[88%] max-md:text-[15.5px]";
 
 export function UserMessage() {
   return (

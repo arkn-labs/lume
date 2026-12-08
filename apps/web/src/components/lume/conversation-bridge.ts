@@ -122,7 +122,7 @@ export function useConversationBridge(): ConversationBridge | null {
   return useContext(ConversationBridgeContext);
 }
 
-export type AskSigOptions = { mode?: Extract<PanelMode, 'floating' | 'split' | 'focused'> };
+export type AskSigOptions = { mode?: Extract<PanelMode, 'floating' | 'split'> };
 
 /**
  * The single contextual entry point into Justisia: opens the panel and sends `prompt` as a new

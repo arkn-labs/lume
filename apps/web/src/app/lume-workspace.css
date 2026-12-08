@@ -46,15 +46,8 @@
   .lume-workspace[data-mode="split"] .lume-panel { background: var(--pane); border-left: 1px solid var(--border); }
   .lume-workspace[data-mode="split"] .lume-panel-resize { display: flex; width: 10px; margin-inline: -5px; }
 
-  /* Focused: full-width centered conversation. */
-  .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
-  .lume-workspace[data-mode="focused"] .lume-panel-slot { position: relative; flex: 1 1 0%; min-width: 0; }
-  .lume-workspace[data-mode="focused"] .lume-panel { background: var(--background); border-left: 0; }
-  .lume-workspace[data-mode="focused"] .lume-panel-resize { display: none; }
-  .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
-
-  /* The conversation reads in one centred column, its title above and the composer below. */
-  .lume-panel :is(.lume-chat-title, .lume-thread-messages, .lume-composer-wrap, .agent-chat-history > *) { width: 100%; max-width: 760px; margin-inline: auto; }
+  /* The thread and composer stay within a readable column if the user widens the right panel. */
+  .lume-panel :is(.lume-thread-messages, .lume-composer-wrap) { width: 100%; max-width: 760px; margin-inline: auto; }
 }
 @media (max-width: 767px) {
   .lume-workspace { padding-top: env(safe-area-inset-top, 0px); }

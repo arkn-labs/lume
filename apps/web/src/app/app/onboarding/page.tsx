@@ -13,7 +13,6 @@ import { getOfficeProfile } from '@/lib/office-profile';
 import { ownProfile } from '@/lib/profile';
 import { documentTemplates } from '@/lib/agent-profile';
 import { savedWizardStep } from '@/lib/onboarding-state';
-import { googleOAuthConfig } from '@/lib/google/config';
 import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard';
 
 export const metadata: Metadata = { title: 'Configuração inicial · Justisia' };
@@ -55,14 +54,11 @@ export default async function OnboardingPage() {
   }
 
   const owner = { officeId: office.officeId, userId: user.id };
-  const [officeProfile, userProfile, templates, initialStep, gmailRow] = await Promise.all([
+  const [officeProfile, userProfile, templates, initialStep] = await Promise.all([
     getOfficeProfile(office.officeId),
     ownProfile(user.id),
     documentTemplates(owner),
     savedWizardStep(owner),
-    database.prepare(
-      "SELECT 1 AS connected FROM google_connection WHERE office_id = ? AND user_id = ? AND status = 'active' LIMIT 1",
-    ).get<{ connected: number }>(office.officeId, user.id).catch(() => undefined),
   ]);
 
   return (
@@ -76,8 +72,6 @@ export default async function OnboardingPage() {
       initialOffice={officeProfile}
       initialTemplate={templates.personal ?? templates.office}
       trialEndsAt={access.state === 'trial' && !access.exempt ? access.trialEndsAt : null}
-      googleConfigured={Boolean(googleOAuthConfig())}
-      gmailConnected={Boolean(gmailRow)}
     />
   );
 }
