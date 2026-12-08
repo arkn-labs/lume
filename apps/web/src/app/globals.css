@@ -485,6 +485,18 @@ html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
   }
 }
 
+@keyframes horizon-star-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .horizon-star-twinkle {
+    animation-name: horizon-star-twinkle;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+
 /* A definite shell height keeps the chat viewport, composer and mobile dock together. */
 .app-shell:has(.agent-chat) {
   height: 100dvh;
