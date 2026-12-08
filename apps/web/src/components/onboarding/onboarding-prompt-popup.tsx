@@ -125,7 +125,7 @@ export function OnboardingPromptPopup({ userId, officeId, sessionId, officeName,
           <div className="flex flex-col gap-2 pt-1">
             <Button
               type="button"
-              className="w-full rounded-full"
+              className="w-full rounded-lg"
               disabled={ignoring}
               onClick={handleStartOnboarding}
             >

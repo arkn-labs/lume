@@ -3,13 +3,23 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, CircleNotchIcon, FileTextIcon, UploadSimpleIcon, XIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  CircleNotchIcon,
+  FileDocIcon,
+  FileTextIcon,
+  ScalesIcon,
+  UploadSimpleIcon,
+  XIcon,
 } from '@/components/ui/icons';
 import { LumeLogo } from '@/components/lume-logo';
-import { SegmentedBar } from '@/components/canvas/canvas-controls';
+import { HorizonBackdrop } from '@/components/shell/horizon-backdrop';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import {
   legalAreaLabels,
   legalAreas,
@@ -311,381 +321,474 @@ export function OnboardingWizard({
 
   const first = firstName(userName);
 
+  const heroMeta: Record<WizardStep, { title: string; subtitle: string }> = {
+    welcome: {
+      title: `${first ? `Olá, ${first}.` : 'Boas-vindas.'} Vamos deixar a Justisia com a cara do seu escritório.`,
+      subtitle: 'Em menos de dois minutos, você informa sua atuação, envia sua logo ou timbrado e compartilha exemplos da sua escrita.',
+    },
+    office: {
+      title: 'Sobre você e o escritório',
+      subtitle: 'Esses dados aparecem no cabeçalho dos documentos e orientam a Justisia nas peças e pesquisas.',
+    },
+    materials: {
+      title: 'Identidade visual e modelos',
+      subtitle: 'Tudo aqui é opcional. Você pode subir agora ou ajustar depois em Perfil → Personalizar Justisia.',
+    },
+  };
+  const activeHero = heroMeta[step];
+
   return (
-    <div
-      className="flex min-h-dvh w-full flex-col items-center justify-center px-4 py-4 md:px-6 md:py-5"
-      style={{ background: 'var(--office-sky)' }}
-    >
+    <div className="relative min-h-dvh w-full overflow-x-hidden bg-background text-foreground">
+      <HorizonBackdrop />
+
+      {/* Top Horizon HUD bar */}
+      <header className="relative z-20 mx-auto flex h-14 w-full max-w-[1040px] items-center justify-between gap-3 px-4 md:px-8">
+        <div className="horizon-hud-pill inline-flex h-8 items-center gap-2 px-2.5 text-[13px] font-medium text-foreground">
+          <LumeLogo className="size-4 text-foreground" />
+          <span>Justisia</span>
+        </div>
+
+        <nav
+          aria-label="Etapas da configuração inicial"
+          className="horizon-hud-pill hidden h-8 items-center gap-0.5 p-0.5 md:inline-flex"
+        >
+          {stepOrder.map((key, index) => {
+            const current = key === step;
+            const completed = index < stepIndex;
+            return (
+              <button
+                key={key}
+                type="button"
+                disabled={Boolean(busy) || current}
+                onClick={() => {
+                  if (index < stepIndex) void goToStep(key);
+                  else if (key === 'office' && step === 'welcome') void goToStep('office');
+                }}
+                aria-current={current ? 'step' : undefined}
+                className={cn(
+                  'inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-[12px] font-medium transition-colors duration-150 ease-(--ease)',
+                  current
+                    ? 'bg-card text-foreground shadow-2xs dark:bg-selected'
+                    : completed
+                      ? 'cursor-pointer text-foreground/85 hover:bg-accent'
+                      : 'text-muted-foreground',
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'grid size-4 place-items-center rounded-full text-[10.5px] font-semibold tabular-nums',
+                    current
+                      ? 'bg-primary text-primary-foreground'
+                      : completed
+                        ? 'bg-success/15 text-success-ink'
+                        : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  {completed ? <CheckIcon className="size-2.5" /> : index + 1}
+                </span>
+                <span>{stepLabels[key]}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <button
+          type="button"
+          disabled={Boolean(busy)}
+          onClick={() => void handleSkipAll()}
+          className="horizon-hud-pill inline-flex h-8 items-center px-3 text-[12.5px] font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+        >
+          {busy === 'skip' ? 'Abrindo…' : 'Pular por enquanto'}
+        </button>
+      </header>
+
       <main
         id="main-content"
-        className="flex w-full max-w-[1040px] flex-col gap-5 rounded-[20px] border border-border bg-card p-5 text-foreground shadow-[var(--shadow-sheet)] md:px-9 md:py-7"
+        className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-6 pb-12 md:gap-7 md:px-8 md:pt-10"
       >
-        {/* Compact top bar: Logo + inline progress + skip */}
-        <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
-          <div className="flex items-center gap-2.5">
-            <LumeLogo className="size-5 text-foreground" />
-            <span className="font-heading text-[17px] tracking-[-0.015em]">Justisia</span>
-          </div>
-
-          <div className="order-3 flex w-full flex-col gap-1.5 md:order-2 md:w-[340px]">
-            <SegmentedBar
-              units
-              label={`Etapa ${stepIndex + 1} de ${stepOrder.length}: ${stepLabels[step]}`}
-              parts={[
-                { value: stepIndex + 1, tone: 'lume' },
-                { value: stepOrder.length - (stepIndex + 1), tone: 'muted' },
-              ]}
-            />
-            <p className="text-[12px] text-muted-foreground md:text-center">
-              Etapa {stepIndex + 1} de {stepOrder.length} · {stepLabels[step]}
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={Boolean(busy)}
-            onClick={() => void handleSkipAll()}
-            className="order-2 text-muted-foreground md:order-3"
+        {/* Atmospheric hero header over the Horizon sky */}
+        <div className="mx-auto flex max-w-[680px] flex-col items-center gap-2 text-center">
+          <p className="text-xs font-medium text-white/85 drop-shadow-[0_1px_6px_rgba(10,32,68,0.45)] dark:text-foreground/75 dark:drop-shadow-none">
+            Configuração inicial · Etapa {stepIndex + 1} de {stepOrder.length}
+          </p>
+          <h1
+            id={`onboarding-${step}-title`}
+            className="font-heading text-[24px] leading-[1.15] font-medium tracking-[-0.025em] text-balance text-white drop-shadow-[0_1px_12px_rgba(10,32,68,0.48)] dark:text-foreground dark:drop-shadow-[0_1px_10px_rgba(0,0,0,0.45)] md:text-[32px]"
           >
-            {busy === 'skip' ? 'Abrindo…' : 'Pular por enquanto'}
-          </Button>
-        </header>
+            {activeHero.title}
+          </h1>
+          <p className="max-w-[58ch] text-[14px] leading-relaxed text-pretty text-white/90 drop-shadow-[0_1px_8px_rgba(10,32,68,0.45)] dark:text-foreground/75 dark:drop-shadow-none md:text-[15px]">
+            {activeHero.subtitle}
+          </p>
+        </div>
 
-        {/* STEP 1: WELCOME */}
-        {step === 'welcome' && (
-          <section aria-labelledby="onboarding-welcome-title" className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <h1 id="onboarding-welcome-title" className="font-heading text-[26px] leading-[1.15] font-normal tracking-[-0.02em] md:text-[32px]">
-                {first ? `Olá, ${first}.` : 'Boas-vindas.'} Vamos deixar a Justisia com a cara do seu escritório.
-              </h1>
-              <p className="max-w-[68ch] text-[15px] leading-[1.55] text-muted-foreground">
-                Em menos de dois minutos, você informa sua atuação, envia sua logo ou timbrado e compartilha exemplos da sua escrita. A Justisia passa a redigir no seu padrão desde o primeiro documento.
-              </p>
-            </div>
+        {/* Elevated Horizon card */}
+        <div className="horizon-composer-card flex w-full flex-col gap-5 rounded-2xl p-5 text-foreground md:p-8">
+          {/* STEP 1: WELCOME */}
+          {step === 'welcome' && (
+            <section aria-labelledby="onboarding-welcome-title" className="flex flex-col gap-5">
+              <ol className="grid gap-3 md:grid-cols-2">
+                <li className="horizon-card flex flex-col gap-2 bg-pane/70 p-4.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="grid size-8 place-items-center rounded-lg border border-border bg-card text-foreground">
+                      <ScalesIcon className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-[11px] font-medium text-muted-foreground">01</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[14.5px] font-medium text-foreground">Perfil e áreas de atuação</span>
+                    <span className="text-[13px] leading-relaxed text-muted-foreground">
+                      Informe suas áreas do direito, OAB, comarca e o tom de redação preferido do escritório.
+                    </span>
+                  </div>
+                </li>
+                <li className="horizon-card flex flex-col gap-2 bg-pane/70 p-4.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="grid size-8 place-items-center rounded-lg border border-border bg-card text-foreground">
+                      <FileDocIcon className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="font-mono text-[11px] font-medium text-muted-foreground">02</span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-[14.5px] font-medium text-foreground">Identidade visual e modelos</span>
+                    <span className="text-[13px] leading-relaxed text-muted-foreground">
+                      Envie sua logo ou timbrado Word para exportação e peças de referência para a Justisia redigir no seu padrão.
+                    </span>
+                  </div>
+                </li>
+              </ol>
 
-            <ol className="grid gap-3 md:grid-cols-3">
-              <li className="flex flex-col gap-1.5 rounded-xl border border-border bg-pane p-4">
-                <span className="text-[12px] font-medium text-muted-foreground">Etapa 1</span>
-                <span className="text-[14.5px] font-medium">Perfil e área de atuação</span>
-                <span className="text-[13px] leading-snug text-muted-foreground">Suas áreas do direito, OAB e o tom de redação preferido.</span>
-              </li>
-              <li className="flex flex-col gap-1.5 rounded-xl border border-border bg-pane p-4">
-                <span className="text-[12px] font-medium text-muted-foreground">Etapa 2</span>
-                <span className="text-[14.5px] font-medium">Identidade visual e modelos</span>
-                <span className="text-[13px] leading-snug text-muted-foreground">Logo ou timbrado Word para exportar PDFs e peças já formatadas, mais minutas de referência.</span>
-              </li>
-              <li className="flex flex-col gap-1.5 rounded-xl border border-border bg-pane p-4">
-                <span className="text-[12px] font-medium text-muted-foreground">Etapa 3</span>
-                <span className="text-[14.5px] font-medium">Guia opcional no escritório</span>
-                <span className="text-[13px] leading-snug text-muted-foreground">Um passo a passo curto para criar seu primeiro caso, gerar uma peça com fontes conferidas e exportar.</span>
-              </li>
-            </ol>
+              {trialEndsAt && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-pane/60 px-4 py-3 text-[13px]">
+                  <p className="flex items-center gap-2 text-foreground">
+                    <CheckCircleIcon className="size-4 shrink-0 text-success" aria-hidden="true" />
+                    <span>
+                      <span className="font-medium">Teste grátis de {TRIAL_DAYS} dias</span>, sem cartão, até {formatDay(trialEndsAt)}.
+                    </span>
+                  </p>
+                  <p className="text-muted-foreground">Ajuste tudo depois em Perfil → Personalizar Justisia.</p>
+                </div>
+              )}
 
-            {trialEndsAt && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 px-4 py-3 text-[13px]">
-                <p>
-                  <span className="font-medium">Teste grátis de {TRIAL_DAYS} dias</span>, sem cartão, até {formatDay(trialEndsAt)}.
-                </p>
-                <p className="text-muted-foreground">Ajuste tudo depois em Perfil → Personalizar Justisia.</p>
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void handleSkipAll()}>
+                  Ir direto para o escritório
+                </Button>
+                <Button type="button" className="rounded-lg px-5" disabled={Boolean(busy)} onClick={() => void goToStep('office')}>
+                  Começar configuração
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
+                </Button>
               </div>
-            )}
+            </section>
+          )}
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {/* STEP 2: OFFICE INFO & PRACTICE AREA */}
+          {step === 'office' && (
+            <section aria-labelledby="onboarding-office-title" className="flex flex-col gap-5">
+              <div className="grid gap-6 lg:grid-cols-12">
+                {/* Left column: identity, tone, and practice summary */}
+                <div className="flex flex-col gap-4 lg:col-span-6">
+                  <div className="grid gap-1.5">
+                    <label htmlFor="onb-office-name" className="text-[13px] font-medium">Nome do escritório</label>
+                    <Input id="onb-office-name" value={officeName} onChange={e => setOfficeName(e.target.value)} maxLength={160} placeholder="Ex.: Silva & Costa Advocacia" className="h-9" />
+                  </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void handleSkipAll()}>
-                Ir direto para o escritório
-              </Button>
-              <Button type="button" className="rounded-full px-6" disabled={Boolean(busy)} onClick={() => void goToStep('office')}>
-                Começar configuração
-                <ArrowRightIcon className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </section>
-        )}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-1.5">
+                      <label htmlFor="onb-oab" className="text-[13px] font-medium">Sua OAB <span className="font-normal text-muted-foreground">(opcional)</span></label>
+                      <Input id="onb-oab" value={oab} onChange={e => setOab(e.target.value)} maxLength={40} placeholder="Ex.: OAB/SP 123.456" className="h-9" />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <label htmlFor="onb-location" className="text-[13px] font-medium">Cidade / Comarca <span className="font-normal text-muted-foreground">(opcional)</span></label>
+                      <Input id="onb-location" value={location} onChange={e => setLocation(e.target.value)} maxLength={120} placeholder="Ex.: Recife, PE" className="h-9" />
+                    </div>
+                  </div>
 
-        {/* STEP 2: OFFICE INFO & PRACTICE AREA (2-column wide layout, no desktop scroll) */}
-        {step === 'office' && (
-          <section aria-labelledby="onboarding-office-title" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <h1 id="onboarding-office-title" className="font-heading text-[22px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[26px]">
-                Sobre você e o escritório
-              </h1>
-              <p className="text-[13.5px] leading-[1.5] text-muted-foreground">
-                Esses dados aparecem no cabeçalho dos documentos e orientam a Justisia nas peças, pesquisas e e-mails.
-              </p>
-            </div>
+                  <div className="grid gap-1.5">
+                    <span className="text-[13px] font-medium">Tom de redação preferido</span>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {WRITING_TONES.map(tone => {
+                        const active = writingTone === tone;
+                        const meta = writingToneMeta[tone];
+                        return (
+                          <button
+                            key={tone}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setWritingTone(active ? '' : tone)}
+                            className={cn(
+                              'flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                              active
+                                ? 'border-foreground bg-selected'
+                                : 'border-border bg-pane/50 hover:border-border-strong hover:bg-pane',
+                            )}
+                          >
+                            <span className="flex w-full items-center justify-between gap-2 text-[13px] font-medium">
+                              <span>{meta.label}</span>
+                              {active && <CheckIcon className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />}
+                            </span>
+                            <span className="text-[11.5px] leading-snug text-muted-foreground">{meta.detail}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-            <div className="grid gap-5 lg:grid-cols-12">
-              {/* Left column: identity, tone, and practice summary */}
-              <div className="flex flex-col gap-3.5 lg:col-span-6">
-                <div className="grid gap-1">
-                  <label htmlFor="onb-office-name" className="text-[13px] font-medium">Nome do escritório</label>
-                  <Input id="onb-office-name" value={officeName} onChange={e => setOfficeName(e.target.value)} maxLength={160} placeholder="Ex.: Silva & Costa Advocacia" className="h-9" />
+                  <div className="grid gap-1.5">
+                    <label htmlFor="onb-summary" className="text-[13px] font-medium">
+                      Como o escritório trabalha <span className="font-normal text-muted-foreground">(opcional)</span>
+                    </label>
+                    <Textarea
+                      id="onb-summary"
+                      value={practiceSummary}
+                      onChange={e => setPracticeSummary(e.target.value)}
+                      maxLength={600}
+                      rows={2}
+                      className="min-h-[68px] text-sm"
+                      placeholder="Ex.: Atuamos para empresas de médio porte no contencioso trabalhista e consultivo preventivo no TRT-2."
+                    />
+                  </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="grid gap-1">
-                    <label htmlFor="onb-oab" className="text-[13px] font-medium">Sua OAB <span className="font-normal text-muted-foreground">(opcional)</span></label>
-                    <Input id="onb-oab" value={oab} onChange={e => setOab(e.target.value)} maxLength={40} placeholder="Ex.: OAB/SP 123.456" className="h-9" />
+                {/* Right column: full legal areas selector */}
+                <div className="flex flex-col gap-2 lg:col-span-6">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <label htmlFor={areaSearchId} className="text-[13px] font-medium">Áreas de atuação</label>
+                    <span className="text-[12px] text-muted-foreground tabular-nums">
+                      {selectedAreas.length ? `${selectedAreas.length} selecionada${selectedAreas.length === 1 ? '' : 's'}` : 'Escolha uma ou mais'}
+                    </span>
                   </div>
-                  <div className="grid gap-1">
-                    <label htmlFor="onb-location" className="text-[13px] font-medium">Cidade / Comarca <span className="font-normal text-muted-foreground">(opcional)</span></label>
-                    <Input id="onb-location" value={location} onChange={e => setLocation(e.target.value)} maxLength={120} placeholder="Ex.: Recife, PE" className="h-9" />
-                  </div>
-                </div>
-
-                <div className="grid gap-1.5">
-                  <span className="text-[13px] font-medium">Tom de redação preferido</span>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {WRITING_TONES.map(tone => {
-                      const active = writingTone === tone;
-                      const meta = writingToneMeta[tone];
+                  <Input
+                    id={areaSearchId}
+                    value={areaSearch}
+                    onChange={e => setAreaSearch(e.target.value)}
+                    placeholder="Filtrar áreas (ex.: trabalhista, cível, tributário…)"
+                    className="h-9 text-sm"
+                  />
+                  <div className="flex max-h-56 flex-1 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border border-border bg-pane/70 p-3 lg:max-h-none">
+                    {filteredAreas.map(area => {
+                      const active = selectedAreas.includes(area);
                       return (
                         <button
-                          key={tone}
+                          key={area}
                           type="button"
                           aria-pressed={active}
-                          onClick={() => setWritingTone(active ? '' : tone)}
-                          className={`flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                            active ? 'border-foreground bg-selected' : 'border-border bg-background hover:border-border-strong'
-                          }`}
+                          onClick={() => toggleArea(area)}
+                          className={cn(
+                            'rounded-full border px-3 py-1 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            active
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'border-border bg-card text-foreground hover:border-border-strong hover:bg-accent',
+                          )}
                         >
-                          <span className="text-[13px] font-medium">{meta.label}</span>
-                          <span className="text-[11.5px] leading-snug text-muted-foreground">{meta.detail}</span>
+                          {legalAreaLabels[area]}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-
-                <div className="grid gap-1">
-                  <label htmlFor="onb-summary" className="text-[13px] font-medium">
-                    Como o escritório trabalha <span className="font-normal text-muted-foreground">(opcional)</span>
-                  </label>
-                  <Textarea
-                    id="onb-summary"
-                    value={practiceSummary}
-                    onChange={e => setPracticeSummary(e.target.value)}
-                    maxLength={600}
-                    rows={2}
-                    className="min-h-[60px] text-sm"
-                    placeholder="Ex.: Atuamos para empresas de médio porte no contencioso trabalhista e consultivo preventivo no TRT-2."
-                  />
-                </div>
               </div>
 
-              {/* Right column: full legal areas selector */}
-              <div className="flex flex-col gap-2 lg:col-span-6">
-                <div className="flex items-baseline justify-between gap-2">
-                  <label htmlFor={areaSearchId} className="text-[13px] font-medium">Áreas de atuação</label>
-                  <span className="text-[12px] text-muted-foreground">
-                    {selectedAreas.length ? `${selectedAreas.length} selecionada${selectedAreas.length === 1 ? '' : 's'}` : 'Escolha uma ou mais'}
-                  </span>
-                </div>
-                <Input
-                  id={areaSearchId}
-                  value={areaSearch}
-                  onChange={e => setAreaSearch(e.target.value)}
-                  placeholder="Filtrar áreas (ex.: trabalhista, cível, tributário…)"
-                  className="h-9 text-sm"
-                />
-                <div className="flex max-h-52 flex-1 flex-wrap content-start gap-1.5 overflow-y-auto rounded-xl border border-border bg-pane p-3 lg:max-h-none">
-                  {filteredAreas.map(area => {
-                    const active = selectedAreas.includes(area);
-                    return (
-                      <button
-                        key={area}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleArea(area)}
-                        className={`rounded-full px-3 py-1 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                          active
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-foreground hover:bg-selected'
-                        }`}
-                      >
-                        {legalAreaLabels[area]}
-                      </button>
-                    );
-                  })}
-                </div>
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void goToStep('welcome')}>
+                  <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                  Voltar
+                </Button>
+                <Button type="button" className="rounded-lg px-5" disabled={Boolean(busy)} onClick={() => void handleSaveOfficeStep()}>
+                  {busy === 'office' && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                  Salvar e continuar
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
+                </Button>
               </div>
-            </div>
+            </section>
+          )}
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void goToStep('welcome')}>
-                <ArrowLeftIcon className="size-4" aria-hidden="true" />
-                Voltar
-              </Button>
-              <Button type="button" className="rounded-full px-6" disabled={Boolean(busy)} onClick={() => void handleSaveOfficeStep()}>
-                {busy === 'office' && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                Salvar e continuar
-                <ArrowRightIcon className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </section>
-        )}
-
-        {/* STEP 3: LOGO, LETTERHEAD & SAMPLES (2-column wide layout, no desktop scroll) */}
-        {step === 'materials' && (
-          <section aria-labelledby="onboarding-materials-title" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <h1 id="onboarding-materials-title" className="font-heading text-[22px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[26px]">
-                Identidade visual e modelos do escritório
-              </h1>
-              <p className="text-[13.5px] leading-[1.5] text-muted-foreground">
-                Tudo aqui é opcional. Você pode subir agora ou ajustar depois em Perfil → Personalizar Justisia.
-              </p>
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-12">
-              {/* Left column: Logo & Word Letterhead */}
-              <div className="flex flex-col gap-3 rounded-xl border border-border bg-pane p-4 lg:col-span-6">
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="text-[14.5px] font-medium">Logo e timbrado para exportação</h2>
-                  <p className="text-[12.5px] leading-snug text-muted-foreground">
-                    Envie a logo para gerar PDF e Word timbrados automaticamente, ou suba seu arquivo Word (.docx) com timbrado pronto.
-                  </p>
-                </div>
-
-                {/* Live header preview */}
-                <div className="flex items-center gap-3 rounded-lg border border-border bg-background px-4 py-3">
-                  {office.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={office.logoUrl} alt={`Logo de ${office.officeName}`} className="size-10 shrink-0 rounded object-contain" />
-                  ) : (
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded bg-muted text-xs font-medium text-muted-foreground">
-                      Logo
+          {/* STEP 3: LOGO, LETTERHEAD & SAMPLES (balanced 2-column Horizon layout) */}
+          {step === 'materials' && (
+            <section aria-labelledby="onboarding-materials-title" className="flex flex-col gap-5">
+              <div className="grid items-stretch gap-4 lg:grid-cols-12">
+                {/* Left column: Logo & Word Letterhead */}
+                <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-pane/70 p-5 lg:col-span-6">
+                  <div className="flex flex-col gap-3.5">
+                    <div className="flex flex-col gap-1">
+                      <h2 className="text-[14.5px] font-medium text-foreground">Logo e timbrado para exportação</h2>
+                      <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+                        Envie a logo para gerar PDF e Word timbrados automaticamente, ou suba seu arquivo Word (.docx) com timbrado pronto.
+                      </p>
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-medium">{office.officeName || officeName}</p>
-                    <p className="truncate text-[12px] text-muted-foreground">
-                      {[oab || office.societyRegistration, location || office.address].filter(Boolean).join(' · ') || 'Cabeçalho padrão nos documentos exportados'}
-                    </p>
-                  </div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    ref={logoInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="sr-only"
-                    tabIndex={-1}
-                    onChange={e => { const f = e.target.files?.[0]; if (f) void handleUploadLogo(f); }}
-                  />
-                  <Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => logoInputRef.current?.click()}>
-                    {busy === 'logo' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadSimpleIcon className="size-4" aria-hidden="true" />}
-                    {office.hasLogo ? 'Trocar logo' : 'Enviar logo (PNG/JPG)'}
-                  </Button>
-                  {office.hasLogo && (
-                    <Button type="button" variant="ghost" size="sm" disabled={Boolean(busy)} onClick={() => void handleRemoveLogo()}>
-                      Remover logo
+                    {/* Mini paper letterhead preview */}
+                    <div className="flex flex-col gap-3 rounded-xl border border-border bg-white p-4 text-[#121A26] shadow-2xs">
+                      <div className="flex items-center gap-3 border-b border-black/10 pb-3">
+                        {office.logoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={office.logoUrl} alt={`Logo de ${office.officeName}`} className="size-10 shrink-0 rounded object-contain" />
+                        ) : (
+                          <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed border-black/15 bg-[#F6F7FA] text-[11px] font-medium text-[#5D6979]">
+                            Logo
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-serif text-[14px] font-semibold text-[#121A26]">{office.officeName || officeName}</p>
+                          <p className="truncate text-[11.5px] text-[#5D6979]">
+                            {[oab || office.societyRegistration, location || office.address].filter(Boolean).join(' · ') || 'Cabeçalho padrão nos documentos exportados'}
+                          </p>
+                        </div>
+                      </div>
+                      <div aria-hidden="true" className="flex flex-col gap-1.5 px-0.5">
+                        <div className="h-2 w-2/5 rounded-full bg-black/[0.08]" />
+                        <div className="h-1.5 w-full rounded-full bg-black/[0.05]" />
+                        <div className="h-1.5 w-4/5 rounded-full bg-black/[0.05]" />
+                      </div>
+                    </div>
+
+                    {template && (
+                      <div className="flex flex-col gap-1 rounded-lg border border-success/25 bg-success/5 px-3 py-2 text-[12.5px]">
+                        <p className="flex items-center gap-1.5 text-success-ink">
+                          <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+                          Timbrado Word: <span className="truncate font-medium">{template.name}</span>
+                        </p>
+                        {template.warnings?.map((warning, i) => (
+                          <p key={i} className="text-[12px] text-warning-ink">{warning}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="sr-only"
+                      tabIndex={-1}
+                      onChange={e => { const f = e.target.files?.[0]; if (f) void handleUploadLogo(f); }}
+                    />
+                    <Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => logoInputRef.current?.click()}>
+                      {busy === 'logo' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadSimpleIcon className="size-4" aria-hidden="true" />}
+                      {office.hasLogo ? 'Trocar logo' : 'Enviar logo (PNG/JPG)'}
                     </Button>
-                  )}
+                    {office.hasLogo && (
+                      <Button type="button" variant="ghost" size="sm" disabled={Boolean(busy)} onClick={() => void handleRemoveLogo()}>
+                        Remover logo
+                      </Button>
+                    )}
 
-                  <input
-                    ref={docxInputRef}
-                    type="file"
-                    accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    className="sr-only"
-                    tabIndex={-1}
-                    onChange={e => { const f = e.target.files?.[0]; if (f) void handleUploadDocxTemplate(f); }}
-                  />
-                  <Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => docxInputRef.current?.click()}>
-                    {busy === 'docx' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <FileTextIcon className="size-4" aria-hidden="true" />}
-                    {template ? 'Trocar timbrado .docx' : 'Enviar timbrado .docx'}
-                  </Button>
-                </div>
-
-                {template && (
-                  <div className="flex flex-col gap-1 text-[12.5px]">
-                    <p className="flex items-center gap-1.5 text-success-ink">
-                      <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
-                      Timbrado Word configurado: <span className="font-medium">{template.name}</span>
-                    </p>
-                    {template.warnings?.map((warning, i) => (
-                      <p key={i} className="text-[12px] text-warning-ink">{warning}</p>
-                    ))}
+                    <input
+                      ref={docxInputRef}
+                      type="file"
+                      accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      className="sr-only"
+                      tabIndex={-1}
+                      onChange={e => { const f = e.target.files?.[0]; if (f) void handleUploadDocxTemplate(f); }}
+                    />
+                    <Button type="button" variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => docxInputRef.current?.click()}>
+                      {busy === 'docx' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <FileDocIcon className="size-4" aria-hidden="true" />}
+                      {template ? 'Trocar timbrado .docx' : 'Enviar timbrado .docx'}
+                    </Button>
                   </div>
-                )}
-              </div>
-
-              {/* Right column: Samples */}
-              <div className="flex flex-col gap-3 rounded-xl border border-border bg-pane p-4 lg:col-span-6">
-                <div className="flex flex-col gap-0.5">
-                  <h2 className="text-[14.5px] font-medium">Exemplos de peças, minutas ou contratos</h2>
-                  <p className="text-[12.5px] leading-snug text-muted-foreground">
-                    Envie de 1 a 5 exemplos do escritório. A Justisia analisa seu estilo em segundo plano e cria um Guia de Estilo revisável (sem guardar dados de clientes).
-                  </p>
                 </div>
 
-                <input
-                  ref={samplesInputRef}
-                  type="file"
-                  multiple
-                  accept={DOCUMENT_ACCEPT}
-                  className="sr-only"
-                  tabIndex={-1}
-                  onChange={e => { if (e.target.files?.length) void handleUploadSamples(e.target.files); }}
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={Boolean(busy) || samples.length >= 5}
-                    onClick={() => samplesInputRef.current?.click()}
-                  >
-                    {busy === 'samples' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadSimpleIcon className="size-4" aria-hidden="true" />}
-                    {samples.length ? `Adicionar mais (${samples.length}/5)` : 'Enviar modelos de referência'}
-                  </Button>
-                </div>
+                {/* Right column: Style reference samples */}
+                <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-pane/70 p-5 lg:col-span-6">
+                  <div className="flex flex-col gap-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-col gap-1">
+                        <h2 className="text-[14.5px] font-medium text-foreground">Exemplos de peças, minutas ou contratos</h2>
+                        <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+                          Envie de 1 a 5 exemplos do escritório. A Justisia analisa seu estilo em segundo plano e cria um Guia de Estilo revisável (sem guardar dados de clientes).
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+                        {samples.length}/5
+                      </span>
+                    </div>
 
-                {samples.length > 0 && (
-                  <ul className="flex max-h-32 flex-col gap-1.5 overflow-y-auto">
-                    {samples.map(item => (
-                      <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-[12.5px]">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          <span className="truncate">{item.name}</span>
+                    <input
+                      ref={samplesInputRef}
+                      type="file"
+                      multiple
+                      accept={DOCUMENT_ACCEPT}
+                      className="sr-only"
+                      tabIndex={-1}
+                      onChange={e => { if (e.target.files?.length) void handleUploadSamples(e.target.files); }}
+                    />
+
+                    {samples.length > 0 ? (
+                      <ul className="flex max-h-40 flex-col gap-1.5 overflow-y-auto">
+                        {samples.map(item => (
+                          <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-[12.5px]">
+                            <span className="flex min-w-0 items-center gap-2">
+                              <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                              <span className="truncate font-medium text-foreground">{item.name}</span>
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Remover ${item.name} da lista`}
+                              onClick={() => setSamples(prev => prev.filter(entry => entry.id !== item.id))}
+                              className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                            >
+                              <XIcon className="size-3.5" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={Boolean(busy)}
+                        onClick={() => samplesInputRef.current?.click()}
+                        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong bg-card/70 px-4 py-7 text-center transition-colors hover:border-ring hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        <span className="grid size-9 place-items-center rounded-lg border border-border bg-pane text-muted-foreground">
+                          {busy === 'samples' ? (
+                            <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <UploadSimpleIcon className="size-4" aria-hidden="true" />
+                          )}
                         </span>
-                        <button
-                          type="button"
-                          aria-label={`Remover ${item.name} da lista`}
-                          onClick={() => setSamples(prev => prev.filter(entry => entry.id !== item.id))}
-                          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                        >
-                          <XIcon className="size-3.5" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        <span className="text-[13px] font-medium text-foreground">Selecionar peças ou minutas de referência</span>
+                        <span className="text-[12px] text-muted-foreground">PDF ou Word (.docx) · até 5 arquivos</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={Boolean(busy) || samples.length >= 5}
+                      onClick={() => samplesInputRef.current?.click()}
+                    >
+                      {busy === 'samples' ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <UploadSimpleIcon className="size-4" aria-hidden="true" />}
+                      {samples.length ? `Adicionar mais (${samples.length}/5)` : 'Enviar modelos de referência'}
+                    </Button>
+                  </div>
+                </div>
               </div>
-            </div>
 
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void goToStep('office')}>
-                <ArrowLeftIcon className="size-4" aria-hidden="true" />
-                Voltar
-              </Button>
-              <Button type="button" className="rounded-full px-6" disabled={Boolean(busy)} onClick={() => void handleFinish()}>
-                {busy === 'finish' && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                Ir para o escritório
-                <ArrowRightIcon className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </section>
-        )}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void goToStep('office')}>
+                  <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                  Voltar
+                </Button>
+                <Button type="button" className="rounded-lg px-5" disabled={Boolean(busy)} onClick={() => void handleFinish()}>
+                  {busy === 'finish' && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                  Ir para o escritório
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </div>
   );
