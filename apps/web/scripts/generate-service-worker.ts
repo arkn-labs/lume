@@ -1,13 +1,14 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
-// Changing the worker on every build makes updates discoverable even when only
-// application code changed. The previous worker stays active until accepted.
+// Stamp VERSION from the service worker's own content hash so browsers only
+// reinstall /sw.js when offline/push behavior actually changes, not on every deploy.
 const template = await readFile(new URL("./service-worker.js", import.meta.url), "utf8");
 const pushClient = await readFile(new URL("../src/lib/notifications/push-client.js", import.meta.url), "utf8");
-await writeFile(new URL("../public/sw.js", import.meta.url),
-  `${pushClient.replace(/^export /gm, "")}\n${template.replace("__K5_BUILD__", randomUUID())}`);
+const body = `${pushClient.replace(/^export /gm, "")}\n${template}`;
+const version = createHash("sha256").update(body).digest("hex").slice(0, 16);
+await writeFile(new URL("../public/sw.js", import.meta.url), body.replace("__K5_BUILD__", version));
 
 // pdf.js renders signature PDFs in the browser; copy its worker into public/ so Vite/Cloudflare
 // Assets serves it at /pdf.worker.min.mjs without bundling a bare package URL.

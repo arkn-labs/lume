@@ -22,11 +22,7 @@ const PwaContext = createContext<{ installed: boolean; install: () => Promise<bo
 export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [installed, setInstalled] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
-  const [updating, setUpdating] = useState(false);
-  const [updateError, setUpdateError] = useState("");
   const prompt = useRef<InstallPrompt | null>(null);
-  const reloadOnUpdate = useRef(false);
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)");
@@ -54,42 +50,21 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator) || !window.isSecureContext) return;
     let disposed = false;
     let registration: ServiceWorkerRegistration | undefined;
-    const cleanups: (() => void)[] = [];
-    const observe = () => {
-      if (registration?.waiting) setWaiting(registration.waiting);
-      const worker = registration?.installing;
-      if (!worker) return;
-      const onState = () => {
-        if (worker.state === "installed" && navigator.serviceWorker.controller) setWaiting(worker);
-      };
-      worker.addEventListener("statechange", onState);
-      cleanups.push(() => worker.removeEventListener("statechange", onState));
-    };
-    const onController = () => {
-      // Other open tabs keep their drafts when one tab accepts an update.
-      if (reloadOnUpdate.current) window.location.reload();
-      else setWaiting(null);
-    };
+    // Updates install silently in the background and activate on the next fresh load without interrupting open drafts.
     const checkUpdate = () => {
       if (document.visibilityState === "visible" && navigator.onLine) void registration?.update().catch(() => {});
     };
-    navigator.serviceWorker.addEventListener("controllerchange", onController);
     document.addEventListener("visibilitychange", checkUpdate);
     window.addEventListener("online", checkUpdate);
     void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).then((result) => {
       if (disposed) return;
       registration = result;
-      observe();
-      result.addEventListener("updatefound", observe);
-      cleanups.push(() => result.removeEventListener("updatefound", observe));
     }).catch((error: unknown) => {
       // The regular online app still works if a browser disallows service workers.
       console.warn("Lume: não foi possível preparar o acesso offline.", error);
     });
     return () => {
       disposed = true;
-      cleanups.forEach((cleanup) => cleanup());
-      navigator.serviceWorker.removeEventListener("controllerchange", onController);
       document.removeEventListener("visibilitychange", checkUpdate);
       window.removeEventListener("online", checkUpdate);
     };
@@ -109,32 +84,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  async function update() {
-    if (!waiting || updating) return;
-    setUpdating(true);
-    setUpdateError("");
-    try {
-      // Do not replace a working open page with the offline fallback.
-      const response = await fetch("/manifest.webmanifest", { cache: "no-store" });
-      if (!response.ok) throw new Error("offline");
-      reloadOnUpdate.current = true;
-      if (waiting.state === "activated" || waiting.state === "redundant") window.location.reload();
-      else waiting.postMessage({ type: "SKIP_WAITING" });
-    } catch {
-      setUpdating(false);
-      setUpdateError("Não foi possível atualizar. Confira sua conexão e tente novamente.");
-    }
-  }
-
   return (
     <PwaContext.Provider value={{ installed, install }}>
       {children}
-      {(offline || waiting) && <aside aria-label="Estado do aplicativo" className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+.75rem)] z-50 mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)">
-        {offline ? <p role="status" className="flex items-center gap-2 text-sm"><WifiSlashIcon className="size-4 shrink-0" aria-hidden="true" />Sem conexão. Conecte-se para salvar alterações.</p> : <>
-          <p role="status" className="min-w-0 flex-1 text-sm">Nova versão disponível. Salve seu trabalho antes de atualizar.</p>
-          <Button variant="outline" disabled={updating} onClick={update}>{updating ? "Atualizando…" : "Atualizar agora"}</Button>
-          {updateError && <p role="alert" className="text-destructive text-xs">{updateError}</p>}
-        </>}
+      {offline && <aside aria-label="Estado do aplicativo" className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+.75rem)] z-50 mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)">
+        <p role="status" className="flex items-center gap-2 text-sm"><WifiSlashIcon className="size-4 shrink-0" aria-hidden="true" />Sem conexão. Conecte-se para salvar alterações.</p>
       </aside>}
     </PwaContext.Provider>
   );
