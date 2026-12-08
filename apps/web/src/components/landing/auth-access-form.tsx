@@ -95,9 +95,10 @@ export function AuthAccessForm({ mode, invite, messageClaim, returnTo, challenge
 
     setPending(true);
     try {
+      const signUpPayload = () => ({ ...signUpSchema.parse(values), callbackURL: destination, acceptedLegalVersion: LEGAL_VERSION });
       const result = isSignUp
         ? await authClient.signUp.email(
-          { ...signUpSchema.parse(values), callbackURL: destination, acceptedLegalVersion: LEGAL_VERSION },
+          signUpPayload(),
           challenge ? { headers: { "x-captcha-response": challengeToken } } : undefined,
         )
         : await authClient.signIn.email({ ...signInSchema.parse(values), callbackURL: destination });
