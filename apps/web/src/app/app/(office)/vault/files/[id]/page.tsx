@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeftIcon } from '@/components/ui/icons';
 import { viewTitle } from '@/components/canvas/canvas-page';
 import { buttonVariants } from '@/components/ui/button';
+import { VaultDocxViewer } from '@/components/vault-docx-viewer';
 import { VaultFileChunks } from '@/components/vault-file-chunks';
 import { VaultPdfViewer } from '@/components/vault-pdf-viewer';
 import { requireWorkspace } from '@/lib/session';
@@ -18,6 +19,7 @@ import { officeHref } from '@/lib/office-routes';
 
 export const metadata = { title: 'Arquivo do Cofre' };
 const INITIAL_CHUNK_LIMIT = 30;
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const historyTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,6 +29,8 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
   const file = await findVaultDocument(access.officeId, id, context.userId);
   if (!file) notFound();
   const isPdf = file.mimeType === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  const isDocx = !isPdf && (file.mimeType === DOCX_MIME || file.name.toLowerCase().endsWith('.docx'));
+  const hasNativeViewer = isPdf || isDocx;
   const fetchedChunks = file.status === 'ready'
     ? await getDocumentChunks(access.officeId, context.userId, [id], undefined, { limit: INITIAL_CHUNK_LIMIT + 1, offset: 0 })
     : [];
@@ -51,7 +55,7 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
       </div>;
 
   return (
-    <article className={isPdf ? 'mx-auto w-full max-w-[1160px] px-4 py-5 md:px-8 md:py-7' : 'mx-auto w-full max-w-4xl px-5 py-6 md:px-10 md:py-10'}>
+    <article className={hasNativeViewer ? 'mx-auto w-full max-w-[1160px] px-4 py-5 md:px-8 md:py-7' : 'mx-auto w-full max-w-4xl px-5 py-6 md:px-10 md:py-10'}>
       <Link href={back} className="inline-flex min-h-9 items-center gap-1.5 text-[13.5px] text-muted-foreground transition-colors hover:text-foreground max-md:min-h-11">
         <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
         <span>{file.caseName ?? 'Biblioteca'}</span>
@@ -60,6 +64,17 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
         <>
           <h1 className="mt-1 mb-4 font-heading text-[22px] leading-tight font-normal tracking-[-0.02em] break-words md:text-[28px]">{file.name}</h1>
           <VaultPdfViewer
+            documentId={id}
+            title={file.name}
+            status={file.status}
+            errorMessage={file.errorMessage}
+            extractedText={extractedSection}
+          />
+        </>
+      ) : isDocx ? (
+        <>
+          <h1 className="mt-1 mb-4 font-heading text-[22px] leading-tight font-normal tracking-[-0.02em] break-words md:text-[28px]">{file.name}</h1>
+          <VaultDocxViewer
             documentId={id}
             title={file.name}
             status={file.status}

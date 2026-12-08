@@ -9,6 +9,8 @@ import { auditRequestFrom } from '@/lib/office-audit/request';
 
 export const runtime = "nodejs";
 
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
 function contentDisposition(name: string, inline = false) {
   const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
@@ -27,8 +29,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       if (!Buffer.isBuffer(file)) await file.cancel().catch(() => undefined);
       throw error;
     }
-    const inline = new URL(request.url).searchParams.get("inline") === "1" && document.mimeType === "application/pdf";
-    if (!inline) {
+    const wantsInline = new URL(request.url).searchParams.get("inline") === "1";
+    const inline = wantsInline && document.mimeType === "application/pdf";
+    const preview = wantsInline && (document.mimeType === "application/pdf" || document.mimeType === DOCX_MIME);
+    if (!preview) {
       await recordAuditLater(database, { officeId: context.officeId, action: 'vault.document_downloaded', actorKind: auditActorKind(context), actorUserId: context.userId,
         sessionId: context.sessionId ?? null, resource: { kind: 'document', id, label: document.name, caseId: document.caseId ?? null }, request: auditRequestFrom(request.headers) });
     }
