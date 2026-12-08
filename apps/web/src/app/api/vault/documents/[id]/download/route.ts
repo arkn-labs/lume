@@ -9,9 +9,9 @@ import { auditRequestFrom } from '@/lib/office-audit/request';
 
 export const runtime = "nodejs";
 
-function contentDisposition(name: string) {
+function contentDisposition(name: string, inline = false) {
   const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -27,8 +27,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       if (!Buffer.isBuffer(file)) await file.cancel().catch(() => undefined);
       throw error;
     }
-    await recordAuditLater(database, { officeId: context.officeId, action: 'vault.document_downloaded', actorKind: auditActorKind(context), actorUserId: context.userId,
-      sessionId: context.sessionId ?? null, resource: { kind: 'document', id, label: document.name, caseId: document.caseId ?? null }, request: auditRequestFrom(request.headers) });
-    return new Response(Buffer.isBuffer(file) ? new Uint8Array(file) : file, { headers: { "content-type": document.mimeType, "content-length": String(Buffer.isBuffer(file) ? file.length : document.byteSize), "content-disposition": contentDisposition(document.name), "x-content-type-options": "nosniff", "cache-control": "private, no-store" } });
+    const inline = new URL(request.url).searchParams.get("inline") === "1" && document.mimeType === "application/pdf";
+    if (!inline) {
+      await recordAuditLater(database, { officeId: context.officeId, action: 'vault.document_downloaded', actorKind: auditActorKind(context), actorUserId: context.userId,
+        sessionId: context.sessionId ?? null, resource: { kind: 'document', id, label: document.name, caseId: document.caseId ?? null }, request: auditRequestFrom(request.headers) });
+    }
+    return new Response(Buffer.isBuffer(file) ? new Uint8Array(file) : file, { headers: { "content-type": document.mimeType, "content-length": String(Buffer.isBuffer(file) ? file.length : document.byteSize), "content-disposition": contentDisposition(document.name, inline), "x-content-type-options": "nosniff", "cache-control": "private, no-store" } });
   } catch (error) { return vaultErrorResponse(error); }
 }
