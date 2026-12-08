@@ -3,6 +3,7 @@ import type { CapabilityName } from '../src/lib/capabilities/contracts';
 import { defaultResearchCriteria } from '../src/lib/research/contracts';
 
 const id = randomUUID();
+const id2 = randomUUID();
 const calculation = { kind: 'correction', asOf: '2026-09-02', entries: [{ description: 'Parcela', dueOn: '2026-09-01', amountCents: 10000 }], payments: [], index: 'none', interest: { kind: 'none' }, penaltyPercent: '0' };
 export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<string, unknown>>> = {
   k5_artifacts_delete: { artifactId: id, version: 1 },
@@ -69,6 +70,17 @@ export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<st
   k5_honorarios_create: { clientId: id, title: 'Contrato', installments: [{ amountCents: 1000, dueOn: '2026-09-01' }], idempotencyKey: id },
   k5_honorarios_receive: { installmentId: id, amountCents: 1000, receivedOn: '2026-09-01', method: 'pix', idempotencyKey: id },
   k5_honorarios_reverse: { receiptId: id, reason: 'Duplicado', idempotencyKey: id }, k5_honorarios_cancel: { agreementId: id, reason: 'Encerrado', idempotencyKey: id },
+  k5_finance_overview: {}, k5_finance_list_entries: {}, k5_finance_get_entry: { entryId: id },
+  k5_finance_list_accounts: {}, k5_finance_list_categories: {},
+  k5_finance_cashflow: { from: '2026-09-01', to: '2026-09-30' },
+  k5_finance_dre: { from: '2026-09-01', to: '2026-09-30' },
+  k5_finance_create_entry: { kind: 'expense', description: 'Aluguel do escritório', categoryId: id, dueOn: '2026-09-10', amountCents: 10000, idempotencyKey: id },
+  k5_finance_settle_entry: { entryId: id, accountId: id, amountCents: 10000, settledOn: '2026-09-10', method: 'pix', idempotencyKey: id },
+  k5_finance_reverse_settlement: { settlementId: id, reason: 'Duplicado', idempotencyKey: id },
+  k5_finance_cancel_entry: { entryId: id, reason: 'Cancelado', idempotencyKey: id },
+  k5_finance_bill_reimbursement: { entryIds: [id], clientId: id, dueOn: '2026-09-15', idempotencyKey: id },
+  k5_finance_write_off_reimbursement: { entryId: id, reason: 'Absorvido pelo escritório', idempotencyKey: id },
+  k5_finance_transfer: { fromAccountId: id, toAccountId: id2, amountCents: 10000, transferredOn: '2026-09-10', idempotencyKey: id },
   k5_research_web_search: { query: 'guarda compartilhada' }, k5_research_list_web_searches: {}, k5_research_get_web_search: { searchId: id },
   k5_research_list_history: {}, k5_research_get_search: { searchId: id }, k5_research_start_search: { theme: 'guarda compartilhada' },
   k5_research_filter_catalog: {}, k5_research_document_options: { query: '' },
