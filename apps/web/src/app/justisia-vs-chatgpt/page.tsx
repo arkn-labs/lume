@@ -28,14 +28,17 @@ export const metadata: Metadata = {
 
 const securityPoints = [
   {
+    number: "01",
     title: "Isolamento por escritório",
     text: "Cada escritório acessa apenas os próprios casos, arquivos do Cofre, pastas restritas e histórico de atividade. O acesso no servidor deriva sempre da sessão autenticada.",
   },
   {
+    number: "02",
     title: "Modo de permissão com confirmação",
     text: "No modo Manual, a Justisia mostra exatamente o que vai criar, alterar, apagar ou enviar e aguarda sua confirmação antes de executar a ação.",
   },
   {
+    number: "03",
     title: "Portal do cliente separado do Cofre interno",
     text: "Quando você envia um documento para assinatura pelo celular, o cliente acessa apenas o que foi publicado no portal e nunca vê os arquivos internos do escritório.",
   },
@@ -75,25 +78,27 @@ export default function JustisiaVsChatgptPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }}
       />
 
-      <main>
-        <section className="mx-auto w-full max-w-[1240px] px-5 pt-14 sm:px-8 lg:pt-20">
-          <p className="text-[14px] text-muted-foreground">Comparativo objetivo</p>
-          <h1 className="mt-3 max-w-[18ch] text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px]">
-            Justisia vs. ChatGPT no dia a dia da advocacia
-          </h1>
-          <p className="mt-6 max-w-[62ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">
-            Ferramentas de chat genéricas foram feitas para conversas avulsas. A Justisia foi construída para o fluxo completo do escritório brasileiro: leitura dos autos no Cofre, conferência de cada citação contra a fonte, exportação em DOCX no modelo do escritório e assinatura pelo celular.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href={accessPath("criar")} className={inkPill}>
-              Testar a Justisia por {TRIAL_DAYS} dias grátis
-            </Link>
-            <Link href="/justisia-vs-claude" className={quietLink}>
-              Ver Justisia vs. Claude
-            </Link>
-            <Link href="/planos" className={quietLink}>
-              Ver planos e preços
-            </Link>
+      <main className="pb-24 lg:pb-32">
+        <section className="px-[var(--jx-gutter)] pt-14 lg:pt-20">
+          <div className="max-w-[920px]">
+            <p className="jx-label text-[var(--jx-sky-deep)]">Comparativo objetivo</p>
+            <h1 className="jx-display mt-4 text-[clamp(38px,5.6vw,88px)] text-[var(--jx-paper-ink)]">
+              Justisia vs. ChatGPT no dia a dia da advocacia
+            </h1>
+            <p className="mt-7 max-w-[62ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">
+              Ferramentas de chat genéricas foram feitas para conversas avulsas. A Justisia foi construída para o fluxo completo do escritório brasileiro: leitura dos autos no Cofre, conferência de cada citação contra a fonte, exportação em DOCX no modelo do escritório e assinatura pelo celular.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link prefetch={false} href={accessPath("criar")} className={inkPill}>
+                Testar a Justisia por {TRIAL_DAYS} dias grátis
+              </Link>
+              <Link prefetch={false} href="/justisia-vs-claude" className={quietLink}>
+                Ver Justisia vs. Claude
+              </Link>
+              <Link prefetch={false} href="/planos" className={quietLink}>
+                Ver planos e preços
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -101,16 +106,18 @@ export default function JustisiaVsChatgptPage() {
 
         <section
           aria-labelledby="sigilo-title"
-          className="mx-auto w-full max-w-[1240px] border-t border-line px-5 pt-16 sm:px-8"
+          className="border-t border-[var(--jx-paper-line-strong)] px-[var(--jx-gutter)] pt-16"
         >
-          <h2 id="sigilo-title" className="text-[28px] leading-tight tracking-[-0.02em] sm:text-[34px]">
+          <p className="jx-label text-muted-foreground">Governança e privacidade</p>
+          <h2 id="sigilo-title" className="jx-display mt-3 text-[clamp(30px,4vw,60px)] text-[var(--jx-paper-ink)]">
             Sigilo, controle e governança do escritório
           </h2>
           <div className="mt-10 grid gap-8 md:grid-cols-3">
             {securityPoints.map((item) => (
-              <section key={item.title}>
-                <h3 className="text-[19px] leading-snug tracking-[-0.015em]">{item.title}</h3>
-                <p className="mt-2 text-[15.5px] leading-relaxed text-muted-foreground">{item.text}</p>
+              <section key={item.title} className="border-t border-line pt-6">
+                <p className="font-mono text-[12px] text-[var(--jx-sky-deep)] tabular-nums">{item.number}</p>
+                <h3 className="mt-3 text-[20px] leading-snug font-medium tracking-[-0.015em]">{item.title}</h3>
+                <p className="mt-2.5 text-[15.5px] leading-relaxed text-muted-foreground">{item.text}</p>
               </section>
             ))}
           </div>
@@ -118,18 +125,19 @@ export default function JustisiaVsChatgptPage() {
 
         <section
           aria-labelledby="vs-faq-title"
-          className="mx-auto w-full max-w-[1240px] border-t border-line px-5 pt-16 mt-16 sm:px-8"
+          className="mt-20 border-t border-[var(--jx-paper-line-strong)] px-[var(--jx-gutter)] pt-16"
         >
-          <h2 id="vs-faq-title" className="text-[28px] leading-tight tracking-[-0.02em] sm:text-[34px]">
+          <p className="jx-label text-muted-foreground">Dúvidas comuns</p>
+          <h2 id="vs-faq-title" className="jx-display mt-3 text-[clamp(30px,4vw,60px)] text-[var(--jx-paper-ink)]">
             Perguntas frequentes
           </h2>
-          <dl className="mt-8 border-t border-line">
+          <dl className="mt-10 border-t border-line">
             {faqs.map(({ q, a }) => (
               <div
                 key={q}
-                className="grid gap-2 border-b border-line py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12"
+                className="grid gap-3 border-b border-line py-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12"
               >
-                <dt className="text-[18px] leading-snug tracking-[-0.015em]">{q}</dt>
+                <dt className="text-[19px] leading-snug font-medium tracking-[-0.015em]">{q}</dt>
                 <dd className="max-w-[60ch] text-[15.5px] leading-relaxed text-muted-foreground">{a}</dd>
               </div>
             ))}

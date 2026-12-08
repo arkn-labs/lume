@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AuiIf, ComposerPrimitive, useAui, useAuiState } from "@assistant-ui/react";
-import { ArrowUpIcon, AtIcon, CalendarDotIcon, CameraIcon, ChatTextIcon, CircleNotchIcon, ClockIcon, EnvelopeIcon, EraserIcon, FileMagnifyingGlassIcon, FileTextIcon, ImageIcon, LightningIcon, MagnifyingGlassIcon, MicrophoneIcon, PaperclipIcon, PencilLineIcon, PlusIcon, ScalesIcon, ScrollIcon, ShieldCheckIcon, SquareIcon, TrashIcon, type AppIcon } from "@/components/ui/icons";
+import { ArrowUpIcon, AtIcon, BookOpenTextIcon, CalendarDotIcon, CameraIcon, ChatTextIcon, CircleNotchIcon, ClockIcon, EnvelopeIcon, EraserIcon, FileMagnifyingGlassIcon, FileTextIcon, ImageIcon, LightningIcon, MagnifyingGlassIcon, MicrophoneIcon, PaperclipIcon, PencilLineIcon, PlusIcon, ScalesIcon, ScrollIcon, ShieldCheckIcon, SquareIcon, TrashIcon, type AppIcon } from "@/components/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Hint } from "@/components/ui/tooltip";
 import { ChatCamera } from "@/components/chat-camera";
 import { ChatAttachmentView } from "@/components/chat-attachment";
+import { CaseScopeControl } from "./case-scope";
 import { ChatMentionIcon, ChatMentionView, ComposerMenu, composerOptionId, useMentionSearch, type ComposerMenuItem } from "./chat-mention-view";
 import { PermissionModeControl, writePermissionMode } from "./permission-mode";
 import { useVoiceRecorder, VoiceLevel } from "@/components/voice-recorder";
@@ -54,7 +55,7 @@ const subscribePhone = (onChange: () => void) => {
 };
 
 const control = "grid size-[30px] shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
-const round = "grid size-8 shrink-0 place-items-center rounded-[7px] bg-primary text-primary-foreground shadow-xs outline-none transition-all duration-150 ease-(--ease) hover:bg-primary/85 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
+const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs outline-none transition-all duration-150 ease-(--ease) hover:bg-primary/85 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
 const menuItem = "flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent md:min-h-9";
 
 function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean; children: React.ReactElement }) {
@@ -157,7 +158,7 @@ function ContextChip({ chip, hint }: { chip: ComposerChip; hint: React.ReactNode
   );
 }
 
-export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: ComposerChip | null }) {
+export function Composer({ tools, chip, useCaseScope = false }: { tools: ComposerToolsProps; chip?: ComposerChip | null; useCaseScope?: boolean }) {
   const aui = useAui();
   const composerText = useAuiState((state) => state.composer.text);
   const isRunning = useAuiState((state) => state.thread.isRunning);
@@ -310,16 +311,16 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
-  function triggerMentionButton() {
+  function triggerSigilButton(sigil: "@" | "$") {
     const current = aui.composer().getState().text;
     const input = inputRef.current;
     const pos = input?.selectionStart ?? current.length;
     const before = current.slice(0, pos);
     const after = current.slice(pos);
-    if (before.endsWith("@")) {
+    if (before.endsWith(sigil)) {
       setDismissed(null); setCaretPos(pos); setHighlightedId(null); input?.focus(); return;
     }
-    const prefix = before.length > 0 && !/\s$/.test(before) ? `${before} @` : `${before}@`;
+    const prefix = before.length > 0 && !/\s$/.test(before) ? `${before} ${sigil}` : `${before}${sigil}`;
     const nextText = `${prefix}${after}`;
     const nextCaret = prefix.length;
     setDismissed(null); setHighlightedId(null);
@@ -333,7 +334,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
   const audioHint = tools.modalities.audio ? undefined : "A Justisia não aceita áudio nesta configuração.";
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
-    <ComposerPrimitive.Root className="horizon-composer-card relative flex min-w-0 flex-col gap-2 pt-3.5 pr-3 pb-2.5 pl-4 focus-within:ring-1 focus-within:ring-ring/25 max-md:px-3 max-md:pt-3">
+    <ComposerPrimitive.Root className="horizon-composer-card relative flex min-w-0 flex-col gap-2 rounded-2xl px-4 pt-3 pb-2.5 focus-within:ring-1 focus-within:ring-ring/25 max-md:px-3">
       {activeTrigger && (
         <ComposerMenu
           id={menuId}
@@ -364,7 +365,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         ref={inputRef}
         minRows={phone ? 1 : 2}
         maxRows={10}
-        placeholder="Peça algo à Justisia"
+        placeholder="Peça algo à Justisia… (@ mencionar, $ fluxos, / ações)"
         aria-label="Peça algo à Justisia"
         aria-expanded={Boolean(activeTrigger)}
         aria-controls={activeTrigger ? menuId : undefined}
@@ -417,50 +418,85 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
             event.preventDefault(); event.stopPropagation();
           }
         }}
-        className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
+        className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[15px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
       />
-      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto] items-center gap-1 pt-0.5">
-        <AttachMenu {...tools} voice={voice} attachPickRef={attachPickRef} />
-        {voice.state !== "recording" && (
-          <HintedControl hint={MENTION_HINT} bare={voice.state === "idle"}>
-            <button type="button" onClick={triggerMentionButton} disabled={voice.state !== "idle"} className={control} aria-label="Mencionar no contexto">
-              <AtIcon className="size-4" aria-hidden="true" />
-            </button>
-          </HintedControl>
-        )}
-        <span className="col-start-3 row-start-1 min-w-0">
-          {voice.state === "recording" ? <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} /> : <span aria-label="Contexto da próxima mensagem" className="block min-w-0">{tools.contextReady && chip ? <ContextChip chip={chip} hint={<>{CONTEXT_HINT}<br />{tools.contextLabel}</>} /> : <span className="block truncate text-xs text-muted-foreground">Carregando contexto…</span>}</span>}
-        </span>
-        <span className="col-start-4 row-start-1"><PermissionModeControl disabled={voice.state !== "idle"} /></span>
-        <span className="col-start-5 row-start-1">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 pt-0.5">
         {voice.state === "recording" ? (
-          <Hint label="Descartar gravação"><button type="button" onClick={voice.cancel} aria-label="Descartar gravação" className={control}><TrashIcon className="size-4" /></button></Hint>
+          <div className="flex w-full min-w-0 items-center gap-1">
+            <Hint label="Descartar gravação">
+              <button type="button" onClick={voice.cancel} aria-label="Descartar gravação" className={control}>
+                <TrashIcon className="size-4" aria-hidden="true" />
+              </button>
+            </Hint>
+            <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} />
+            <Hint label="Parar gravação e enviar">
+              <button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar">
+                <SquareIcon weight="fill" className="size-3.5" aria-hidden="true" />
+              </button>
+            </Hint>
+          </div>
         ) : (
-          <HintedControl hint={audioHint ?? MIC_HINT} bare={tools.modalities.audio && voice.state === "idle"}>
-            <button type="button" onClick={() => void voice.start()} disabled={!tools.modalities.audio || voice.state !== "idle"} aria-label="Gravar áudio" className={control}><MicrophoneIcon className="size-4" /></button>
-          </HintedControl>
+          <>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+              <AttachMenu {...tools} voice={voice} attachPickRef={attachPickRef} />
+              <HintedControl hint={MENTION_HINT} bare={voice.state === "idle"}>
+                <button type="button" onClick={() => triggerSigilButton("@")} disabled={voice.state !== "idle"} className={control} aria-label="Mencionar no contexto">
+                  <AtIcon className="size-4" aria-hidden="true" />
+                </button>
+              </HintedControl>
+              <HintedControl hint="Inserir fluxo ou playbook ($)" bare={voice.state === "idle"}>
+                <button type="button" onClick={() => triggerSigilButton("$")} disabled={voice.state !== "idle"} className={control} aria-label="Inserir fluxo ou playbook">
+                  <BookOpenTextIcon className="size-4" aria-hidden="true" />
+                </button>
+              </HintedControl>
+              <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border/80 max-sm:hidden" />
+              <div className="flex min-w-0 flex-wrap items-center gap-1">
+                {useCaseScope ? (
+                  <CaseScopeControl disabled={voice.state !== "idle"} />
+                ) : (
+                  <span aria-label="Contexto da próxima mensagem" className="block min-w-0">
+                    {tools.contextReady && chip ? (
+                      <ContextChip chip={chip} hint={<>{CONTEXT_HINT}<br />{tools.contextLabel}</>} />
+                    ) : (
+                      <span className="block truncate text-xs text-muted-foreground">Carregando contexto…</span>
+                    )}
+                  </span>
+                )}
+                <PermissionModeControl disabled={voice.state !== "idle"} />
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {voice.state === "transcribing" ? (
+                <span className={cn(round, "bg-primary/85")} aria-hidden="true">
+                  <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" />
+                </span>
+              ) : (
+                <HintedControl hint={audioHint ?? MIC_HINT} bare={tools.modalities.audio && voice.state === "idle"}>
+                  <button type="button" onClick={() => void voice.start()} disabled={!tools.modalities.audio || voice.state !== "idle"} aria-label="Gravar áudio" className={control}>
+                    <MicrophoneIcon className="size-4" aria-hidden="true" />
+                  </button>
+                </HintedControl>
+              )}
+              {voice.state !== "transcribing" && (
+                isRunning && composerText.trim() && tools.onSteer ? (
+                  <span className="flex items-center gap-1">
+                    <Hint label="Interrompe a resposta da Justisia."><ComposerPrimitive.Cancel className={control} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
+                    <Hint label="A Justisia lê no próximo passo, sem parar o que está fazendo."><button type="button" onClick={steerNow} className={round} aria-label="Enviar instrução agora"><ArrowUpIcon className="size-4" /></button></Hint>
+                  </span>
+                ) : (
+                  <>
+                    <AuiIf condition={(state) => state.thread.isRunning}>
+                      <Hint label="Interrompe a resposta da Justisia."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
+                    </AuiIf>
+                    <AuiIf condition={(state) => !state.thread.isRunning}>
+                      <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:opacity-45 disabled:hover:bg-primary", (tools.uploading > 0 || !tools.contextReady) && "opacity-45")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
+                    </AuiIf>
+                  </>
+                )
+              )}
+            </div>
+          </>
         )}
-        </span>
-        <span className="col-start-6 row-start-1">
-        {voice.state === "recording" ? (
-          <Hint label="Parar gravação e enviar"><button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar"><SquareIcon weight="fill" className="size-3.5" /></button></Hint>
-        ) : voice.state === "transcribing" ? (
-          <span className={cn(round, "bg-primary/85")} aria-hidden="true"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" /></span>
-        ) : <>
-          {isRunning && composerText.trim() && tools.onSteer ? (
-            <span className="flex items-center gap-1">
-              <Hint label="Interrompe a resposta da Justisia."><ComposerPrimitive.Cancel className={control} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
-              <Hint label="A Justisia lê no próximo passo, sem parar o que está fazendo."><button type="button" onClick={steerNow} className={round} aria-label="Enviar instrução agora"><ArrowUpIcon className="size-4" /></button></Hint>
-            </span>
-          ) : <><AuiIf condition={(state) => state.thread.isRunning}>
-            <Hint label="Interrompe a resposta da Justisia."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
-          </AuiIf>
-          <AuiIf condition={(state) => !state.thread.isRunning}>
-            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:opacity-45 disabled:hover:bg-primary", (tools.uploading > 0 || !tools.contextReady) && "opacity-45")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
-          </AuiIf>
-          </>}
-        </>}
-        </span>
       </div>
     </ComposerPrimitive.Root>
   );

@@ -7,8 +7,8 @@ import { parseMessageClaimToken } from '@/components/messaging/claim-token';
 import { Button } from '@/components/ui/button';
 import { AuthShell } from '@/components/auth-shell';
 
-// The access frame is the landing's sky, and so is the browser's bar.
-export const viewport = { themeColor: '#0063B8' };
+// The access frame is the landing's daylight paper, and so is the browser's bar.
+export const viewport = { themeColor: '#F4F4F0' };
 export const metadata = { title: 'Confirmar endereço', robots: { index: false, follow: false }, referrer: 'no-referrer' as const };
 
 export default async function MessageClaimPage({ params }: { params: Promise<{ token: string }> }) {

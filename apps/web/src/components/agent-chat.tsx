@@ -8,7 +8,7 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/chat-scope';
-import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
+import { canonicalCanvasHref, isHomeHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, ChatsIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
@@ -150,8 +150,8 @@ function StartingThread({ text }: { text: string }) {
         <SmartWorking className="text-sm">{THINKING}</SmartWorking>
       </div>
       <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
-        <div className="horizon-composer-card flex min-w-0 flex-col gap-2 pt-3.5 pr-3 pb-2.5 pl-4 max-md:px-3 max-md:pt-3">
-          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo à Justisia</p>
+        <div className="horizon-composer-card flex min-w-0 flex-col gap-2 rounded-2xl px-4 pt-3 pb-2.5 max-md:px-3">
+          <p className="min-h-[3lh] py-0.5 text-[15px] leading-normal text-subtle-foreground max-md:min-h-[2lh] max-md:text-base">Peça algo à Justisia… (@ mencionar, $ fluxos, / ações)</p>
           <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/45 max-md:size-11" /></div>
         </div>
       </div>
@@ -162,6 +162,7 @@ function StartingThread({ text }: { text: string }) {
 function LumeThread({ tools, quiet = false }: { tools: ComposerToolsProps; quiet?: boolean }) {
   const [away, setAway] = useState(false);
   const { resource } = useLumeState();
+  const subject = resourceSubject(resource);
   return <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
     <ThreadPrimitive.Viewport data-chat-viewport className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain" turnAnchor="bottom" onScroll={event => {
       const el = event.currentTarget;
@@ -173,7 +174,7 @@ function LumeThread({ tools, quiet = false }: { tools: ComposerToolsProps; quiet
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
         {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="lume-scroll-latest absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border-strong bg-card/95 text-muted-foreground shadow-(--shadow-float) backdrop-blur-md outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:hidden max-md:size-11"><ArrowDownIcon className="size-4" /></ThreadPrimitive.ScrollToBottom>}
-        <Composer tools={tools} chip={subjectChip(resourceSubject(resource))} />
+        <Composer tools={tools} chip={subjectChip(subject)} useCaseScope={subject.kind === 'office'} />
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Viewport>
   </ThreadPrimitive.Root>;
@@ -916,7 +917,10 @@ function ConversationTitle({
   children?: ReactNode;
 }) {
   const shell = useShell();
+  const { href } = useLumeState();
   const focused = shell?.panelMode === 'focused';
+  const onHome = isHomeHref(href);
+  const closeLabel = onHome && focused ? 'Voltar ao Início' : 'Fechar painel da Justisia';
   const buttonClass = "grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className={focused
@@ -963,14 +967,16 @@ function ConversationTitle({
         {shell && (
           <>
             <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border" />
-            <Hint label={shell.panelMode === 'focused' ? 'Voltar para painel lateral' : 'Expandir em tela cheia'} side="bottom" align="end">
-              <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Voltar para painel lateral' : 'Expandir em tela cheia'}
-                className={buttonClass}>
-                {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-[15px]" aria-hidden="true" /> : <ArrowsOutIcon className="size-[15px]" aria-hidden="true" />}
-              </button>
-            </Hint>
-            <Hint label="Fechar painel da Justisia" side="bottom" align="end">
-              <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Fechar painel da Justisia" className={buttonClass}>
+            {!(onHome && focused) && (
+              <Hint label={focused ? 'Voltar para painel lateral' : 'Expandir em tela cheia'} side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(focused ? 'floating' : 'focused')} aria-label={focused ? 'Voltar para painel lateral' : 'Expandir em tela cheia'}
+                  className={buttonClass}>
+                  {focused ? <ArrowsInIcon className="size-[15px]" aria-hidden="true" /> : <ArrowsOutIcon className="size-[15px]" aria-hidden="true" />}
+                </button>
+              </Hint>
+            )}
+            <Hint label={closeLabel} side="bottom" align="end">
+              <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label={closeLabel} className={buttonClass}>
                 <XIcon className="size-[15px]" aria-hidden="true" />
               </button>
             </Hint>

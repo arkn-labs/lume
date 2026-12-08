@@ -108,15 +108,15 @@ function StageBody({ stage, open, setOpen, headingLevel }: { stage: number; open
   const detail = open?.stage === stage ? moduleDetails[open.tag] : null;
   return (
     <div>
-      {headingLevel && <h3 className="jx-display text-[clamp(38px,9vw,64px)]">{title}</h3>}
-      <p className={cn("max-w-[40ch] text-[17px] leading-relaxed text-pretty text-[var(--jx-pearl)] lg:text-[19px]", headingLevel && "mt-6")}>{text}</p>
+      {headingLevel && <h3 className="jx-display text-[clamp(38px,9vw,64px)] text-[var(--jx-paper-ink)]">{title}</h3>}
+      <p className={cn("max-w-[40ch] text-[17px] leading-relaxed text-pretty text-[var(--jx-paper-ink)] lg:text-[19px]", headingLevel && "mt-6")}>{text}</p>
       <div className="mt-8 flex flex-wrap gap-1.5" aria-label={`Módulos de ${title.toLowerCase()}`} role="group">
         {tags.map(tag => {
           const selected = open?.stage === stage && open.tag === tag;
           return (
             <button key={tag} type="button" aria-pressed={selected} onClick={() => setOpen(selected ? null : { stage, tag })}
-              className={cn("inline-flex min-h-11 items-center border px-3 text-[13.5px] font-medium backdrop-blur-[3px] transition-colors duration-150 ease-(--ease) md:min-h-9",
-                selected ? "border-[var(--jx-sky)] bg-[var(--jx-sky)] text-[var(--jx-ink)]" : "border-[var(--jx-line-strong)] bg-[rgb(10_14_22/0.35)] text-[var(--jx-pearl)] hover:border-[var(--jx-pearl)]")}>
+              className={cn("inline-flex min-h-11 items-center border px-3 text-[13.5px] font-medium backdrop-blur-sm transition-colors duration-150 ease-(--ease) md:min-h-9",
+                selected ? "border-[var(--jx-sky-deep)] bg-[var(--jx-sky-deep)] text-white" : "border-[var(--jx-paper-line-strong)] bg-[rgb(255_255_255/0.78)] text-[var(--jx-paper-ink)] hover:border-[var(--jx-paper-ink)] hover:bg-white")}>
               {tag}
             </button>
           );
@@ -124,9 +124,9 @@ function StageBody({ stage, open, setOpen, headingLevel }: { stage: number; open
       </div>
       <div aria-live="polite">
         {detail && (
-          <div className="jx-crop mt-6 max-w-[52ch] border-l-2 border-[var(--jx-sky)] bg-[rgb(10_14_22/0.62)] px-5 py-4 backdrop-blur-md">
-            <p className="text-[15px] font-medium text-[var(--jx-pearl)]">{detail.title}</p>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--jx-pearl-dim)]">{detail.description}</p>
+          <div className="jx-crop mt-6 max-w-[52ch] border border-[var(--jx-paper-line)] border-l-2 border-l-[var(--jx-sky-deep)] bg-[rgb(255_255_255/0.9)] px-5 py-4 shadow-(--shadow-sheet) backdrop-blur-md">
+            <p className="text-[15px] font-medium text-[var(--jx-paper-ink)]">{detail.title}</p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-[var(--jx-paper-dim)]">{detail.description}</p>
           </div>
         )}
       </div>
@@ -142,7 +142,7 @@ function Papers({ className }: { className?: string }) {
         <img src="/landing/papeis-2560.webp" srcSet="/landing/papeis-1280.webp 1280w, /landing/papeis-2560.webp 2560w" sizes="100vw"
           alt="" loading="lazy" decoding="async" className="jx-cover object-[60%_50%]" />
       </div>
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_14_22/0.9)_0%,rgb(10_14_22/0.66)_40%,rgb(10_14_22/0.28)_75%,rgb(10_14_22/0.4)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(244_244_240/0.92)_0%,rgb(244_244_240/0.74)_42%,rgb(244_244_240/0.28)_74%,rgb(244_244_240/0.46)_100%)]" />
     </div>
   );
 }
@@ -174,11 +174,11 @@ export function LandingStages() {
   const pinned = motion && wide;
 
   return (
-    <section ref={section} id="jornada" aria-labelledby="jornada-title" className={cn("jx-dark relative scroll-mt-16", pinned ? "h-[420dvh]" : "overflow-hidden")}>
+    <section ref={section} id="jornada" aria-labelledby="jornada-title" className={cn("jx-light relative scroll-mt-16 border-t border-[var(--jx-paper-line)]", pinned ? "h-[420dvh]" : "overflow-hidden")}>
       {!pinned ? <>
         <Papers className="bottom-auto h-[70vh] [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]" />
         <div className="relative px-[var(--jx-gutter)] pt-28 pb-28 sm:pt-36">
-          <h2 id="jornada-title" className="jx-label text-[var(--jx-pearl-dim)]">Etapas do caso</h2>
+          <h2 id="jornada-title" className="jx-label text-[var(--jx-paper-dim)]">Etapas do caso</h2>
           <ol className="mt-12 grid gap-20">
             {stages.map((item, stage) => (
               <li key={item.title} className="max-w-[680px]">
@@ -192,11 +192,11 @@ export function LandingStages() {
         <Papers />
         <div className="relative grid h-full grid-cols-6 gap-x-[var(--jx-gutter)] px-[var(--jx-gutter)] pt-28 pb-14">
           <div className="col-span-3 flex flex-col justify-between">
-            <h2 id="jornada-title" className="jx-label text-[var(--jx-pearl-dim)]">Etapas do caso</h2>
+            <h2 id="jornada-title" className="jx-label text-[var(--jx-paper-dim)]">Etapas do caso</h2>
             <ol className="grid gap-2">
               {stages.map(({ title }, stage) => (
                 <li key={title} className="flex items-start gap-4">
-                  <span aria-hidden="true" className={cn("mt-[0.55em] h-px w-8 shrink-0 transition-[background-color,width] duration-500", stage === active ? "w-14 bg-[var(--jx-sky)]" : "bg-[var(--jx-line-strong)]")} />
+                  <span aria-hidden="true" className={cn("mt-[0.55em] h-px w-8 shrink-0 transition-[background-color,width] duration-500", stage === active ? "w-14 bg-[var(--jx-sky-deep)]" : "bg-[var(--jx-paper-line-strong)]")} />
                   <h3 data-active={stage === active} className="jx-display jx-outline text-[clamp(36px,3.7vw,68px)] leading-[0.94]" aria-current={stage === active ? "step" : undefined}>{title}</h3>
                 </li>
               ))}

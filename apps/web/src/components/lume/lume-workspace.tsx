@@ -102,7 +102,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   });
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   // The panel's conversations, shared with the sidebar's Recentes.
-  const [conversations] = useState(() => new ConversationBridge());
+  const [conversations] = useState(() => new ConversationBridge(aiNoticeAccepted));
+  useEffect(() => { conversations.setAccepting(aiNoticeAccepted); }, [conversations, aiNoticeAccepted]);
   const conversationList = useSyncExternalStore(conversations.subscribe, conversations.getSnapshot, conversations.getSnapshot);
   const mobile = useSyncExternalStore(subscribeMobile, isMobile, () => false);
   const [conversationIntent, setConversationIntent] = useState<WorkspaceActions['conversationIntent']>(() => {
@@ -547,6 +548,41 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   const [chatOpened, setChatOpened] = useState(() => !chatHidden);
   if (!chatHidden && !chatOpened) setChatOpened(true);
   const canvasHidden = mobile ? state.mobile === 'chat' : state.mode === 'focused';
+
+  // Before AgentChat mounts (e.g. landing on Início with the panel collapsed), load the existing
+  // conversation summaries once so "Em andamento" and "Conversas" show real data or their empty
+  // state instead of spinning a loading skeleton indefinitely.
+  useEffect(() => {
+    if (chatOpened) return;
+    if (!aiNoticeAccepted) {
+      conversations.publish({ conversations: [], selectedId: null, loading: false });
+      return;
+    }
+    const abort = new AbortController();
+    void fetch('/api/conversations', { signal: abort.signal, cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return [];
+        const body = (await response.json()) as unknown;
+        if (Array.isArray(body)) return body;
+        if (body && typeof body === 'object' && Array.isArray((body as { conversations?: unknown }).conversations)) {
+          return (body as { conversations: unknown[] }).conversations;
+        }
+        return [];
+      })
+      .then((list) => {
+        if (abort.signal.aborted || conversations.ready()) return;
+        conversations.publish({
+          conversations: list as import('./conversation-bridge').ConversationSummary[],
+          selectedId: null,
+          loading: false,
+        });
+      })
+      .catch(() => {
+        if (abort.signal.aborted || conversations.ready()) return;
+        conversations.publish({ conversations: [], selectedId: null, loading: false });
+      });
+    return () => abort.abort();
+  }, [chatOpened, aiNoticeAccepted, conversations]);
 
   // The conversation's address: `?conversationId=` names the conversation on screen and leaves the
   // address while the conversation is hidden. Choosing another conversation adds a history entry, so

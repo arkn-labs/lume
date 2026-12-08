@@ -41,7 +41,6 @@ const WORKFLOW_ICONS: Record<string, ReactNode> = {
 };
 
 const control = 'grid size-[30px] shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11';
-const headerControl = 'grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
 const round = 'grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:bg-primary/55 max-md:size-11';
 const menuItem = 'flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent md:min-h-9';
 const MAX_HEIGHT = 240;
@@ -64,12 +63,7 @@ export function InicioComposer({
   active = true,
   onComposingChange,
   modalities,
-  headerLeft,
-  headerRight,
-  showWorkflowButton = false,
-  onBeforeWorkflow,
   footerLeft,
-  bodyOverride,
 }: {
   caseId: string | null;
   busy: boolean;
@@ -81,18 +75,8 @@ export function InicioComposer({
   /** Whether the person is writing: the field has focus or holds text. */
   onComposingChange?: (composing: boolean) => void;
   modalities: Modalities;
-  /** Optional left-side top bar slot (e.g. tab switcher: Nova conversa | Conversas). */
-  headerLeft?: ReactNode;
-  /** Optional right-side top bar slot (e.g. open full chat button). */
-  headerRight?: ReactNode;
-  /** When true, renders the `$` workflow/playbook trigger button in the header right bar. */
-  showWorkflowButton?: boolean;
-  /** Called before inserting `$` (e.g. to switch back to the composer tab). */
-  onBeforeWorkflow?: () => void;
-  /** Optional inline footer slot beside attachments (e.g. CaseScope & PermissionModeControl). */
+  /** Optional inline footer slot beside attachments (e.g. CaseScopeControl & PermissionModeControl). */
   footerLeft?: ReactNode;
-  /** Optional alternate body rendered inside the same card frame (e.g. Conversas tab panel). */
-  bodyOverride?: ReactNode;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -112,8 +96,7 @@ export function InicioComposer({
   const selectLock = useRef(false);
   const attachPick = useRef<((kind: 'document' | 'image') => void) | null>(null);
 
-  const showingOverride = Boolean(bodyOverride);
-  const composing = !showingOverride && (focused || text !== '' || files.length > 0);
+  const composing = focused || text !== '' || files.length > 0;
   useEffect(() => { onComposingChange?.(composing); }, [composing, onComposingChange]);
 
   // "Novo pedido": a request not yet taken clears the composer or writes its text, then the effect focuses it.
@@ -127,23 +110,23 @@ export function InicioComposer({
   }
   useLayoutEffect(() => {
     const input = inputRef.current;
-    if (!focusFor || showingOverride || !input) return;
+    if (!focusFor || !input) return;
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
-  }, [focusFor, showingOverride]);
+  }, [focusFor]);
 
   // Grows with the text from two rows up to ten, then scrolls.
   useLayoutEffect(() => {
     const input = inputRef.current;
-    if (!input || showingOverride) return;
+    if (!input) return;
     input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, MAX_HEIGHT)}px`;
-  }, [text, showingOverride]);
+  }, [text]);
 
   const effectiveCaret = caret !== null && caret <= text.length ? caret : text.length;
   const rawTrigger = useMemo(() => detectComposerTrigger(text, effectiveCaret), [text, effectiveCaret]);
   const suppressed = Boolean(dismissed && rawTrigger && rawTrigger.kind === dismissed.kind && rawTrigger.rangeStart === dismissed.rangeStart && text[rawTrigger.rangeStart] === TRIGGER_SIGILS[rawTrigger.kind]);
-  const trigger = showingOverride || suppressed ? null : rawTrigger;
+  const trigger = suppressed ? null : rawTrigger;
   const mentionSearch = useMentionSearch({ open: trigger?.kind === 'mention', query: trigger?.kind === 'mention' ? trigger.query : '', caseId });
   const mentions = useMemo(() => mentionsInText(text, registry), [text, registry]);
   const mentionKeys = useMemo(() => new Set(mentions.map(mentionKey)), [mentions]);
@@ -273,17 +256,10 @@ export function InicioComposer({
   }, [placeCaret]);
 
   const mentionButton = useCallback(() => insertSigil('@'), [insertSigil]);
-  const workflowButton = useCallback(() => {
-    if (showingOverride && onBeforeWorkflow) {
-      onBeforeWorkflow();
-      window.requestAnimationFrame(() => insertSigil('$'));
-      return;
-    }
-    insertSigil('$');
-  }, [insertSigil, onBeforeWorkflow, showingOverride]);
+  const workflowButton = useCallback(() => insertSigil('$'), [insertSigil]);
 
   function handleDragOver(event: DragEvent<HTMLDivElement>) {
-    if (showingOverride || voice.state !== 'idle') return;
+    if (voice.state !== 'idle') return;
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
@@ -300,12 +276,10 @@ export function InicioComposer({
     if (!event.dataTransfer.files?.length) return;
     event.preventDefault();
     setDragging(false);
-    if (showingOverride || voice.state !== 'idle') return;
+    if (voice.state !== 'idle') return;
     stageFiles([...event.dataTransfer.files]);
   }
 
-  const hasHeaderRight = Boolean(showWorkflowButton || headerRight);
-  const hasHeader = Boolean(headerLeft || hasHeaderRight);
   const empty = !text.trim();
   const imageHint = modalities.image ? undefined : 'A Justisia não lê imagens nesta configuração.';
   const audioHint = modalities.audio ? undefined : 'A Justisia não aceita áudio nesta configuração.';
@@ -336,33 +310,7 @@ export function InicioComposer({
         />
       )}
 
-      {hasHeader && (
-        <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2">
-          <div className="flex min-w-0 items-center gap-1">{headerLeft}</div>
-          {hasHeaderRight ? (
-            <div className="flex shrink-0 items-center gap-1">
-              {showWorkflowButton && (
-                <Hint label="Inserir fluxo ou playbook ($)">
-                  <button
-                    type="button"
-                    aria-label="Inserir fluxo ou playbook"
-                    className={headerControl}
-                    onClick={workflowButton}
-                  >
-                    <BookOpenTextIcon className="size-3.5" aria-hidden="true" />
-                  </button>
-                </Hint>
-              )}
-              {headerRight}
-            </div>
-          ) : null}
-        </div>
-      )}
-
-      {showingOverride ? (
-        <div className="min-w-0">{bodyOverride}</div>
-      ) : (
-        <div className="flex min-w-0 flex-col gap-2 px-4 pt-3 pb-2.5 max-md:px-3">
+      <div className="flex min-w-0 flex-col gap-2 px-4 pt-3 pb-2.5 max-md:px-3">
           {mentions.length > 0 && (
             <div className="flex flex-wrap gap-1.5" aria-label="Menções do pedido">
               {mentions.map((item) => (
@@ -502,6 +450,11 @@ export function InicioComposer({
                       <AtIcon className="size-4" aria-hidden="true" />
                     </button>
                   </Hint>
+                  <Hint label="Inserir fluxo ou playbook ($)">
+                    <button type="button" onClick={workflowButton} className={control} aria-label="Inserir fluxo ou playbook">
+                      <BookOpenTextIcon className="size-4" aria-hidden="true" />
+                    </button>
+                  </Hint>
                   {footerLeft ? (
                     <>
                       <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border/80 max-sm:hidden" />
@@ -545,8 +498,7 @@ export function InicioComposer({
               </>
             )}
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

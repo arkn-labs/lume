@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { CaretDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
@@ -7,7 +8,7 @@ import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { LandingClient } from "@/components/landing/client-scene";
 import { sans } from "@/components/landing/fonts";
 import { LandingStages } from "@/components/landing/landing-sections";
-import { Curtain, GridOverlay, ScrollProgress, SiteHeader, SmoothScroll } from "@/components/landing/atelier/chrome";
+import { Curtain, ScrollProgress, SiteHeader, SmoothScroll } from "@/components/landing/atelier/chrome";
 import { AtelierFooter } from "@/components/landing/atelier/footer";
 import { HeroScene } from "@/components/landing/atelier/hero";
 import { ClosingScene, ComparisonScene, ManifestoScene, ShowreelScene } from "@/components/landing/atelier/scenes";
@@ -25,8 +26,8 @@ const title = "Justisia | Software jurídico para advogados e escritórios";
 const description = BRAND_CANONICAL;
 const siteUrl = BRAND_SITE_URL;
 
-/** The browser's bar matches the landing's night ink. */
-export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#0A0E16" };
+/** The browser's bar matches the landing's daylight paper. */
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#F4F4F0" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -166,13 +167,12 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[101] focus:bg-[var(--jx-pearl)] focus:px-4 focus:py-2 focus:text-[var(--jx-ink)]">Ir para o conteúdo</a>
       <Curtain />
       <SmoothScroll />
-      <GridOverlay />
       <ScrollProgress />
       <SiteHeader />
 
       <main id="conteudo">
         {/* The painting of Lady Justice at dawn, the headline and the office's access. */}
-        <HeroScene trialDays={TRIAL_DAYS} card={<AccessCard anchor="acesso" {...card} />} />
+        <HeroScene card={<AccessCard anchor="acesso" {...card} />} />
 
         {/* Clouds rise over the hero with the citation heading, then the interactive check lies on paper. */}
         <Suspense fallback={null}><LandingCitationProof /></Suspense>
@@ -223,56 +223,56 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
 
         {/* Plans: the Plano Justisia and the extra modules. The prices are the ones offices pay today:
             the plan's from the billing settings, the modules' from Administração. */}
-        <section id="planos" aria-labelledby="planos-title" className="jx-dark relative scroll-mt-16 px-[var(--jx-gutter)] py-28 sm:py-36">
+        <section id="planos" aria-labelledby="planos-title" className="jx-light relative scroll-mt-16 border-t border-[var(--jx-paper-line)] bg-[var(--jx-paper-2)] px-[var(--jx-gutter)] py-28 sm:py-36">
           <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-6 lg:gap-x-[var(--jx-gutter)]">
-            <h2 id="planos-title" className="jx-display text-[clamp(40px,5.6vw,100px)] lg:col-span-4">Um plano para o escritório, módulos quando precisar</h2>
-            <p className="max-w-[44ch] text-[16px] leading-relaxed text-pretty text-[var(--jx-pearl-dim)] lg:col-span-2">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
+            <h2 id="planos-title" className="jx-display text-[clamp(40px,5.6vw,100px)] text-[var(--jx-paper-ink)] lg:col-span-4">Um plano para o escritório, módulos quando precisar</h2>
+            <p className="max-w-[44ch] text-[16px] leading-relaxed text-pretty text-muted-foreground lg:col-span-2">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
           </div>
 
-          <div className="jx-crop mt-16 grid grid-cols-1 border-y border-[var(--jx-line-strong)] lg:mt-20 lg:grid-cols-6">
-            <div className="relative flex flex-col py-10 lg:col-span-3 lg:pr-[var(--jx-gutter)]">
-              <span aria-hidden="true" className="absolute inset-x-0 -top-px h-[2px] bg-[var(--jx-sky)]" />
+          <div className="jx-crop mt-16 grid grid-cols-1 border-y border-[var(--jx-paper-line-strong)] bg-card lg:mt-20 lg:grid-cols-6">
+            <div className="relative flex flex-col p-8 sm:p-10 lg:col-span-3 lg:p-12">
+              <span aria-hidden="true" className="absolute inset-x-0 -top-px h-[2px] bg-[var(--jx-sky-deep)]" />
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h3 className="text-[19px] font-medium tracking-[-0.015em]">{PLAN_NAME}</h3>
-                <span className="jx-label text-[var(--jx-sky)]">{TRIAL_DAYS} dias grátis, sem cartão</span>
+                <h3 className="text-[19px] font-medium tracking-[-0.015em] text-foreground">{PLAN_NAME}</h3>
+                <span className="jx-label text-[var(--jx-sky-deep)]">{TRIAL_DAYS} dias grátis, sem cartão</span>
               </div>
               <p className="mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-2">
-                <span className="text-[clamp(56px,6vw,96px)] leading-none font-medium tracking-[-0.055em] tabular-nums">{money(plan.price)}</span>
-                <span className="text-[14px] text-[var(--jx-pearl-faint)]">por mês, por escritório</span>
+                <span className="text-[clamp(56px,6vw,96px)] leading-none font-medium tracking-[-0.055em] text-foreground tabular-nums">{money(plan.price)}</span>
+                <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
               </p>
-              <p className="mt-3 text-[13.5px] text-[var(--jx-pearl-dim)]">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
-              <ul className="mt-8 grid gap-x-8 border-t border-[var(--jx-line)] sm:grid-cols-2">
+              <p className="mt-3 text-[13.5px] text-muted-foreground">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
+              <ul className="mt-8 grid gap-x-8 border-t border-line sm:grid-cols-2">
                 {PLAN_INCLUDES.map(item => (
-                  <li key={item} className="flex items-start gap-2.5 border-b border-[var(--jx-line)] py-3.5 text-[14.5px] leading-snug">
-                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-[var(--jx-sky)]" aria-hidden="true" />{item}
+                  <li key={item} className="flex items-start gap-2.5 border-b border-line py-3.5 text-[14.5px] leading-snug text-foreground">
+                    <CheckIcon className="mt-0.5 size-4 shrink-0 text-[var(--jx-sky-deep)]" aria-hidden="true" />{item}
                   </li>
                 ))}
               </ul>
               <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <a href="#acesso" data-access="criar" className="jx-button jx-button-sky">Testar grátis por {TRIAL_DAYS} dias</a>
-                <a href={demo} className="inline-flex min-h-11 items-center text-[14px] text-[var(--jx-pearl-dim)] underline decoration-[var(--jx-line-strong)] underline-offset-4 transition-colors hover:text-[var(--jx-pearl)] hover:decoration-[var(--jx-pearl)]">Prefere agendar uma demonstração de 15 min?</a>
+                <Link prefetch={false} href="/sign-up" className="jx-button jx-button-ink">Testar grátis por {TRIAL_DAYS} dias</Link>
+                <a href={demo} className="inline-flex min-h-11 items-center text-[14px] text-muted-foreground underline decoration-[var(--jx-paper-line-strong)] underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground">Prefere agendar uma demonstração de 15 min?</a>
               </div>
             </div>
-            <div className="flex flex-col border-t border-[var(--jx-line-strong)] py-10 lg:col-span-3 lg:border-t-0 lg:border-l lg:pl-[var(--jx-gutter)]">
-              <h3 className="text-[19px] font-medium tracking-[-0.015em]">Módulos extras</h3>
-              <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[var(--jx-pearl-dim)]">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Quando o mês termina, os dados continuam guardados.</p>
+            <div className="flex flex-col border-t border-[var(--jx-paper-line-strong)] bg-pane p-8 sm:p-10 lg:col-span-3 lg:border-t-0 lg:border-l lg:p-12">
+              <h3 className="text-[19px] font-medium tracking-[-0.015em] text-foreground">Módulos extras</h3>
+              <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Quando o mês termina, os dados continuam guardados.</p>
               {plan.extras.length ? (
-                <dl className="mt-8 border-t border-[var(--jx-line)]">
+                <dl className="mt-8 border-t border-line">
                   {plan.extras.map(({ module, label, priceCents }) => {
                     const summary = extraModuleDescriptions[module];
                     return (
-                      <div key={module} className="flex items-baseline justify-between gap-6 border-b border-[var(--jx-line)] py-5">
+                      <div key={module} className="flex items-baseline justify-between gap-6 border-b border-line py-5">
                         <dt className="min-w-0">
-                          <span className="block text-[16px] font-medium tracking-[-0.01em]">{label}</span>
-                          {summary && <span className="mt-1 block text-[13.5px] leading-snug text-pretty text-[var(--jx-pearl-dim)]">{summary}</span>}
+                          <span className="block text-[16px] font-medium tracking-[-0.01em] text-foreground">{label}</span>
+                          {summary && <span className="mt-1 block text-[13.5px] leading-snug text-pretty text-muted-foreground">{summary}</span>}
                         </dt>
-                        <dd className="shrink-0 text-[17px] font-medium tabular-nums">{money(priceCents)}<span className="ml-1 text-[13px] font-normal text-[var(--jx-pearl-faint)]">por mês</span></dd>
+                        <dd className="shrink-0 text-[17px] font-medium text-foreground tabular-nums">{money(priceCents)}<span className="ml-1 text-[13px] font-normal text-muted-foreground">por mês</span></dd>
                       </div>
                     );
                   })}
                 </dl>
               ) : (
-                <p className="mt-8 text-[14px] text-[var(--jx-pearl-dim)]">Os preços dos módulos extras não puderam ser carregados agora.</p>
+                <p className="mt-8 text-[14px] text-muted-foreground">Os preços dos módulos extras não puderam ser carregados agora.</p>
               )}
             </div>
           </div>

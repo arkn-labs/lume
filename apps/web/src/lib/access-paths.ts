@@ -1,17 +1,20 @@
 /**
- * The office signs in and signs up on the landing. `acesso` names what the person came to do; the
- * card asks for the e-mail either way and opens the password or the sign-up from the answer.
+ * Dedicated office authentication routes (`/sign-in` and `/sign-up`).
  */
 export type AccessMode = "entrar" | "criar";
 
 /**
- * The landing's address with the access card in `mode`. String parameters travel along (an
- * invitation, a message claim); repeated or empty ones are dropped.
+ * Builds the authentication route for `mode`. String parameters travel along (an invitation, a
+ * message claim, a post-login destination); `acesso`, repeated, or empty ones are dropped.
  */
 export function accessPath(mode: AccessMode, params: Record<string, string | string[] | undefined> = {}) {
-  const query = new URLSearchParams({ acesso: mode });
-  for (const [key, value] of Object.entries(params)) if (key !== "acesso" && typeof value === "string" && value) query.set(key, value);
-  return `/?${query}`;
+  const base = mode === "criar" ? "/sign-up" : "/sign-in";
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (key !== "acesso" && typeof value === "string" && value) query.set(key, value);
+  }
+  const search = query.toString();
+  return search ? `${base}?${search}` : base;
 }
 
 /** Where a session that ended sends the person. */

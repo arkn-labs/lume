@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDownIcon, CheckIcon } from "@/components/ui/icons";
+import { ArrowDownIcon } from "@/components/ui/icons";
 import { useScene } from "@/components/landing/atelier/motion";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +39,8 @@ function HeroPainting() {
         <source src="/landing/justisia-film-1080.webm" type='video/webm; codecs="av01.0.08M.10"' media="(min-width: 1024px)" />
         <source src="/landing/justisia-film-1080.mp4" type="video/mp4" media="(min-width: 1024px)" />
       </video>
-      <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(10_14_22/0.86)_0%,rgb(10_14_22/0.62)_32%,rgb(10_14_22/0.12)_62%,rgb(10_14_22/0)_80%)] max-lg:bg-[linear-gradient(180deg,rgb(10_14_22/0.7)_0%,rgb(10_14_22/0.35)_40%,rgb(10_14_22/0.85)_100%)]" />
-      <div className="absolute inset-x-0 bottom-0 h-[30vh] bg-linear-to-b from-transparent to-[var(--jx-ink)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(100deg,rgb(244_244_240/0.92)_0%,rgb(244_244_240/0.74)_34%,rgb(244_244_240/0.16)_60%,rgb(244_244_240/0)_80%)] max-lg:bg-[linear-gradient(180deg,rgb(244_244_240/0.84)_0%,rgb(244_244_240/0.46)_42%,rgb(244_244_240/0.92)_100%)]" />
+      <div className="absolute inset-x-0 bottom-0 h-[28vh] bg-linear-to-b from-transparent to-[var(--jx-paper)]" />
     </div>
   );
 }
@@ -48,11 +48,11 @@ function HeroPainting() {
 const delay = (ms: number) => ({ "--jx-delay": `${ms}ms` }) as CSSProperties;
 
 /**
- * The opening scene and the office's access (`#acesso`): the headline gathers over the painting, the
- * paragraph and the access card rise beside it. As the page scrolls the painting pushes in and the
+ * The opening scene and the office's access (`#acesso`): the headline gathers over the sunlit
+ * painting and the access card rises beside it. As the page scrolls the painting pushes in and the
  * copy lifts away. Under reduced motion it is still.
  */
-export function HeroScene({ card, trialDays }: { card: ReactNode; trialDays: number }) {
+export function HeroScene({ card }: { card: ReactNode }) {
   const section = useRef<HTMLElement>(null);
 
   useScene(section, ({ gsap }, root) => {
@@ -67,27 +67,17 @@ export function HeroScene({ card, trialDays }: { card: ReactNode; trialDays: num
 
       <div className="relative mx-auto flex min-h-dvh flex-col px-[var(--jx-gutter)] pt-[calc(clamp(96px,15vh,148px)+env(safe-area-inset-top))] pb-[clamp(28px,6vh,64px)]">
         <div data-hero-copy className="grid flex-1 grid-cols-1 gap-x-[var(--jx-gutter)] gap-y-10 lg:grid-cols-6">
-          <div className="flex flex-col justify-between gap-10 lg:col-span-4">
-            <h1 id="hero-title" className="text-[var(--jx-pearl)]">
+          <div className="flex flex-col lg:col-span-4">
+            <h1 id="hero-title" className="text-[var(--jx-paper-ink)]">
               <span className="jx-display block text-[clamp(40px,10.4vw,64px)] md:text-[clamp(56px,6.6vw,124px)]">
                 <span className="jx-kinetic block">Peticione sem medo</span>{" "}
                 <span className="jx-kinetic block md:pl-[16.666%]" style={delay(1380)}>de citação</span>{" "}
                 <span className="jx-kinetic block md:pl-[33.333%]" style={delay(1510)}>inventada.</span>
               </span>{" "}
-              <span className="jx-rise mt-7 block max-w-[24ch] font-serif text-[clamp(22px,2.3vw,34px)] leading-[1.18] tracking-[-0.01em] text-[var(--jx-pearl)] italic md:pl-[16.666%] lg:max-w-none" style={delay(1700)}>
+              <span className="jx-rise mt-7 block max-w-[24ch] font-serif text-[clamp(22px,2.3vw,34px)] leading-[1.18] tracking-[-0.01em] text-[var(--jx-paper-ink)] italic md:pl-[16.666%] lg:max-w-none" style={delay(1700)}>
                 Cada julgado conferido antes da peça sair.
               </span>
             </h1>
-
-            <div className="jx-rise grid max-w-[520px] gap-4" style={delay(1850)}>
-              <p className="text-[15.5px] leading-[1.6] text-[var(--jx-pearl)] sm:text-[16.5px]">
-                Para advogados autônomos e pequenos escritórios: a Justisia lê os autos, redige no modelo Word do escritório e marca o que confere antes do protocolo.
-              </p>
-              <p className="flex items-center gap-2 text-[14.5px] font-medium text-[var(--jx-sky)]">
-                <CheckIcon className="size-4 shrink-0" aria-hidden="true" />
-                <span>Comece com {trialDays} dias grátis, sem cartão.</span>
-              </p>
-            </div>
           </div>
 
           <div className="jx-rise flex flex-col justify-end lg:col-span-2 lg:col-start-5" style={delay(2000)}>
@@ -95,12 +85,8 @@ export function HeroScene({ card, trialDays }: { card: ReactNode; trialDays: num
           </div>
         </div>
 
-        <div className="jx-rise mt-12 flex flex-wrap items-center justify-between gap-4" style={delay(2150)}>
-          <p className="jx-label inline-flex items-center gap-2.5 text-[var(--jx-pearl-dim)]">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--jx-sky)]" />
-            <span>Beta aberto · <span className="text-[var(--jx-pearl)]">Justisia v0.1.0 com {trialDays} dias grátis para escritórios</span></span>
-          </p>
-          <a href="#citacoes" className="jx-chip gap-1.5 text-[12.5px] font-medium backdrop-blur-[2px]">
+        <div className="jx-rise mt-12 flex flex-wrap items-center justify-end gap-4" style={delay(2150)}>
+          <a href="#citacoes" className="jx-chip gap-1.5 bg-[rgb(244_244_240/0.82)] text-[12.5px] font-medium backdrop-blur-md">
             Veja a conferência na prática<ArrowDownIcon className="size-3.5" aria-hidden="true" />
           </a>
         </div>

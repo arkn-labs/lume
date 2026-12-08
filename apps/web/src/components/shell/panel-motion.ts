@@ -16,8 +16,8 @@ export type PanelMotionRefs = {
 };
 
 /**
- * Opening or switching the docked right-side Justisia panel uses a short GPU-only right-to-left
- * settle so transitions feel crisp without layout jank.
+ * Opening the docked right-side Justisia panel settles horizontally; expanding into full-screen
+ * `focused` mode (for example from Início) settles upward in place without a side-drawer slide.
  */
 export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMotionRefs) {
   const previous = useRef(mode);
@@ -30,9 +30,10 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
     const panel = refs.panel.current;
     if (!panel || typeof panel.animate !== 'function') return;
 
+    const startTransform = mode === 'focused' ? 'translate3d(0, 10px, 0)' : 'translate3d(16px, 0, 0)';
     const animation = panel.animate(
       [
-        { opacity: 0.85, transform: 'translate3d(16px, 0, 0)' },
+        { opacity: 0.88, transform: startTransform },
         { opacity: 1, transform: 'translate3d(0, 0, 0)' },
       ],
       { duration: DURATION, easing: EXPO_OUT },

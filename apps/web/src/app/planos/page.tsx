@@ -113,39 +113,44 @@ export default async function PlanosPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }}
       />
 
-      <main className="mx-auto w-full max-w-[1040px] px-5 pt-14 sm:px-8 lg:pt-20">
-        <p className="text-[14px] text-muted-foreground">Planos e preços transparentes</p>
-        <h1 className="mt-3 max-w-[18ch] text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px]">
-          Um plano fixo por escritório, sem fidelidade
-        </h1>
-        <p className="mt-6 max-w-[60ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">
-          Comece com {TRIAL_DAYS} dias grátis, sem cadastrar cartão de crédito. Depois do teste, o {PLAN_NAME} reúne a agente jurídica com conferência de citações, casos, documentos, prazos e portal do cliente por um valor fixo mensal.
-        </p>
+      <main className="px-[var(--jx-gutter)] pt-14 pb-24 lg:pt-20 lg:pb-32">
+        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-6 lg:gap-x-[var(--jx-gutter)]">
+          <div className="lg:col-span-4">
+            <p className="jx-label text-[var(--jx-sky-deep)]">Planos e preços transparentes</p>
+            <h1 className="jx-display mt-4 text-[clamp(40px,5.6vw,92px)] text-[var(--jx-paper-ink)]">
+              Um plano fixo por escritório, sem fidelidade
+            </h1>
+          </div>
+          <p className="max-w-[46ch] text-[16.5px] leading-relaxed text-pretty text-muted-foreground lg:col-span-2">
+            Comece com {TRIAL_DAYS} dias grátis, sem cadastrar cartão de crédito. Depois do teste, o {PLAN_NAME} reúne a agente jurídica com conferência de citações, casos, documentos, prazos e portal do cliente por um valor fixo mensal.
+          </p>
+        </div>
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Link href={accessPath("criar")} className={inkPill}>
+          <Link prefetch={false} href={accessPath("criar")} className={inkPill}>
             Começar {TRIAL_DAYS} dias grátis
           </Link>
-          <Link href="/conferencia-de-citacoes" className={quietLink}>
+          <Link prefetch={false} href="/conferencia-de-citacoes" className={quietLink}>
             Como funciona a conferência de citações
           </Link>
         </div>
 
         <section
           aria-labelledby="plano-base-title"
-          className="mt-14 grid gap-8 rounded-4xl bg-muted p-6 sm:p-10 lg:grid-cols-2 lg:gap-12"
+          className="jx-crop mt-16 grid grid-cols-1 border-y border-[var(--jx-paper-line-strong)] bg-card lg:mt-20 lg:grid-cols-6"
         >
-          <div>
+          <div className="relative flex flex-col p-8 sm:p-10 lg:col-span-3 lg:p-12">
+            <span aria-hidden="true" className="absolute inset-x-0 -top-px h-[2px] bg-[var(--jx-sky-deep)]" />
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="plano-base-title" className="text-[20px] tracking-[-0.015em]">
+              <h2 id="plano-base-title" className="text-[20px] font-medium tracking-[-0.015em]">
                 {PLAN_NAME}
               </h2>
-              <span className="text-[13.5px] font-medium text-success-ink">
+              <span className="jx-label text-[var(--jx-sky-deep)]">
                 {TRIAL_DAYS} dias grátis, sem cartão
               </span>
             </div>
-            <p className="mt-4 flex items-baseline gap-2">
-              <span className="text-[42px] leading-none tracking-[-0.03em] tabular-nums">
+            <p className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <span className="text-[clamp(52px,5.5vw,84px)] leading-none font-medium tracking-[-0.05em] tabular-nums">
                 {money(plan.price)}
               </span>
               <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
@@ -153,33 +158,33 @@ export default async function PlanosPage() {
             <p className="mt-3 text-[14.5px] leading-relaxed text-muted-foreground">
               Pague um mês por vez no PIX ou cartão, ou assine a renovação mensal. Cancele quando quiser, sem multa e sem retenção dos seus arquivos.
             </p>
-            <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
+            <ul className="mt-8 grid gap-x-8 border-t border-line sm:grid-cols-2">
               {PLAN_INCLUDES.map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug"
+                  className="flex items-start gap-2.5 border-b border-line py-3.5 text-[14.5px] leading-snug"
                 >
-                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-[var(--jx-sky-deep)]" aria-hidden="true" />
                   {item}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl bg-card p-6 sm:p-8">
+          <div className="flex flex-col justify-between border-t border-[var(--jx-paper-line-strong)] bg-pane p-8 sm:p-10 lg:col-span-3 lg:border-t-0 lg:border-l lg:p-12">
             <div>
-              <h2 className="text-[20px] tracking-[-0.015em]">Módulos extras sob demanda</h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+              <h2 className="text-[20px] font-medium tracking-[-0.015em]">Módulos extras sob demanda</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
                 Ative apenas no mês em que precisar, sem fidelidade anual.
               </p>
-              <dl className="mt-6 border-t border-line">
+              <dl className="mt-8 border-t border-line">
                 {plan.extras.length > 0 ? (
                   plan.extras.map((extra) => (
-                    <div key={extra.module} className="border-b border-line py-4">
+                    <div key={extra.module} className="border-b border-line py-5">
                       <div className="flex items-baseline justify-between gap-4">
                         <dt className="text-[16px] font-medium">{extra.label}</dt>
-                        <dd className="text-[15px] tabular-nums text-foreground">
-                          {money(extra.priceCents)}/mês
+                        <dd className="shrink-0 text-[16px] font-medium text-foreground tabular-nums">
+                          {money(extra.priceCents)}<span className="ml-1 text-[13px] font-normal text-muted-foreground">/mês</span>
                         </dd>
                       </div>
                       {extraModuleDescriptions[extra.module] && (
@@ -190,15 +195,15 @@ export default async function PlanosPage() {
                     </div>
                   ))
                 ) : (
-                  <div className="border-b border-line py-4 text-[14.5px] text-muted-foreground">
+                  <div className="border-b border-line py-5 text-[14.5px] text-muted-foreground">
                     Publicações do DJEN por OAB, Modelos de petições e Calculadoras jurídicas disponíveis na área de planos do escritório.
                   </div>
                 )}
               </dl>
             </div>
-            <p className="mt-6 text-[13.5px] text-muted-foreground">
+            <p className="mt-8 text-[13.5px] text-muted-foreground">
               Dúvidas sobre migração ou plano para seu escritório? Escreva para{" "}
-              <a href={`mailto:${BRAND_CONTACT_EMAIL}`} className="underline underline-offset-4">
+              <a href={`mailto:${BRAND_CONTACT_EMAIL}`} className="text-foreground underline decoration-[var(--jx-paper-line-strong)] underline-offset-4 hover:decoration-foreground">
                 {BRAND_CONTACT_EMAIL}
               </a>
               .
@@ -206,17 +211,18 @@ export default async function PlanosPage() {
           </div>
         </section>
 
-        <section aria-labelledby="planos-faq-title" className="mt-16 border-t border-line pt-12">
-          <h2 id="planos-faq-title" className="text-[28px] leading-tight tracking-[-0.02em] sm:text-[34px]">
+        <section aria-labelledby="planos-faq-title" className="mt-20 border-t border-[var(--jx-paper-line-strong)] pt-14">
+          <p className="jx-label text-muted-foreground">Dúvidas comuns</p>
+          <h2 id="planos-faq-title" className="jx-display mt-3 text-[clamp(30px,4vw,60px)] text-[var(--jx-paper-ink)]">
             Perguntas frequentes sobre planos e pagamento
           </h2>
-          <dl className="mt-8 border-t border-line">
+          <dl className="mt-10 border-t border-line">
             {faqs.map(({ q, a }) => (
               <div
                 key={q}
-                className="grid gap-2 border-b border-line py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12"
+                className="grid gap-3 border-b border-line py-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12"
               >
-                <dt className="text-[18px] leading-snug tracking-[-0.015em]">{q}</dt>
+                <dt className="text-[19px] leading-snug font-medium tracking-[-0.015em]">{q}</dt>
                 <dd className="max-w-[60ch] text-[15.5px] leading-relaxed text-muted-foreground">{a}</dd>
               </div>
             ))}

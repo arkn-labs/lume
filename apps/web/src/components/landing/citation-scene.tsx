@@ -174,7 +174,7 @@ function CloudIntro() {
           <img src="/landing/nuvens-2560.webp" srcSet="/landing/nuvens-1280.webp 1280w, /landing/nuvens-2560.webp 2560w" sizes="100vw" alt=""
             loading="lazy" decoding="async" className="jx-cover jx-sway" />
         </div>
-        <div className="absolute inset-0 bg-[rgb(237_238_234/0.34)]" />
+        <div className="absolute inset-0 bg-[rgb(244_244_240/0.36)]" />
         <div className={cn("relative flex flex-col justify-center gap-10 px-[var(--jx-gutter)] text-[var(--jx-paper-ink)]", motion && "h-full pt-16")}>
           <h2 id="citacoes-title" data-intro-title className="jx-display max-w-[16ch] text-[clamp(42px,7.4vw,132px)]">
             Cada citação marcada antes do protocolo
@@ -254,7 +254,7 @@ export function LandingCitationProof() {
           </div>
 
           {/* Review column: mirrors `document/checked-citations.tsx` and `citation-summary.tsx`. */}
-          <div className="jx-dark flex min-w-0 flex-col p-5 sm:p-8 lg:p-10" style={officeGround}>
+          <div className="flex min-w-0 flex-col border border-border bg-pane p-5 sm:p-8 lg:border-l-0 lg:p-10" style={officeGround}>
             <div>
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-[17px] leading-snug font-medium tracking-[-0.015em]">Citações</h3>

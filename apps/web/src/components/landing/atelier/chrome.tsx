@@ -34,9 +34,9 @@ export function SmoothScroll() {
 }
 
 /**
- * The opening curtain: the mark and the name, then the page. Pure CSS, so a slow script never holds
- * the page; the boot line before it skips it after the first visit in the tab, and reduced motion
- * never shows it.
+ * The opening curtain: the mark and the name on daylight paper, then the page. Pure CSS, so a slow
+ * script never holds the page; the boot line before it skips it after the first visit in the tab,
+ * and reduced motion never shows it.
  */
 export function Curtain() {
   return (
@@ -44,20 +44,11 @@ export function Curtain() {
       <script dangerouslySetInnerHTML={{ __html: "try{sessionStorage.getItem('jx-seen')?document.documentElement.setAttribute('data-jx-seen',''):sessionStorage.setItem('jx-seen','1')}catch(e){}" }} />
       <div className="jx-curtain" aria-hidden="true">
         <div className="flex flex-col items-center">
-          <span data-mark className="text-[var(--jx-pearl)]"><LumeLogo className="h-14" /></span>
+          <span data-mark className="text-[var(--jx-paper-ink)]"><LumeLogo className="h-14" /></span>
           <span data-word className="mt-6 pl-[0.32em] text-[15px] font-medium uppercase">Justisia</span>
         </div>
       </div>
     </>
-  );
-}
-
-/** The six-column grid drawn over every scene. */
-export function GridOverlay() {
-  return (
-    <div className="jx-grid" aria-hidden="true">
-      {Array.from({ length: 6 }, (_, index) => <span key={index} />)}
-    </div>
   );
 }
 
@@ -79,40 +70,55 @@ export function ScrollProgress() {
     return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); };
   }, []);
   return (
-    <div aria-hidden="true" className="fixed top-1/2 right-[calc(var(--jx-gutter)/2)] z-[46] hidden h-[34vh] w-px translate-x-1/2 -translate-y-1/2 bg-white/15 mix-blend-difference md:block">
-      <div ref={bar} className="h-full w-full origin-top scale-y-0 bg-white" />
+    <div aria-hidden="true" className="fixed top-1/2 right-[calc(var(--jx-gutter)/2)] z-[46] hidden h-[34vh] w-px translate-x-1/2 -translate-y-1/2 bg-[rgb(14_20_32/0.14)] md:block">
+      <div ref={bar} className="h-full w-full origin-top scale-y-0 bg-[var(--jx-paper-ink)]" />
     </div>
   );
 }
 
 /**
- * The page's header: clear over the hero's painting, ink once the page moves. "Entrar" and "Criar
- * conta" bring the person back to the access card in the hero (`#acesso`, `data-access`).
+ * The page's header: frosted daylight paper once the page moves (or immediately on subpages).
+ * "Entrar" and "Criar conta" open `/sign-in` and `/sign-up`.
  */
-export function SiteHeader() {
-  const [solid, setSolid] = useState(false);
+export function SiteHeader({ variant = "hero" }: { variant?: "hero" | "page" }) {
+  const [scrolled, setScrolled] = useState(variant === "page");
   useEffect(() => {
-    const sync = () => setSolid(window.scrollY > 60);
+    if (variant === "page") return;
+    const sync = () => setScrolled(window.scrollY > 48);
     sync();
     window.addEventListener("scroll", sync, { passive: true });
     return () => window.removeEventListener("scroll", sync);
-  }, []);
+  }, [variant]);
+
+  const solid = variant === "page" || scrolled;
+  const hrefFor = (href: string) => {
+    if (variant === "hero") return href;
+    return href === "#planos" ? "/planos" : `/${href}`;
+  };
+
   return (
-    <header className={cn("fixed inset-x-0 top-0 z-50 border-b pt-[env(safe-area-inset-top)] transition-[background-color,border-color,backdrop-filter] duration-500",
-      solid ? "border-[var(--jx-line)] bg-[rgb(10_14_22/0.78)] backdrop-blur-md" : "border-transparent")}>
+    <header className={cn(
+      variant === "hero" ? "fixed inset-x-0 top-0" : "sticky top-0",
+      "z-50 border-b pt-[env(safe-area-inset-top)] transition-[background-color,border-color,backdrop-filter] duration-500 print:hidden",
+      solid
+        ? "border-[var(--jx-paper-line)] bg-[rgb(244_244_240/0.88)] backdrop-blur-md"
+        : "border-transparent bg-[linear-gradient(180deg,rgb(244_244_240/0.76)_0%,rgb(244_244_240/0.28)_72%,transparent_100%)]",
+    )}>
       <div className="flex h-16 items-center justify-between gap-4 px-[var(--jx-gutter)]">
-        <Link prefetch={false} href="/" aria-label="Justisia, início" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] text-[var(--jx-pearl)]">
+        <Link prefetch={false} href="/" aria-label="Justisia, início" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] text-[var(--jx-paper-ink)]">
           <LumeLogo className="h-6" />
           <span>Justisia</span>
         </Link>
         <nav aria-label="Seções" className="hidden items-center gap-1.5 lg:flex">
           {NAV_ITEMS.map(item => (
-            <a key={item.href} href={item.href} className="jx-chip text-[12.5px] font-medium">{item.label}</a>
+            <Link key={item.href} prefetch={false} href={hrefFor(item.href)} className="jx-chip bg-[rgb(244_244_240/0.55)] text-[12.5px] font-medium backdrop-blur-[2px]">
+              {item.label}
+            </Link>
           ))}
         </nav>
         <nav aria-label="Acesso" className="flex items-center gap-2">
-          <a href="#acesso" data-access="entrar" className="jx-chip hidden text-[12.5px] font-medium sm:inline-flex">Entrar</a>
-          <a href="#acesso" data-access="criar" className="jx-button jx-button-sky min-h-11 px-3.5 text-[12.5px] font-semibold md:min-h-8">Criar conta</a>
+          <Link prefetch={false} href="/sign-in" className="jx-chip hidden bg-[rgb(244_244_240/0.65)] text-[12.5px] font-medium backdrop-blur-[2px] sm:inline-flex">Entrar</Link>
+          <Link prefetch={false} href="/sign-up" className="jx-button jx-button-ink min-h-11 px-3.5 text-[12.5px] font-medium md:min-h-8">Criar conta</Link>
         </nav>
       </div>
     </header>

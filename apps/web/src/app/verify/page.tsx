@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: '#0063B8' };
+export const viewport: Viewport = { themeColor: '#F4F4F0' };
 
 export default async function Verify() {
   await connection();

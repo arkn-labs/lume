@@ -17,7 +17,7 @@ import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
 import { OfficeTopbar } from './office-topbar';
-import { canonicalCanvasHref, isHomeHref } from '@/lib/lume-workspace';
+import { canonicalCanvasHref, isHomeHref, openPanelMode } from '@/lib/lume-workspace';
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 
 type Feedback = { open: boolean; view: 'form' | 'history' };
@@ -104,7 +104,7 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
     if (from?.isConnected && from.offsetParent !== null) from.focus();
     else document.getElementById('main-content')?.focus();
   };
-  const toggleSig = () => shell.setPanelMode(state.mode === 'collapsed' ? 'floating' : 'collapsed');
+  const toggleSig = () => shell.setPanelMode(state.mode === 'collapsed' ? openPanelMode(state.href) : 'collapsed');
   function openNotifications(from: HTMLElement) { opener.current = from; setNotifications(true); }
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 

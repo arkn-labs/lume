@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLumeState, useLumeWorkspace } from './workspace-context';
-import { resourceKey, type CanvasResource, type PanelMode } from '@/lib/lume-workspace';
+import { openPanelMode, resourceKey, type CanvasResource, type PanelMode } from '@/lib/lume-workspace';
 import type { CanvasSubject, LumeActivity, Shell } from '@/components/shell/shell-context';
 import { followModules, initialFollow } from '@/components/shell/module-tabs';
 
@@ -37,11 +37,12 @@ export function useRedesignShellState(): { shell: Shell } {
     for (const resource of stale) controller.dispatch({ type: 'close', key: resourceKey(resource) });
   }, [controller, state.tabs, state.resource]);
 
-  // Opening the conversation puts it in a side panel (~1/3) beside Início or the active module;
-  // already on screen, it keeps its layout. Folding it gives the canvas the whole area.
+  // Opening the conversation expands in place over Início (`focused`) or docks beside any other
+  // module or document (`floating`); already on screen, it keeps its layout. Folding it gives the
+  // canvas the whole area.
   const setPanel = useCallback<Shell['setPanel']>(next => {
     const current = controller.getSnapshot();
-    controller.dispatch({ type: 'mode', mode: next === 'collapsed' ? 'collapsed' : current.mode !== 'collapsed' ? current.mode : 'floating' });
+    controller.dispatch({ type: 'mode', mode: next === 'collapsed' ? 'collapsed' : current.mode !== 'collapsed' ? current.mode : openPanelMode(current.href) });
     controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : 'chat' });
     requestAnimationFrame(() => {
       const target = next !== 'collapsed' ? document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel') : document.getElementById('main-content');

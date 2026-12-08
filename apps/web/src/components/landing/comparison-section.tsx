@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CheckIcon } from "@/components/ui/icons";
-import { quietLink } from "@/components/landing/public-frame";
 
 export const COMPARISON_ROWS = [
   {
@@ -42,75 +41,74 @@ export const COMPARISON_ROWS = [
 
 /**
  * Sober process comparison between Justisia and generic AI subscriptions (ChatGPT, Claude),
- * styled on the landing's list-of-facts hairlines without marketing hype or unverified claims.
+ * styled in the landing's daylight atelier hairline grid.
  */
 export function LandingComparison({ showLinks = true }: { showLinks?: boolean }) {
   return (
-    <section id="comparativo" aria-labelledby="comparativo-title" className="scroll-mt-24 px-5 py-24 sm:px-8 lg:py-32">
-      <div className="mx-auto max-w-[1240px]">
-        <div className="max-w-[62ch]">
-          <h2 id="comparativo-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">
-            Justisia e assinaturas genéricas de IA (ChatGPT, Claude)
-          </h2>
-          <p className="mt-5 text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">
-            Um chat genérico gera texto solto fora da sua rotina. Na Justisia, todo o escritório funciona integrado ao lado de uma agente jurídica capaz de atuar em todas as áreas do caso — da leitura dos autos e conferência na fonte até os prazos, o Word do escritório e a assinatura do cliente.
-          </p>
-        </div>
-
-        <div className="mt-12 rounded-[12px] border border-border bg-card/65 px-5 sm:px-7 lg:mt-16">
-          <div
-            aria-hidden="true"
-            className="hidden border-b border-line py-4 text-[13px] font-medium text-muted-foreground md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,4.5fr)_minmax(0,4.5fr)] md:gap-10"
-          >
-            <span>Etapa</span>
-            <span className="text-foreground">Na Justisia</span>
-            <span>No ChatGPT, Claude ou IA genérica</span>
-          </div>
-
-          <dl>
-            {COMPARISON_ROWS.map((row) => (
-              <div
-                key={row.topic}
-                className="grid gap-4 border-b border-line py-6 md:grid-cols-[minmax(0,3fr)_minmax(0,4.5fr)_minmax(0,4.5fr)] md:gap-10"
-              >
-                <dt className="text-[18px] leading-snug tracking-[-0.015em] text-balance lg:text-[19px]">
-                  {row.topic}
-                </dt>
-                <dd className="flex items-start gap-2.5 text-[15.5px] leading-relaxed text-pretty text-foreground">
-                  <CheckIcon className="mt-1 size-4 shrink-0 text-success-ink" aria-hidden="true" />
-                  <span>
-                    <span className="mb-0.5 block text-[12.5px] font-medium text-muted-foreground md:hidden">
-                      Na Justisia
-                    </span>
-                    {row.justisia}
-                  </span>
-                </dd>
-                <dd className="pl-6.5 text-[15.5px] leading-relaxed text-pretty text-muted-foreground md:pl-0">
-                  <span className="mb-0.5 block text-[12.5px] font-medium text-subtle-foreground md:hidden">
-                    No ChatGPT, Claude ou IA genérica
-                  </span>
-                  {row.generic}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        {showLinks && (
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            <span className="mr-2 text-[14px] text-muted-foreground">Veja o comparativo detalhado:</span>
-            <Link href="/justisia-vs-chatgpt" className={quietLink}>
-              Justisia vs. ChatGPT →
-            </Link>
-            <Link href="/justisia-vs-claude" className={quietLink}>
-              Justisia vs. Claude →
-            </Link>
-            <Link href="/conferencia-de-citacoes" className={quietLink}>
-              Conferência de citações na fonte →
-            </Link>
-          </div>
-        )}
+    <section id="comparativo" aria-labelledby="comparativo-title" className="scroll-mt-24 px-[var(--jx-gutter)] py-20 lg:py-28">
+      <div className="max-w-[66ch]">
+        <p className="jx-label text-muted-foreground">Quadro comparativo</p>
+        <h2 id="comparativo-title" className="jx-display mt-4 text-[clamp(32px,4.4vw,72px)] text-[var(--jx-paper-ink)]">
+          Justisia e assinaturas genéricas de IA (ChatGPT, Claude)
+        </h2>
+        <p className="mt-6 text-[16.5px] leading-relaxed text-pretty text-muted-foreground lg:text-[17.5px]">
+          Um chat genérico gera texto solto fora da sua rotina. Na Justisia, todo o escritório funciona integrado ao lado de uma agente jurídica capaz de atuar em todas as áreas do caso — da leitura dos autos e conferência na fonte até os prazos, o Word do escritório e a assinatura do cliente.
+        </p>
       </div>
+
+      <div className="mt-14 lg:mt-16">
+        <div
+          aria-hidden="true"
+          className="hidden border-b border-[var(--jx-paper-line-strong)] pb-4 md:grid md:grid-cols-6 md:gap-x-[var(--jx-gutter)]"
+        >
+          <span className="jx-label col-span-2 text-subtle-foreground">Etapa</span>
+          <span className="jx-label col-span-2 text-[var(--jx-sky-deep)]">Na Justisia</span>
+          <span className="jx-label col-span-2 text-subtle-foreground">No ChatGPT, Claude ou IA genérica</span>
+        </div>
+
+        <dl>
+          {COMPARISON_ROWS.map((row) => (
+            <div
+              key={row.topic}
+              className="grid gap-4 border-b border-line py-7 md:grid-cols-6 md:gap-x-[var(--jx-gutter)]"
+            >
+              <dt className="text-[clamp(19px,1.7vw,24px)] leading-[1.16] font-medium tracking-[-0.025em] text-balance text-foreground md:col-span-2">
+                {row.topic}
+              </dt>
+              <dd className="flex items-start gap-2.5 text-[15.5px] leading-relaxed text-pretty text-foreground md:col-span-2">
+                <CheckIcon className="mt-1 size-4 shrink-0 text-[var(--jx-sky-deep)]" aria-hidden="true" />
+                <span>
+                  <span className="jx-label mb-1.5 block text-[var(--jx-sky-deep)] md:hidden">
+                    Na Justisia
+                  </span>
+                  {row.justisia}
+                </span>
+              </dd>
+              <dd className="pl-6.5 text-[15.5px] leading-relaxed text-pretty text-muted-foreground md:col-span-2 md:pl-0">
+                <span className="jx-label mb-1.5 block text-subtle-foreground md:hidden">
+                  No ChatGPT, Claude ou IA genérica
+                </span>
+                {row.generic}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      {showLinks && (
+        <div className="mt-10 flex flex-wrap items-center gap-2">
+          <span className="mr-2 text-[14px] text-muted-foreground">Veja o comparativo detalhado:</span>
+          <Link prefetch={false} href="/justisia-vs-chatgpt" className="jx-chip text-[13px] font-medium">
+            Justisia vs. ChatGPT →
+          </Link>
+          <Link prefetch={false} href="/justisia-vs-claude" className="jx-chip text-[13px] font-medium">
+            Justisia vs. Claude →
+          </Link>
+          <Link prefetch={false} href="/conferencia-de-citacoes" className="jx-chip text-[13px] font-medium">
+            Conferência de citações na fonte →
+          </Link>
+        </div>
+      )}
     </section>
   );
 }
