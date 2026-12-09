@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { addPlainDays, zonedDateTimeInput, zonedDayBounds, zonedIso } from '@/lib/typesafe/agenda-time';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import { selectStyle } from '@/lib/agenda-client';
@@ -10,8 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CalendarBlankIcon, PlusIcon, UsersIcon } from '@/components/ui/icons';
+import { ArrowsClockwiseIcon, CalendarBlankIcon, CaretDownIcon, PlusIcon, UsersIcon } from '@/components/ui/icons';
 import { ChoiceGroup } from '@/components/canvas/canvas-controls';
+import { Hint } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { googleCall, GoogleConnectionNotice, type GoogleStatus, useGoogleAction } from './client';
 
 const quiet = 'h-[30px] text-[13px] text-muted-foreground max-md:h-11';
@@ -55,6 +57,7 @@ const syncLabels:Record<Event['syncState'],string>={
   synced:'Sincronizado',pending_push:'Enviando ao Google',conflict:'Conflito para revisar',
   remote_deleted:'Removido no Google',permission_lost:'Permissão removida',failed:'Falha de sincronização',
 };
+const synced='Pedido enviado ao Google. Os eventos chegam em até 1 minuto.';
 
 export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:string}) {
   const {run,approvalDialog}=useGoogleAction();
@@ -72,9 +75,18 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
   const [failure,setFailure]=useState('');
   const [notice,setNotice]=useState('');
   const [revision,setRevision]=useState(0);
+  // Unsaved checkbox changes survive the re-reads that follow a sync.
+  const edited=useRef(false);
+  const followUps=useRef<number[]>([]);
   const zone=zoneNow();
   const enabled=Boolean(status?.configured&&status.modules.some(m=>m.module==='calendar'&&m.rolledOut&&m.enabledByOffice&&m.granted));
   const refresh=useCallback(()=>setRevision(value=>value+1),[]);
+  // Google jobs run every minute: read again while a requested sync is likely landing.
+  const followUp=useCallback(()=>{
+    for(const timer of followUps.current)window.clearTimeout(timer);
+    followUps.current=[20_000,45_000,75_000].map(delay=>window.setTimeout(refresh,delay));
+  },[refresh]);
+  useEffect(()=>()=>{for(const timer of followUps.current)window.clearTimeout(timer);},[]);
   useEffect(()=>{
     let active=true;
     googleCall<GoogleStatus>('status').then(value=>{if(active)setStatus(value);})
@@ -86,7 +98,7 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
     if(!enabled)return;
     let active=true;
     googleCall<CapabilityOutput<'k5_calendar_list_calendars'>>('calendars').then(value=>{
-      if(active){setCalendars(value.calendars);setSelection(value.calendars.filter(c=>c.selected).map(c=>c.id));}
+      if(active){setCalendars(value.calendars);setSelection(current=>edited.current?current:value.calendars.filter(c=>c.selected).map(c=>c.id));}
     }).catch(error=>{if(active)setFailure(errorText(error));});
     return()=>{active=false;};
   },[enabled,revision]);
@@ -132,13 +144,16 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
     setBusy(true);setFailure('');
     try{
       const value=await googleCall<CapabilityOutput<'k5_calendar_select_calendars'>>('calendars-select',{calendarIds:selection});
-      setCalendars(value.calendars);setNotice('Calendários selecionados. A sincronização foi solicitada.');refresh();
+      edited.current=false;setCalendars(value.calendars);setSelection(value.calendars.filter(c=>c.selected).map(c=>c.id));
+      setNotice(synced);refresh();followUp();
     }catch(error){setFailure(errorText(error));}
     finally{setBusy(false);}
   }
-  async function sync() {
-    setBusy(true);setFailure('');
-    try{await googleCall('calendar-sync');setNotice('Sincronização solicitada. Os eventos aparecerão após a atualização.');refresh();}
+  /** Atualizar: with the calendar connected, asks Google again (calendar list and selected calendars), then re-reads. */
+  async function update() {
+    if(section==='shared'||!enabled){refresh();return;}
+    setBusy(true);setFailure('');setNotice('');
+    try{await googleCall('calendar-sync');setNotice(synced);refresh();followUp();}
     catch(error){setFailure(errorText(error));}
     finally{setBusy(false);}
   }
@@ -216,27 +231,41 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
   if(!status&&loading)return <p role="status" className="py-3 text-[13.5px] text-muted-foreground">Carregando Agenda Google…</p>;
   if(!status)return <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{failure||'Não foi possível carregar a Agenda Google.'}</p>
     <Button variant="outline" onClick={()=>window.location.reload()}>Tentar novamente</Button></div>;
+  const chosen=calendars.filter(c=>c.selected).length;
+  const changed=selection.length!==chosen||selection.some(id=>!calendars.some(c=>c.id===id&&c.selected));
+  // A re-read keeps the rows on screen; only a first load with nothing to show says so.
+  const shown=section==='shared'?shared.length:events.length;
   return <div className="flex min-w-0 flex-col gap-5 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <ChoiceGroup label="Agendas pessoais" value={section} onChange={setSection} options={[{value:'mine',label:'Minha agenda'},{value:'shared',label:'Compartilhados com o escritório'}]}/>
-      <div className="flex flex-wrap gap-2"><Button variant="ghost" className={quiet} disabled={busy} onClick={refresh}>Atualizar</Button>
-        {section==='mine'&&enabled&&<Button variant="ghost" className={quiet} disabled={busy} onClick={()=>void sync()}>Sincronizar</Button>}
-        {section==='mine'&&enabled&&calendars.some(c=>c.selected&&!c.readOnly)&&<Button variant="outline" className="[&_svg]:size-3.5" disabled={busy} onClick={startNew}><PlusIcon aria-hidden="true"/>Novo evento</Button>}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        {section==='mine'&&enabled&&calendars.some(c=>c.selected&&!c.readOnly)&&<Button variant="outline" className="[&_svg]:size-3.5" disabled={busy} onClick={startNew}><PlusIcon aria-hidden="true"/>Novo evento</Button>}
+        {(section==='shared'||enabled)&&<Hint label="Atualizar"><Button variant="ghost" size="icon-sm" aria-label="Atualizar" className="text-muted-foreground" disabled={busy} onClick={()=>void update()}>
+          <ArrowsClockwiseIcon aria-hidden="true" className={cn('size-3.5',busy&&'animate-spin motion-reduce:animate-none')}/></Button></Hint>}
+      </div>
     </div>
     {failure&&<p role="alert" className="text-[13.5px] text-destructive">{failure}</p>}
     {notice&&<p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
-    {section==='mine'&&enabled&&<section aria-label="Calendários Google" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-[17px] tracking-[-0.01em]">Calendários</h3>
-        <Button variant="ghost" className={quiet} disabled={busy} onClick={()=>void select()}>Salvar seleção</Button></div>
-      {calendars.length===0?<p className="text-[13.5px] text-muted-foreground">Nenhum calendário carregado. Sincronize para buscar os calendários da sua conta.</p>
-        :<div className="flex flex-col">{calendars.map(calendar=><label key={calendar.id} className="flex min-h-11 items-center gap-3 text-[13.5px] md:min-h-9">
-          <input type="checkbox" checked={selection.includes(calendar.id)} onChange={e=>setSelection(current=>e.target.checked?[...current,calendar.id]:current.filter(id=>id!==calendar.id))}
-            className="size-4 accent-primary"/><span className="min-w-0 flex-1 truncate">{calendar.summary}</span>
-          <span className="text-xs text-muted-foreground">{calendar.readOnly?'Somente leitura':calendar.syncState==='error'?'Erro de sincronização':calendar.selected?'Selecionado':'Não selecionado'}</span>
-        </label>)}</div>}
-    </section>}
+    {section==='mine'&&enabled&&(calendars.length===0
+      ?<p className="text-[13.5px] text-muted-foreground">Nenhum calendário ainda. Use Atualizar para buscar no Google.</p>
+      // With nothing chosen the list is open, since nothing syncs until a calendar is saved; afterwards it folds away.
+      :<details open={chosen===0} className="group">
+        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm text-[13.5px] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 [&::-webkit-details-marker]:hidden">
+          <CaretDownIcon aria-hidden="true" className="size-3.5 -rotate-90 text-muted-foreground transition-transform duration-150 ease-(--ease) group-open:rotate-0"/>
+          {chosen===0?'Escolha os calendários para sincronizar':`Calendários sincronizados · ${chosen}`}
+        </summary>
+        <div className="flex flex-col gap-2 pt-1">
+          <div className="flex flex-col">{calendars.map(calendar=><label key={calendar.id} className="flex min-h-11 items-center gap-3 text-[13.5px] md:min-h-9">
+            <input type="checkbox" checked={selection.includes(calendar.id)} onChange={e=>{edited.current=true;const checked=e.target.checked;setSelection(current=>checked?[...current,calendar.id]:current.filter(id=>id!==calendar.id));}}
+              className="size-4 accent-primary"/><span className="min-w-0 flex-1 truncate">{calendar.summary}</span>
+            {(calendar.readOnly||calendar.syncState==='error')&&<span className={cn('text-xs',calendar.syncState==='error'?'text-destructive':'text-muted-foreground')}>{calendar.syncState==='error'?'Erro de sincronização':'Somente leitura'}</span>}
+          </label>)}</div>
+          <Button variant={changed?'default':'outline'} className="self-start" disabled={busy||!changed} onClick={()=>void select()}>Salvar seleção</Button>
+        </div>
+      </details>)}
     {section==='mine'&&!enabled?<GoogleConnectionNotice status={status} module="calendar"/>
-      :loading?<p role="status" className="py-3 text-[13.5px] text-muted-foreground">Carregando eventos…</p>
+      :section==='mine'&&chosen===0?null
+      :loading&&!shown?<p role="status" className="py-3 text-[13.5px] text-muted-foreground">Carregando eventos…</p>
       :section==='shared'
         ?shared.length===0?<p className="py-3 text-[13.5px] text-muted-foreground">Nenhum evento foi compartilhado com o escritório neste dia.</p>
           :<div className="flex flex-col gap-0.5">{shared.map(item=><article key={item.id} className={row}>

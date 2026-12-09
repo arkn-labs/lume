@@ -6,7 +6,7 @@ import { testDb } from './test-setup';
 import { googleFixture, installFakeGoogle, respond, setRule } from './google-fixture';
 import { setGoogleTransport } from '../src/lib/google/transport';
 import { cancelEvent, createEvent, getEvent, listCalendars, listEvents, listShared, selectCalendars, shareEvent, updateEvent } from '../src/lib/google/calendar/service';
-import { acceptCalendarNotification, syncCalendar } from '../src/lib/google/calendar/sync';
+import { acceptCalendarNotification, refreshCalendarList, syncCalendar } from '../src/lib/google/calendar/sync';
 import type { GoogleJob } from '../src/lib/google/jobs';
 import { recordingWriter, personRequestContext } from './shared-writing-fixture';
 import { runCapability } from '../src/lib/agent-tools';
@@ -316,6 +316,38 @@ test('incremental sync keeps page cursor until last page and handles 410 with fu
   assert.equal(rows[0].end_date,'2026-09-25');
   assert.equal(rows.find(row=>row.google_event_id==='old-cancelled')?.sync_state,'synced');
   assert.equal(rows.find(row=>row.google_event_id==='old-cancelled')?.status,'cancelled');
+});
+test('first calendar list selects and queues only a new primary calendar; a later list keeps the person deselection',async()=>{
+  const owner=await googleFixture({modules:['calendar'],grantedModules:['calendar']});
+  const fake=installFakeGoogle();
+  fake.on('GET',/\/calendar\/v3\/users\/me\/calendarList$/,()=>respond(200,{items:[
+    {id:'person@example.com',summary:'Pessoal',accessRole:'owner',primary:true},
+    {id:'team@group.calendar.google.com',summary:'Equipe',accessRole:'reader'},
+  ]}));
+  async function listJob():Promise<GoogleJob> {
+    const id=randomUUID(),lease=randomUUID();
+    await testDb.prepare(`INSERT INTO google_job(id,office_id,user_id,connection_id,kind,status,lease_token,lease_until)
+      VALUES(?,?,?,?,'calendar_list','running',?,?)`).run(id,owner.officeId,owner.userId,owner.connectionId,lease,new Date(Date.now()+120000).toISOString());
+    return {id,office_id:owner.officeId,user_id:owner.userId,connection_id:owner.connectionId,kind:'calendar_list',runtime:'edge',
+      subject_id:null,dedupe_key:null,status:'running',attempts:1,lease_token:lease,checkpoint_json:null,run_after:new Date().toISOString()};
+  }
+  await refreshCalendarList(await listJob(),testDb);
+  const rows=await testDb.prepare('SELECT id,google_calendar_id,selected,sync_state FROM google_calendar WHERE connection_id=? ORDER BY is_primary DESC')
+    .all<{id:string;google_calendar_id:string;selected:number;sync_state:string}>(owner.connectionId);
+  assert.deepEqual(rows.map(({google_calendar_id,selected,sync_state})=>({google_calendar_id,selected,sync_state})),[
+    {google_calendar_id:'person@example.com',selected:1,sync_state:'pending'},
+    {google_calendar_id:'team@group.calendar.google.com',selected:0,sync_state:'idle'},
+  ]);
+  const primaryId=rows[0].id;
+  const syncJobs=()=>testDb.prepare("SELECT subject_id,dedupe_key,status FROM google_job WHERE connection_id=? AND kind='calendar_sync'")
+    .all<{subject_id:string;dedupe_key:string;status:string}>(owner.connectionId);
+  assert.deepEqual(await syncJobs(),[{subject_id:primaryId,dedupe_key:`calendar-sync:${primaryId}`,status:'queued'}]);
+  // The queued sync ran; then the person deselected the primary calendar.
+  await testDb.prepare("UPDATE google_job SET status='succeeded' WHERE connection_id=? AND kind='calendar_sync'").run(owner.connectionId);
+  await selectCalendars(owner.context,{calendarIds:[]});
+  await refreshCalendarList(await listJob(),testDb);
+  assert.deepEqual(await testDb.prepare('SELECT selected FROM google_calendar WHERE id=?').get<{selected:number}>(primaryId),{selected:0});
+  assert.deepEqual((await syncJobs()).map(job=>job.status),['succeeded']);
 });
 test('push requires matching channel, resource and secret; duplicate notifications dedupe jobs',async()=>{
   const owner=await fixture();

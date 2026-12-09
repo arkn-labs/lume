@@ -34,12 +34,22 @@ export async function refreshCalendarList(job: GoogleJob, db: Database = databas
           .run(connection.id,entry.id);
         continue;
       }
-      await db.prepare(`INSERT INTO google_calendar(id,office_id,user_id,connection_id,google_calendar_id,summary,time_zone,access_role,is_primary)
-        VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(connection_id,google_calendar_id) DO UPDATE SET
-        summary=EXCLUDED.summary,time_zone=EXCLUDED.time_zone,access_role=EXCLUDED.access_role,is_primary=EXCLUDED.is_primary,
-        sync_state=CASE WHEN google_calendar.sync_state='removed' THEN 'pending' ELSE google_calendar.sync_state END,updated_at=CURRENT_TIMESTAMP`)
-        .run(randomUUID(),job.office_id,job.user_id,connection.id,entry.id,entry.summary??'',entry.timeZone??null,
-          ['owner','writer','writerWithoutPrivateAccess','reader','freeBusyReader'].includes(entry.accessRole??'')?entry.accessRole:'reader',entry.primary?1:0);
+      const role=['owner','writer','writerWithoutPrivateAccess','reader','freeBusyReader'].includes(entry.accessRole??'')?entry.accessRole:'reader';
+      const primary=entry.primary?1:0;
+      // A primary calendar seen for the first time starts selected and syncs like a chosen one; a stored row keeps the person's choice.
+      const created=await db.prepare(`INSERT INTO google_calendar(id,office_id,user_id,connection_id,google_calendar_id,summary,time_zone,access_role,is_primary,selected,sync_state)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(connection_id,google_calendar_id) DO NOTHING RETURNING id`)
+        .get<{id:string}>(randomUUID(),job.office_id,job.user_id,connection.id,entry.id,entry.summary??'',entry.timeZone??null,role,primary,
+          primary,primary?'pending':'idle');
+      if(created){
+        if(primary)await enqueueGoogleJob({officeId:job.office_id,userId:job.user_id,connectionId:connection.id,
+          kind:'calendar_sync',subjectId:created.id,dedupeKey:`calendar-sync:${created.id}`},db);
+        continue;
+      }
+      await db.prepare(`UPDATE google_calendar SET summary=?,time_zone=?,access_role=?,is_primary=?,
+        sync_state=CASE WHEN sync_state='removed' THEN 'pending' ELSE sync_state END,updated_at=CURRENT_TIMESTAMP
+        WHERE connection_id=? AND google_calendar_id=?`)
+        .run(entry.summary??'',entry.timeZone??null,role,primary,connection.id,entry.id);
     }
     pageToken=page.nextPageToken;
     await checkpointGoogleJob(job,{pageToken,seenIds:[...seen]},db);

@@ -80,7 +80,7 @@ Convites chegam à conta existente e oferecem um link. Endereços sem conta exig
 ## Tarefas e Agenda
 
 A [integração Google](../../docs/integracao-google.md) é opcional e usa OAuth independente
-do login. A aba Google pessoal sincroniza calendários escolhidos; a agenda do escritório
+do login. A origem Google da Agenda sincroniza os calendários escolhidos (o principal já começa escolhido numa conexão nova); a agenda do escritório
 continua separada. `/app/email` acessa Gmail; `/app/integrations` conecta cada serviço e reúne
 as regras do administrador em uma aba própria. O Cofre seleciona arquivos Drive e importa cópias
 para a Biblioteca, caso ou pasta abertos, com procedência. Execute `pnpm integrations:worker`

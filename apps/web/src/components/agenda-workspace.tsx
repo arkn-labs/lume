@@ -55,10 +55,19 @@ const situations = [{ value: 'open', label: 'Abertas' }, { value: 'completed', l
 const stageOptions = [{ value: '', label: 'Todos' }, ...Object.entries(stageLabels).map(([value, label]) => ({ value, label }))];
 const areaOptions = [{ value: '', label: 'Todas' }, ...legalAreas.map(area => ({ value: area, label: legalAreaLabels[area] }))];
 const layouts = [{ value: 'list', label: 'Ver em lista', icon: <ListBulletsIcon className="size-3.5" aria-hidden="true" /> }, { value: 'kanban', label: 'Ver em quadro', icon: <KanbanIcon className="size-3.5" aria-hidden="true" /> }] as const;
+type CalendarMode = 'office' | 'personal';
 const sources = [
-  { value: 'office', label: 'Escritório', hint: 'A agenda do escritório, com reuniões e tarefas ligadas a casos e clientes.' },
-  { value: 'personal', label: 'Google pessoal', hint: 'Mostra sua agenda Google. Conecte a conta em Integrações.' },
+  { value: 'office', label: 'Escritório', hint: 'Reuniões e tarefas do escritório.' },
+  { value: 'personal', label: 'Google', hint: 'Sua agenda Google pessoal.' },
 ] as const;
+// The source last chosen on this device; read after hydration, like the day.
+const SOURCE_KEY = 'k5-agenda-source';
+function storedSource(): CalendarMode | null {
+  try { const value = window.localStorage.getItem(SOURCE_KEY); return value === 'office' || value === 'personal' ? value : null; } catch { return null; }
+}
+function storeSource(value: CalendarMode) {
+  try { window.localStorage.setItem(SOURCE_KEY, value); } catch { /* storage unavailable: the choice lasts this visit */ }
+}
 
 const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 function savedNotice(editor: Editor, fallbackKind: 'task' | 'meeting') {
@@ -77,7 +86,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const view = initialView;
   const [taskLayout, setTaskLayout] = useState(initialTaskLayout);
   const board = view === 'tasks' && taskLayout === 'kanban';
-  const [calendarMode, setCalendarMode] = useState<'office' | 'personal'>(initialPersonalEventId ? 'personal' : 'office');
+  const [calendarMode, setCalendarMode] = useState<CalendarMode>(initialPersonalEventId ? 'personal' : 'office');
   const [calendarLayout, setCalendarLayout] = useState<'grade' | 'lista'>('grade');
   const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>('3d');
   const personal = view === 'calendar' && calendarMode === 'personal';
@@ -106,9 +115,17 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
 
   useEffect(() => {
     // Resolve the person's civil date after hydration, rather than using the server's timezone.
-    const frame = requestAnimationFrame(() => { setDay(localDate(new Date())); setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone); });
+    // The remembered source comes in the same frame, so the office lists never load for a Google choice.
+    const frame = requestAnimationFrame(() => {
+      setDay(localDate(new Date())); setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      const source = initialPersonalEventId ? null : storedSource();
+      if (source) setCalendarMode(source);
+    });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [initialPersonalEventId]);
+  function changeCalendarMode(mode: CalendarMode) {
+    setCalendarMode(mode); storeSource(mode);
+  }
 
   // The case, member and client choices every view shares; cached, so the other views open with them.
   const casesQuery = useCapabilityQuery('k5_vault_list_cases', {});
@@ -296,7 +313,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     </header>
     {view === 'clients' ? <OfficeNavigation module="office" view="clients">{searchField}</OfficeNavigation>
       : <OfficeNavigation module="calendar" view={view}>
-        {view === 'calendar' && <FilterMenu quiet showChoice label="Origem da agenda" value={calendarMode} options={sources} onChange={value => setCalendarMode(value as typeof calendarMode)} />}
+        {view === 'calendar' && <ChoiceGroup label="Origem da agenda" value={calendarMode} options={sources} onChange={changeCalendarMode} />}
         {!personal && searchField}
         {view === 'tasks' && <ChoiceGroup label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
       </OfficeNavigation>}
