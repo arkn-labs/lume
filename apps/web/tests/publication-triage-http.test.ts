@@ -120,6 +120,9 @@ test('the case triage API accepts only a trusted personal opt-in and never serve
   assert.equal((await patch('{"enabled":true}')).status, 403);
 
   await revokeModuleGrant(owner.userId, owner.officeId, grants[0]);
+  // A platform administrator opens every extra module without a grant; the office's own lock shows once that access ends.
+  assert.equal((await read(owner.cookie)).status, 200);
+  await testDb.prepare('DELETE FROM platform_admin WHERE user_id=?').run(owner.userId);
   const revoked = await read(owner.cookie);
   assert.equal(revoked.status, 403);
   assert.equal((await revoked.json()).code, 'MODULE_LOCKED');

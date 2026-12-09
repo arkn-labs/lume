@@ -80,7 +80,8 @@ const observability = { enabled: true, redact_query_string: true, logs: { enable
 test('Workers Logs and traces stay on with query strings redacted, in production and in previews', () => {
   const block = readFileSync('wrangler.jsonc', 'utf8').match(/"observability"\s*:\s*(\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\})/)?.[1];
   assert.ok(block, 'wrangler.jsonc declares observability');
-  assert.deepEqual(JSON.parse(block), observability);
+  // Production also forwards logs and traces to the datant destinations; previews keep them in Cloudflare only.
+  assert.deepEqual(JSON.parse(block), { ...observability, logs: { ...observability.logs, destinations: ['datant-logs'] }, traces: { ...observability.traces, destinations: ['datant-traces'] } });
 
   const profile: PreviewProfile = {
     name: 'example', accountId: 'a'.repeat(32), workerName: 'k5-staging', subdomain: 'k5-web',
