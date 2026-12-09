@@ -118,15 +118,20 @@ A agente executa suas ações diretamente, incluindo exclusões, envios, compart
 edição de documentos, sem confirmações obrigatórias no chat. As operações continuam verificando
 sessão, escritório, acesso ao recurso, versão e repetição de escritas. WebMCP conserva suas confirmações.
 
-Com modelos OpenAI ou Anthropic, a Justisia tem a busca na web do próprio provedor. Com os demais
-(Gemini inclusive, que não combina Google Search com ferramentas), `web_search` usa o Exa quando
-`EXA_API_KEY` está configurada; só a consulta sai do escritório, e as páginas devolvidas entram na
+Com modelos OpenAI ou Anthropic, a Justisia tem a busca na web do próprio provedor, configurada
+para o Brasil (`BR`). Com os demais (Gemini inclusive, que não combina Google Search com
+ferramentas), `web_search` usa o Exa com `userLocation: 'BR'` quando `EXA_API_KEY` está configurada
+e aceita `foco: 'jurisprudencia'` para restringir os resultados a domínios oficiais de tribunais
+brasileiros (`.jus.br`); só a consulta sai do escritório, e as páginas devolvidas entram na
 conferência de citações. Sem a chave, esses modelos ficam sem busca na web. Em pedidos de
-jurisprudência o modelo pesquisa com a própria `web_search` e envia os julgados encontrados a
-`k5_research_score_jurisprudence`: o Jev (modo **Pesquisa** em `/app/admin/ai`) mede a aderência de
-cada um ao caso (0 a 4) e se a página é decisão judicial, e o código confere se o link veio de uma
-busca da conversa. Nada é descartado: a Justisia apresenta cada julgado com a confiabilidade (alta,
-média, baixa ou não avaliada) e o motivo.
+jurisprudência, o modelo envia os julgados encontrados na web a `k5_research_score_jurisprudence`:
+o Jev (modo **Pesquisa** em `/app/admin/ai`) mede a aderência de cada um ao caso (0 a 4) e se a
+página é decisão judicial, enquanto o código confere se o link veio de uma busca da conversa e
+classifica a origem do domínio (`tribunal_brasileiro`, `oficial_brasileiro`, `estrangeira` ou
+`secundaria`). Confiabilidade alta vale só para `tribunal_brasileiro` (`.jus.br`), fontes
+secundárias ficam limitadas a média (com aviso para confirmar no site do tribunal) e fontes
+estrangeiras recebem baixa. Nada é descartado: a Justisia apresenta cada julgado com a origem, a
+confiabilidade (alta, média, baixa ou não avaliada) e o motivo.
 
 Cada turno do chat roda fora da requisição que o pediu (`src/lib/chat-turn.ts`). No Cloudflare, o
 Durable Object `LumeChatRun` (binding `CHAT_RUNS`, um por conversa) executa a agente até o fim e

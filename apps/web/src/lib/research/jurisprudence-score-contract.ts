@@ -14,6 +14,9 @@ export const foundDecision = z.object({
 export type FoundDecision = z.output<typeof foundDecision>;
 export type FoundDecisionInput = z.input<typeof foundDecision>;
 
+export const sourceOrigins = ['tribunal_brasileiro', 'oficial_brasileiro', 'estrangeira', 'secundaria'] as const;
+export type SourceOrigin = (typeof sourceOrigins)[number];
+
 export const reliabilityLevels = ['alta', 'média', 'baixa', 'não avaliada'] as const;
 export type Reliability = (typeof reliabilityLevels)[number];
 export type ScoredDecision = FoundDecision & {
@@ -22,6 +25,8 @@ export type ScoredDecision = FoundDecision & {
   /** Probability that the page is a court decision; null when Jev did not evaluate. */
   isDecision: number | null;
   linkFound: boolean;
+  /** Deterministic classification of the URL host (Brazilian court, official Brazilian, foreign, or secondary). */
+  origin: SourceOrigin;
   reliability: Reliability;
   reason: string;
 };

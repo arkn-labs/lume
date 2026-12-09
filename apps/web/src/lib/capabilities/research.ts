@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { foundDecision, MAX_DECISIONS, reliabilityLevels } from '@/lib/research/jurisprudence-score-contract';
+import { foundDecision, MAX_DECISIONS, reliabilityLevels, sourceOrigins } from '@/lib/research/jurisprudence-score-contract';
 import { trademarkLogoAnalysis, trademarkSearchInput, trademarkSearchView, trademarkHistoryItem, trademarkDetail } from '@/lib/research/trademarks/contracts';
 import { searchFiltersSchema as filters,judgmentSummarySchema as judgment,researchPageSchema as page,researchHistorySchema as historyItem,researchSearchViewSchema as searchView,researchStartSchema,confirmResearchDocumentSchema,cancelResearchDocumentSchema,retryResearchDocumentSchema,researchCatalogSchema,documentSourceSchema } from '@/lib/research/contracts';
 
@@ -24,6 +24,7 @@ const idempotencyKey = z.string().trim().min(8).max(128).optional();
 
 const scoredDecision = foundDecision.extend({
   score: z.number().nullable(), isDecision: z.number().nullable(), linkFound: z.boolean(),
+  origin: z.enum(sourceOrigins),
   reliability: z.enum(reliabilityLevels), reason: z.string(),
 });
 
@@ -94,7 +95,7 @@ export const researchCapabilities = {
   },
   k5_research_score_jurisprudence: {
     module: 'research', effect: 'read',
-    description: 'Avalia a confiabilidade dos julgados que você encontrou com web_search para o caso da pessoa. Envie a questão jurídica, os fatos relevantes do caso e cada julgado com o link exato da página da busca e a ementa fiel. O Jev mede a aderência de cada julgado ao caso (0 a 4) e se a página é uma decisão judicial; o sistema confere se o link veio de uma busca desta conversa. Devolve a confiabilidade (alta, média, baixa ou não avaliada) e o motivo de cada um.',
+    description: 'Avalia a confiabilidade dos julgados que você encontrou com web_search para o caso da pessoa. Envie a questão jurídica, os fatos relevantes do caso e cada julgado com o link exato da página da busca e a ementa fiel. O Jev mede a aderência de cada julgado ao caso (0 a 4) e se a página é uma decisão judicial; o sistema confere se o link veio de uma busca desta conversa e classifica a origem do domínio (tribunal_brasileiro, oficial_brasileiro, estrangeira ou secundaria). Confiabilidade alta só vale para tribunal_brasileiro (.jus.br); fonte secundária fica limitada a média e fonte estrangeira recebe baixa. Nada é descartado: devolve a origem, a confiabilidade (alta, média, baixa ou não avaliada) e o motivo de cada julgado.',
     input: z.object({
       question: z.string().trim().min(5).max(500).describe('A questão jurídica do caso, em português.'),
       caseFacts: z.string().trim().max(2000).optional().describe('Os fatos do caso que importam para comparar os julgados.'),

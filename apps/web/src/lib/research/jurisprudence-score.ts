@@ -5,7 +5,7 @@ import 'server-only';
 import type { Questions } from '@typesafe-ai/sdk';
 import { conversationSources } from '@/lib/citations/sources';
 import { evaluate, type DecisionTransport } from '@/lib/typesafe/client';
-import { foundDecision, MAX_DECISIONS, type FoundDecisionInput, type Reliability, type ScoredDecision } from './jurisprudence-score-contract';
+import { foundDecision, MAX_DECISIONS, type FoundDecisionInput, type Reliability, type ScoredDecision, type SourceOrigin } from './jurisprudence-score-contract';
 
 export const jurisprudenceScoreVersion = 'jurisprudence-score-pt-BR-v1';
 
@@ -53,12 +53,79 @@ export function webSearchLinks(step: { toolResults?: unknown; sources?: unknown 
   return [...links];
 }
 
-function verdict(linkFound: boolean, score: number | null, isDecision: number | null): Pick<ScoredDecision, 'reliability' | 'reason'> {
+/**
+ * Genericized ccTLDs widely used by commercial sites, blogs, and Brazilian legal-tech services
+ * rather than foreign courts or governments (unless paired with an official second-level label
+ * such as `.gov.co`).
+ */
+const GENERICIZED_CCTLDS = new Set(['ai', 'cc', 'co', 'fm', 'gg', 'io', 'ly', 'me', 'sh', 'to', 'tv', 'ws']);
+const FOREIGN_OFFICIAL_SLDS = new Set(['gov', 'gob', 'gouv', 'jus', 'jud', 'judiciary', 'leg', 'parl', 'court', 'courts', 'tribunal', 'tribunais']);
+const FOREIGN_OFFICIAL_TLDS = new Set(['gov', 'eu', 'int']);
+
+function extractHost(urlOrHost: string): string {
+  const trimmed = urlOrHost.trim();
+  if (!trimmed) return '';
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+    try { return new URL(trimmed).hostname.toLowerCase().replace(/\.$/, ''); }
+    catch { return ''; }
+  }
+  try { return new URL(`https://${trimmed}`).hostname.toLowerCase().replace(/\.$/, ''); }
+  catch { return ''; }
+}
+
+/**
+ * Classifies a URL or hostname into Brazilian court, other Brazilian official site, foreign
+ * source, or secondary source. Conservative rule for `estrangeira`:
+ * - `.jus.br` -> `tribunal_brasileiro`
+ * - `.gov.br` or `.leg.br` -> `oficial_brasileiro`
+ * - Any other `.br` host -> `secundaria` (e.g. jusbrasil.com.br, conjur.com.br, migalhas.com.br)
+ * - Foreign official TLDs (`.gov`, `.eu`, `.int`), official second-level labels under any
+ *   non-`.br` ccTLD (e.g. `.gov.co`, `.gob.ar`), or any non-`.br` two-letter ccTLD outside the
+ *   genericized commercial list (`GENERICIZED_CCTLDS`) -> `estrangeira` (covers `.pt` courts
+ *   such as `dgsi.pt`, `tribunais.org.pt`, `stj.pt`, `tribunalconstitucional.pt`, plus `.es`,
+ *   `.ar`, `.uk`, `.fr`, `.de`, `.it`, etc.)
+ * - Everything else (gTLDs like `.com`, `.org`, `.info`, genericized ccTLDs, invalid hosts) -> `secundaria`.
+ */
+export function classifyJurisprudenceOrigin(urlOrHost: string): SourceOrigin {
+  const host = extractHost(urlOrHost);
+  if (!host || !host.includes('.')) return 'secundaria';
+  if (host.endsWith('.jus.br')) return 'tribunal_brasileiro';
+  if (host.endsWith('.gov.br') || host.endsWith('.leg.br')) return 'oficial_brasileiro';
+  if (host.endsWith('.br')) return 'secundaria';
+  const labels = host.split('.');
+  const tld = labels.at(-1) ?? '';
+  const sld = labels.length >= 3 ? labels.at(-2) ?? '' : '';
+  if (FOREIGN_OFFICIAL_TLDS.has(tld)) return 'estrangeira';
+  if (/^[a-z]{2}$/.test(tld)) {
+    if (FOREIGN_OFFICIAL_SLDS.has(sld) || !GENERICIZED_CCTLDS.has(tld)) return 'estrangeira';
+  }
+  return 'secundaria';
+}
+
+export function jurisprudenceVerdict(
+  linkFound: boolean,
+  origin: SourceOrigin,
+  score: number | null,
+  isDecision: number | null,
+): Pick<ScoredDecision, 'reliability' | 'reason'> {
   if (!linkFound) return { reliability: 'baixa', reason: 'O link não veio de uma busca desta conversa; confira antes de citar.' };
-  if (score === null || isDecision === null) return { reliability: 'não avaliada', reason: 'O Jev não avaliou; a aderência ao caso não foi medida.' };
+  if (origin === 'estrangeira') return { reliability: 'baixa', reason: 'A fonte é estrangeira e não corresponde a jurisprudência brasileira.' };
+  if (score === null || isDecision === null) {
+    if (origin === 'secundaria') return { reliability: 'não avaliada', reason: 'O Jev não avaliou; fonte secundária — confirme a decisão no site do tribunal.' };
+    if (origin === 'oficial_brasileiro') return { reliability: 'não avaliada', reason: 'O Jev não avaliou; a fonte não é um site de tribunal (.jus.br) — confirme a decisão no site do tribunal.' };
+    return { reliability: 'não avaliada', reason: 'O Jev não avaliou; a aderência ao caso não foi medida.' };
+  }
   if (isDecision < 0.5) return { reliability: 'baixa', reason: 'A página não parece ser uma decisão judicial.' };
-  if (score >= 3.5) return { reliability: 'alta', reason: 'Mesma questão e fatos equivalentes aos do caso.' };
-  if (score >= 2.5) return { reliability: 'média', reason: 'Mesma questão, com alguma diferença relevante nos fatos.' };
+  if (score >= 3.5) {
+    if (origin === 'tribunal_brasileiro') return { reliability: 'alta', reason: 'Mesma questão e fatos equivalentes aos do caso.' };
+    if (origin === 'secundaria') return { reliability: 'média', reason: 'Mesma questão e fatos equivalentes aos do caso, mas veio de fonte secundária; confirme a decisão no site do tribunal.' };
+    return { reliability: 'média', reason: 'Mesma questão e fatos equivalentes aos do caso, mas a fonte não é um site de tribunal (.jus.br); confirme a decisão no site do tribunal.' };
+  }
+  if (score >= 2.5) {
+    if (origin === 'tribunal_brasileiro') return { reliability: 'média', reason: 'Mesma questão, com alguma diferença relevante nos fatos.' };
+    if (origin === 'secundaria') return { reliability: 'média', reason: 'Mesma questão, com alguma diferença relevante nos fatos; fonte secundária — confirme a decisão no site do tribunal.' };
+    return { reliability: 'média', reason: 'Mesma questão, com alguma diferença relevante nos fatos; confirme a decisão no site do tribunal.' };
+  }
   return { reliability: 'baixa', reason: score >= 1.5 ? 'Enfrenta só parte da questão do caso.' : 'Não enfrenta a questão do caso.' };
 }
 
@@ -95,13 +162,14 @@ export async function scoreJurisprudence(
     const decision = answers?.[`decision_${i}`];
     const score = fit?.type === 'score' ? Math.round(fit.score * 10) / 10 : null;
     const isDecision = decision?.type === 'noul' ? Math.round(decision.noul * 100) / 100 : null;
-    return { ...item, score, isDecision, linkFound: found[i], ...verdict(found[i], score, isDecision) };
+    const origin = classifyJurisprudenceOrigin(item.url);
+    return { ...item, score, isDecision, linkFound: found[i], origin, ...jurisprudenceVerdict(found[i], origin, score, isDecision) };
   }).sort((a, b) => order[a.reliability] - order[b.reliability] || (b.score ?? 0) - (a.score ?? 0));
 
   return contentResult({
     results, evaluated: Boolean(answers),
     note: !decisions.length ? 'Nenhum julgado foi enviado para avaliação.'
-      : answers ? 'Aderência ao caso avaliada pelo Jev (0 a 4); links conferidos com as buscas desta conversa.'
-        : 'O Jev não avaliou estes julgados; só os links foram conferidos com as buscas desta conversa.',
+      : answers ? 'Aderência ao caso avaliada pelo Jev (0 a 4); links e origem dos domínios conferidos com as buscas desta conversa.'
+        : 'O Jev não avaliou estes julgados; links e origem dos domínios foram conferidos com as buscas desta conversa.',
   },[policy]);
 }
