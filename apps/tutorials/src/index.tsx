@@ -1,6 +1,7 @@
 import { AbsoluteFill, Composition, Html5Audio, OffthreadVideo, Sequence, getInputProps, registerRoot, staticFile, useCurrentFrame } from 'remotion';
 import type { TutorialProps } from './contracts';
 import { JustisiaShowreel, SHOWREEL_FPS, SHOWREEL_FRAMES } from './ShowreelComposition';
+import { LAUNCH_FPS, LAUNCH_FRAMES, LaunchFilm } from './LaunchFilm';
 const fps = 30;
 
 function Tutorial({ clips, overlayOnly = false }: TutorialProps) {
@@ -31,6 +32,7 @@ function Root() {
     <>
       <Composition id="LumeTutorial" component={Tutorial} durationInFrames={Math.max(1, (props.clips ?? []).reduce((sum, clip) => sum + clip.frames, 0))} fps={fps} width={1920} height={1080} defaultProps={{ clips: props.clips ?? [], overlayOnly: props.overlayOnly ?? false }} />
       <Composition id="JustisiaShowreel" component={JustisiaShowreel} durationInFrames={SHOWREEL_FRAMES} fps={SHOWREEL_FPS} width={1920} height={1080} />
+      <Composition id="JustisiaLaunch" component={LaunchFilm} durationInFrames={LAUNCH_FRAMES} fps={LAUNCH_FPS} width={1920} height={1080} />
     </>
   );
 }
