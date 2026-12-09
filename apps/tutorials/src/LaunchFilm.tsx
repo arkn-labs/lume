@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { AbsoluteFill, Easing, Html5Audio, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Easing, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame } from 'remotion';
 
 /**
  * The launch film: thirty seconds of the real product, on its own day sky. Every screen is a
  * capture of the workspace (public/launch/shots, 3840 by 2160 for a 1920 by 1080 page) of a
  * fictional office; nothing on a screen is drawn here. The film adds only the camera, the captions
- * and a ring that points at what a caption names.
+ * and a ring that points at what a caption names. It has no sound.
  */
 export const LAUNCH_FPS = 30;
 export const LAUNCH_FRAMES = 900;
@@ -232,7 +232,6 @@ const CUTS = { ask: [0, 102], plan: [96, 276], document: [270, 636], office: [63
 export function LaunchFilm() {
   const frame = useCurrentFrame();
   const span = (cut: readonly [number, number]) => cut[1] - cut[0];
-  const whoosh = (from: number) => <Sequence from={from} durationInFrames={40}><Html5Audio src={staticFile('launch/whoosh.mp3')} volume={0.22} /></Sequence>;
   return (
     <AbsoluteFill style={{ backgroundColor: '#1B5FAE', fontFamily: FONT }}>
       <Sky frame={frame} />
@@ -241,13 +240,6 @@ export function LaunchFilm() {
       <Sequence from={CUTS.office[0]} durationInFrames={span(CUTS.office)}><SceneOffice length={span(CUTS.office)} /></Sequence>
       <Sequence from={CUTS.name[0]} durationInFrames={span(CUTS.name)}><SceneName /></Sequence>
       <Sequence from={CUTS.ask[0]} durationInFrames={span(CUTS.ask)}><SceneAsk length={span(CUTS.ask)} /></Sequence>
-
-      <Html5Audio src={staticFile('launch/music.mp3')} volume={1} />
-      <Sequence from={8} durationInFrames={70}><Html5Audio src={staticFile('launch/typing.mp3')} volume={0.32} /></Sequence>
-      {whoosh(CUTS.plan[0] - 4)}
-      {whoosh(CUTS.document[0] - 4)}
-      {whoosh(CUTS.office[0] - 4)}
-      <Sequence from={CUTS.name[0] + 6} durationInFrames={50}><Html5Audio src={staticFile('launch/chime.mp3')} volume={0.26} /></Sequence>
     </AbsoluteFill>
   );
 }

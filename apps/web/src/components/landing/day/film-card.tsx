@@ -5,14 +5,14 @@ import { PlayIcon } from "@/components/ui/icons";
 
 /**
  * The presentation film in a workspace card. The page ships only the poster: the video file is
- * requested when the person presses play, and then plays with sound and the browser's controls.
+ * requested when the person presses play. The film has no sound, so it plays muted.
  */
 export function FilmCard({ src, poster, posterSet, label }: { src: string; poster: string; posterSet?: string; label: string }) {
   const [playing, setPlaying] = useState(false);
   return (
     <div className="relative aspect-video overflow-hidden rounded-[14px] border border-border-strong bg-card shadow-(--shadow-float)">
       {playing ? (
-        <video src={src} poster={poster} controls autoPlay playsInline preload="auto" aria-label={label} className="absolute inset-0 size-full bg-black" />
+        <video src={src} poster={poster} controls autoPlay muted playsInline preload="auto" aria-label={label} className="absolute inset-0 size-full bg-black" />
       ) : (
         <button type="button" onClick={() => setPlaying(true)} aria-label={`Assistir: ${label}`} className="group absolute inset-0 size-full cursor-pointer">
           {/* eslint-disable-next-line @next/next/no-img-element -- the hero's picture, sized by srcset */}

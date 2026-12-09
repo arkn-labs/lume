@@ -93,13 +93,13 @@ Referências: [TTS OpenAI](https://developers.openai.com/api/docs/guides/text-to
 ## Filme de lançamento
 
 `src/LaunchFilm.tsx` (composição `JustisiaLaunch`, 30 s, 1920×1080) monta o filme da landing com capturas reais
-do escritório fictício Azevedo & Lins Advocacia. As capturas (3840×2160), o céu, a trilha e os efeitos ficam em
-`public/launch/`; a trilha e os efeitos foram gerados na ElevenLabs e o céu no Google Flow.
+do escritório fictício Azevedo & Lins Advocacia. O filme não tem som. As capturas (3840×2160) e o céu ficam em
+`public/launch/`; o céu foi gerado no Google Flow.
 
 ```sh
 pnpm --filter @k5/tutorials exec tsx scripts/launch.ts stills 80,300,520   # quadros de conferência
 pnpm --filter @k5/tutorials exec tsx scripts/launch.ts video                # output/launch-film/justisia-lancamento.mp4
 ```
 
-O arquivo publicado é `apps/web/public/media/justisia-lancamento.mp4` (H.264, CRF 24, `+faststart`), com a capa em
+O arquivo publicado é `apps/web/public/media/justisia-lancamento.mp4` (H.264, CRF 24, sem faixa de áudio, `+faststart`), com a capa em
 `justisia-lancamento-1920.webp` e `-960.webp`, tiradas do quadro 380. A landing só baixa o vídeo quando a pessoa aperta play.

@@ -600,7 +600,7 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 
 **Motion**: the public pages do not animate. Hover and focus change color over 150ms with `--ease`; the film plays only after the person presses play.
 
-**Media**: captures of the workspace show a fictional office (Azevedo & Lins Advocacia) made for them; they are real screens, never drawings. One painting is allowed as a signature: Lady Justice on the landing's closing band and one painting on each access screen (`auth-shell.tsx`). The launch film (`public/media/justisia-lancamento.mp4`, composed in `apps/tutorials/src/LaunchFilm.tsx` from the same captures) is the only video.
+**Media**: captures of the workspace show a fictional office (Azevedo & Lins Advocacia) made for them; they are real screens, never drawings. One painting is allowed as a signature: Lady Justice on the landing's closing band and one painting on each access screen (`auth-shell.tsx`). The launch film (`public/media/justisia-lancamento.mp4`, composed in `apps/tutorials/src/LaunchFilm.tsx` from the same captures) is the only video, and it has no sound.
 
 **Public surfaces** speak the same language, in DM Sans and light only, with `LumeLogo`:
 

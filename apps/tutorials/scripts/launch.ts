@@ -17,7 +17,7 @@ if (mode === 'stills') {
 } else {
   await renderMedia({
     composition, serveUrl, codec: 'h264', outputLocation: resolve(output, 'justisia-lancamento.mp4'), inputProps: {},
-    crf: 17, pixelFormat: 'yuv420p', audioBitrate: '192k', concurrency: 2, imageFormat: 'jpeg', jpegQuality: 95,
+    crf: 17, pixelFormat: 'yuv420p', muted: true, concurrency: 2, imageFormat: 'jpeg', jpegQuality: 95,
     onProgress: ({ progress }) => { if (Math.round(progress * 100) % 10 === 0) process.stdout.write(`\r${Math.round(progress * 100)}%`); },
   });
   console.log('\nvideo written');
