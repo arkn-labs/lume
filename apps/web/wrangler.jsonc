@@ -76,8 +76,8 @@
   "observability": {
     "enabled": true,
     "redact_query_string": true,
-    "logs": { "enabled": true, "persist": true },
-    "traces": { "enabled": true, "persist": true }
+    "logs": { "enabled": true, "persist": true, "destinations": ["datant-logs"] },
+    "traces": { "enabled": true, "persist": true, "destinations": ["datant-traces"] }
   },
 
   "vars": {
