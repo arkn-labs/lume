@@ -172,8 +172,10 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
     <DialogContent overlayClassName="bg-overlay/20" style={{ translate: 'none' }}
       className="notification-panel flex w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-8rem)] flex-col gap-0 rounded-xl p-0 sm:max-w-lg md:max-h-[min(36rem,calc(100dvh-2rem))]"
       onCloseAutoFocus={event => { event.preventDefault(); onCloseFocus(); }}>
-      <div className="px-5 pt-5 pr-12"><DialogTitle>Notificações</DialogTitle></div>
-      <div className={cn(sectionTabRow, "items-center px-5")}>
+      {/* Only the list scrolls: the title and the tab row keep their height however long it gets.
+          On a phone the title row is as tall as the 44px Fechar (12px from the top), so it never overlaps the tab row's buttons. */}
+      <div className="shrink-0 px-5 pt-5 pr-12 max-md:flex max-md:h-14 max-md:items-center max-md:pt-3 max-md:pr-16"><DialogTitle>Notificações</DialogTitle></div>
+      <div className={cn(sectionTabRow, "shrink-0 items-center px-5")}>
         <button type="button" disabled={working} aria-pressed={tab === "new"} onClick={() => changeTab("new")} className={tabStyle(tab === "new")}>Novas</button>
         <button type="button" disabled={working} aria-pressed={tab === "archived"} onClick={() => changeTab("archived")} className={tabStyle(tab === "archived")}>Arquivadas</button>
         {/* Two quiet icon buttons at the end of the tabs; their names show on hover and reach screen readers. */}
