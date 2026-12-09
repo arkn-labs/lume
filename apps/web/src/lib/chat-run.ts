@@ -1,7 +1,7 @@
 import 'server-only';
 import { createUIMessageStream, JsonToSseTransformStream, UI_MESSAGE_STREAM_HEADERS, type UIMessageChunk } from 'ai';
 import { captureOperationalError } from '@/lib/observability/report';
-import { runChatTurn, type ChatTurn } from '@/lib/chat-turn';
+import { runChatTurn, type ChatTurn, type ChatTurnOptions } from '@/lib/chat-turn';
 import { holdsTurn, TurnFenced } from '@/lib/chat-lease';
 import { SteeringMailbox, type SteeringNote } from '@/lib/chat-steering';
 
@@ -52,9 +52,9 @@ export class ChatRun {
 }
 
 /** Runs the turn into `run`; resolves when the answer is stored. Never rejects. */
-export async function executeChatRun(run: ChatRun, turn: ChatTurn) {
+export async function executeChatRun(run: ChatRun, turn: ChatTurn, options?: ChatTurnOptions) {
   const stream = createUIMessageStream({
-    execute: ({ writer }) => runChatTurn(turn, writer, run.controller.signal, () => run.steering.take()),
+    execute: ({ writer }) => runChatTurn(turn, writer, run.controller.signal, () => run.steering.take(), options),
     onError: error => {
       captureOperationalError(error, 'chat.response');
       return 'Não foi possível concluir a resposta.';

@@ -12,9 +12,20 @@ import { LEGISLATION_READ_TOOL, legislationSources } from '@/lib/research/legisl
 type Owner = { officeId: string; userId: string };
 export type RecordedSource = Omit<CitationSource, 'id'> & { ref: string; policy?: ContentPolicy };
 
+const MAX_SOURCE_TEXT_CHARS = 4_000;
+
 /** Keeps what a tool call showed the Lume, so its citations can be checked against it later. */
 export async function recordSources(owner: Owner, conversationId: string, sources: RecordedSource[]) {
-  const unique = [...new Map(sources.filter(source => source.ref).map(source => [`${source.kind}:${source.ref}`, source])).values()].slice(0, 60);
+  const byKey = new Map<string, RecordedSource>();
+  for (const source of sources) {
+    if (!source.ref) continue;
+    const key = `${source.kind}:${source.ref}`;
+    const existing = byKey.get(key);
+    if (!existing || source.text.length > existing.text.length || (source.text.length === existing.text.length && source.title.length > existing.title.length)) {
+      byKey.set(key, source);
+    }
+  }
+  const unique = [...byKey.values()].slice(0, 60);
   if (!unique.length) return;
   const admitted: (Omit<RecordedSource, 'policy'> & { policy: ContentPolicy | null })[] = [];
   for (const source of unique) {
@@ -30,9 +41,11 @@ export async function recordSources(owner: Owner, conversationId: string, source
   }
   await database.batch(admitted.map(source => database.prepare(`INSERT INTO conversation_source(id,office_id,user_id,conversation_id,kind,ref,title,url,court,case_number,text,content_policy)
     SELECT ?,?,?,?,?,?,?,?,?,?,?,?::jsonb WHERE EXISTS (SELECT 1 FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?)
-    ON CONFLICT (conversation_id,kind,ref) DO UPDATE SET text=CASE WHEN length(excluded.text)>length(conversation_source.text) THEN excluded.text ELSE conversation_source.text END`)
+    ON CONFLICT (conversation_id,kind,ref) DO UPDATE SET
+      title=CASE WHEN length(excluded.title)>length(conversation_source.title) THEN excluded.title ELSE conversation_source.title END,
+      text=CASE WHEN length(excluded.text)>length(conversation_source.text) THEN excluded.text ELSE conversation_source.text END`)
     .bind(randomUUID(), owner.officeId, owner.userId, conversationId, source.kind, source.ref.slice(0, 1000), source.title.slice(0, 500),
-      source.url ?? null, source.court ?? null, source.caseNumber ?? null, source.text.slice(0, 64_000), source.policy ? JSON.stringify(source.policy) : null, conversationId, owner.officeId, owner.userId)));
+      source.url ?? null, source.court ?? null, source.caseNumber ?? null, source.text.slice(0, MAX_SOURCE_TEXT_CHARS), source.policy ? JSON.stringify(source.policy) : null, conversationId, owner.officeId, owner.userId)));
 }
 
 export async function conversationSources(owner: Owner, conversationId: string | null | undefined): Promise<CitationSource[]> {
@@ -65,6 +78,14 @@ export function sourcesFromTool(name: string, result: unknown): RecordedSource[]
   if (name === LEGISLATION_READ_TOOL) return legislationSources(result);
   if (!result || typeof result !== 'object') return [];
   const value = result as Record<string, unknown>;
+  if (name === 'web_search' && Array.isArray(value.results)) {
+    return (value.results as Array<Record<string, unknown>>).flatMap(page => {
+      if (!page || typeof page !== 'object' || typeof page.url !== 'string' || !page.url) return [];
+      const title = typeof page.title === 'string' && page.title.trim() ? page.title : page.url;
+      const text = typeof page.text === 'string' && page.text.trim() ? page.text : title;
+      return [{ kind: 'web' as const, ref: page.url, url: page.url, title, text }];
+    });
+  }
   const policies = exposedSourcePolicies(result);
   if (name === 'k5_research_get_trademark' || name === 'k5_research_get_trademark_search' || name === 'k5_research_start_trademark_search' || name === 'k5_research_next_trademark_page') {
     const detail = trademarkDetail.safeParse(value.trademark);

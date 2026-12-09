@@ -138,6 +138,10 @@ Durable Object `LumeChatRun` (binding `CHAT_RUNS`, um por conversa) executa a ag
 guarda a resposta; fechar a página não interrompe mais a Justisia. Ao reabrir a conversa, o chat se
 reconecta ao turno em andamento por `/api/chat/[id]/stream`, e **Parar** chama `/api/chat/[id]/stop`.
 Em Node (`pnpm dev`) e no preview, sem o binding, o próprio processo mantém o turno.
+A conversa fica reservada ao turno por uma concessão de 5 minutos (`src/lib/chat-lease.ts`), renovada
+a cada minuto enquanto ele roda; um turno pedido pela pessoa pode durar até 15 minutos, e um turno
+de tarefa delegada continua dentro da primeira concessão. Se o executor cair, a conversa é liberada
+quando a concessão vence.
 
 O módulo **Pesquisa** (`/app/research`) reúne Marcas e Jurisprudência, cada uma com seu histórico
 pessoal. A busca pública na web continua disponível à agente pela ferramenta `web_search`.

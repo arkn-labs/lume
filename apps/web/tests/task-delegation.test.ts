@@ -11,7 +11,7 @@ import { createActivity, getActivity } from '../src/lib/application/agenda-servi
 import { createAiConnection } from '../src/lib/ai-connections-core';
 import { updateModelAssignment } from '../src/lib/ai-assignments-core';
 import { cancelChatRun, ChatRun, executeChatRun, followChatRun } from '../src/lib/chat-run';
-import { TURN_ABORT_MARGIN_MS } from '../src/lib/chat-lease';
+import { TURN_ABORT_MARGIN_MS, TURN_LEASE_MS, TURN_MAX_MS } from '../src/lib/chat-lease';
 import { conversation } from '../src/lib/ai-store';
 import { agendaCapabilities } from '../src/lib/capabilities/agenda';
 import { setGoogleTransport } from '../src/lib/google/transport';
@@ -239,3 +239,31 @@ for (const stop of [true, false]) {
     assert.equal(calls, 1);
   });
 }
+
+test('tarefa delegada mantém o orçamento do lease inicial e não renova busy_until', { timeout: 30_000 }, async t => {
+  const { context } = await whatsappIdentity();
+  const task = await taskWithModel(context);
+  let turn!: ChatTurn;
+  await delegateTask(context, { activityId: task.id }, { start: async request => { turn = request; } });
+  const before = (await testDb.prepare('SELECT busy_until FROM ai_conversation WHERE id=?').get<{ busy_until: number }>(turn.conversationId))!.busy_until;
+  const seenTimeouts: number[] = [];
+  const nativeTimeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => {
+    seenTimeouts.push(ms);
+    return nativeTimeout(ms);
+  });
+  let observedBusyUntil = 0;
+  model(t, async () => {
+    await new Promise(resolve => setTimeout(resolve, 60));
+    observedBusyUntil = (await testDb.prepare('SELECT busy_until FROM ai_conversation WHERE id=?').get<{ busy_until: number }>(turn.conversationId))!.busy_until;
+    return stream({ content: 'Consulta delegada concluída.' });
+  });
+  const run = new ChatRun(turn.lease.token);
+  await executeChatRun(run, turn, { renewIntervalMs: 15, now: () => turn.lease.admittedAt! });
+  // The single-lease budget (TURN_LEASE_MS - TURN_ABORT_MARGIN_MS), halved while a continuation is possible.
+  const budget = TURN_LEASE_MS - TURN_ABORT_MARGIN_MS;
+  assert.ok(seenTimeouts.includes(turn.workspace.sessionId ? Math.floor(budget / 2) : budget));
+  assert.equal(seenTimeouts.includes(TURN_MAX_MS), false);
+  assert.equal(observedBusyUntil, before);
+  assert.deepEqual((await saved(context, turn.conversationId)).execution, { result: 'answered', attempt: 1 });
+});

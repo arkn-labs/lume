@@ -1,11 +1,12 @@
 import { testDb } from './test-setup';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { UIMessage } from 'ai';
-import { database, withTransaction } from '../src/lib/database';
+import { authStore, database, withPostgres, withTransaction } from '../src/lib/database';
 import { conversation, createConversation } from '../src/lib/ai-store';
-import { admitTurn, holdsTurn, releaseTurn, writeTurnHistory, TURN_ABORT_MARGIN_MS } from '../src/lib/chat-lease';
+import { admitTurn, holdsTurn, releaseTurn, renewTurn, startLeaseHeartbeat, turnDeadline, writeTurnHistory, TURN_ABORT_MARGIN_MS, TURN_LEASE_MS, TURN_MAX_MS } from '../src/lib/chat-lease';
 import { cancelChatRun, ChatRun, executeChatRun, nextRun } from '../src/lib/chat-run';
 import type { ChatTurn } from '../src/lib/chat-turn';
 import { delegateTask } from '../src/lib/application/task-delegation';
@@ -14,6 +15,9 @@ import type { WorkspaceContext } from '../src/lib/application/context';
 import { agendaCapabilities } from '../src/lib/capabilities/agenda';
 import { createAiConnection } from '../src/lib/ai-connections-core';
 import { updateModelAssignment } from '../src/lib/ai-assignments-core';
+import { createPrivateDocument } from '../src/lib/documents/service';
+import { conversationSources } from '../src/lib/citations/sources';
+import { storedCitationReview } from '../src/lib/citations/artifact-review';
 
 async function fixture(count = 6) {
   const owner: WorkspaceContext = { officeId: randomUUID(), userId: randomUUID() };
@@ -220,13 +224,17 @@ test('stopping a running Node turn interrupts the provider, saves the interrupti
   assert.equal(await holdsTurn(owner, conversations[1].id, leases[1]), true);
 });
 
-test('a lease timeout saves a timeout trace and message, with an IDs-only error log', { timeout: 30_000 }, async t => {
+test('a 15-minute turn budget timeout saves a timeout trace and message, with an IDs-only error log', { timeout: 30_000 }, async t => {
   const { owner, conversations, admit } = await fixture(1);
   const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
     { name: 'Provider para timeout', provider: 'openai', apiKey: 'synthetic-timeout-key' });
   await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
     model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
   const id = conversations[0].id, lease = await admit(id);
+  assert.ok(lease.admittedAt);
+  assert.equal(TURN_MAX_MS, 900_000);
+  assert.equal(turnDeadline(lease), lease.admittedAt + TURN_MAX_MS);
+  assert.equal(turnDeadline(lease, { delegated: true }), lease.expiresAt - TURN_ABORT_MARGIN_MS);
   await writeTurnHistory(owner, id, lease, [{ id: 'timeout-question', role: 'user', parts: [{ type: 'text', text: 'Escreva uma resposta longa.' }] }]);
   const entered = Promise.withResolvers<void>();
   t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -241,13 +249,18 @@ test('a lease timeout saves a timeout trace and message, with an IDs-only error 
   const errors: unknown[][] = [];
   t.mock.method(console, 'error', (...args: unknown[]) => { errors.push(args); });
   const run = new ChatRun(lease.token);
-  // Trigger the deadline after the real provider call enters; time spent
+  // Trigger the 15-minute deadline after the real provider call enters; time spent
   // initializing the agent must not determine which path this test exercises.
+  const seenTimeouts: number[] = [];
   const timeout = new AbortController();
   const nativeTimeout = AbortSignal.timeout;
-  t.mock.method(AbortSignal, 'timeout', (ms: number) => ms <= 1000 ? timeout.signal : nativeTimeout(ms));
-  const execution = executeChatRun(run, turnFor(owner, id, { ...lease, expiresAt: Date.now() + TURN_ABORT_MARGIN_MS + 1000 }));
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => {
+    seenTimeouts.push(ms);
+    return ms === TURN_MAX_MS ? timeout.signal : nativeTimeout(ms);
+  });
+  const execution = executeChatRun(run, turnFor(owner, id, lease), { now: () => lease.admittedAt! });
   await Promise.race([entered.promise, execution.then(() => assert.fail('O provedor não iniciou'))]);
+  assert.ok(seenTimeouts.includes(TURN_MAX_MS));
   timeout.abort(new DOMException('Deadline', 'TimeoutError'));
   await execution;
   const stored = await conversation(testDb, owner, id);
@@ -258,6 +271,257 @@ test('a lease timeout saves a timeout trace and message, with an IDs-only error 
   assert.ok(logged);
   const event = JSON.parse(logged) as Record<string, unknown>;
   assert.deepEqual(event, { event: 'chat_turn_timeout', conversationId: id, traceId: trace?.id });
+});
+
+test('lease heartbeat renews busy_until inside withPostgres while the turn runs', { timeout: 30_000 }, async t => {
+  const { owner, conversations, admit } = await fixture(1);
+  const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
+    { name: 'Provider para renovação', provider: 'deepseek', apiKey: 'synthetic-renew-key' });
+  await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
+    model: { mode: 'explicit', connectionId: connection.id, modelId: 'deepseek-chat' }, effort: { mode: 'provider_default' } });
+  const id = conversations[0].id, lease = await admit(id);
+  await writeTurnHistory(owner, id, lease, [{ id: 'renew-question', role: 'user', parts: [{ type: 'text', text: 'Prepare a peça.' }] }]);
+  // Pull busy_until back by 60s (still live) so the first heartbeat visibly extends it.
+  const before = lease.expiresAt - 60_000;
+  await testDb.prepare('UPDATE ai_conversation SET busy_until=? WHERE id=?').run(before, id);
+
+  const entered = Promise.withResolvers<void>();
+  const releaseProvider = Promise.withResolvers<void>();
+  const renewed = Promise.withResolvers<number>();
+  const prepare = database.prepare.bind(database);
+  t.mock.method(database, 'prepare', (sql: string) => {
+    const statement = prepare(sql);
+    if (!sql.includes('RETURNING busy_until')) return statement;
+    return { ...statement, async get<T>(...params: unknown[]) {
+      const row = await statement.get<T>(...params);
+      if (row && typeof row === 'object' && 'busy_until' in row) renewed.resolve(Number((row as { busy_until: number }).busy_until));
+      return row;
+    } };
+  });
+  t.mock.method(globalThis, 'fetch', async () => {
+    entered.resolve();
+    await releaseProvider.promise;
+    const chunk = (delta: object, reason: string | null) => ({ id: 'renew-reply', object: 'chat.completion.chunk', created: 1, model: 'deepseek-chat', choices: [{ index: 0, delta, finish_reason: reason }] });
+    return new Response([chunk({ role: 'assistant', content: 'Concluído.' }, null), chunk({}, 'stop')].map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+  });
+
+  const pool = await authStore();
+  const run = new ChatRun(lease.token);
+  const execution = withPostgres(pool, () => executeChatRun(run, turnFor(owner, id, lease), { renewIntervalMs: 15 }));
+  await entered.promise;
+  const extended = await renewed.promise;
+  assert.ok(extended > before, 'heartbeat must extend busy_until');
+  const row = await testDb.prepare('SELECT busy_until, run_token FROM ai_conversation WHERE id=?').get<{ busy_until: number; run_token: string | null }>(id);
+  // A later beat may already have renewed it again.
+  assert.ok(row && row.busy_until >= extended);
+  assert.equal(row.run_token, lease.token);
+  releaseProvider.resolve();
+  await execution;
+
+  const after = await testDb.prepare('SELECT busy_until, run_token FROM ai_conversation WHERE id=?').get<{ busy_until: number; run_token: string | null }>(id);
+  assert.deepEqual(after, { busy_until: 0, run_token: null });
+  assert.equal(await renewTurn(owner, id, lease), null);
+});
+
+test('a failed beat is retried, a lease that cannot be renewed in time expires the turn, and only an unrenewed row loses it', { timeout: 30_000 }, async t => {
+  const { owner, conversations, admit } = await fixture(1);
+  const id = conversations[0].id, lease = await admit(id);
+  let failures = 1;
+  const renewed = Promise.withResolvers<number>();
+  const prepare = database.prepare.bind(database);
+  t.mock.method(database, 'prepare', (sql: string) => {
+    const statement = prepare(sql);
+    if (!sql.includes('RETURNING busy_until')) return statement;
+    return { ...statement, async get<T>(...params: unknown[]) {
+      if (failures-- > 0) throw new Error('synthetic connection reset');
+      const row = await statement.get<T>(...params);
+      if (row && typeof row === 'object' && 'busy_until' in row) renewed.resolve(Number(row.busy_until));
+      return row;
+    } };
+  });
+  const events: string[] = [];
+  const beats = (expiresAt: number, done: { on: 'lost' | 'expiring'; resolve: () => void } | null) => startLeaseHeartbeat(owner, id, { ...lease, expiresAt }, {
+    intervalMs: 10,
+    onLost: () => { events.push('lost'); if (done?.on === 'lost') done.resolve(); },
+    onExpiring: () => { events.push('expiring'); if (done?.on === 'expiring') done.resolve(); },
+    onError: () => events.push('error'),
+  });
+
+  // One beat fails: reported, and the next one renews the lease. The turn is not stopped.
+  const healthy = beats(lease.expiresAt, null);
+  const extended = await renewed.promise;
+  await healthy.stop();
+  assert.deepEqual(events, ['error']);
+  assert.ok(extended > lease.expiresAt);
+  assert.equal((await testDb.prepare('SELECT busy_until FROM ai_conversation WHERE id=?').get<{ busy_until: number }>(id))?.busy_until, extended);
+
+  // Every beat fails: the turn stops one margin before the last expiry it knows, never as lost.
+  failures = Number.POSITIVE_INFINITY;
+  const expiring = Promise.withResolvers<void>();
+  const unrenewable = beats(Date.now() + TURN_ABORT_MARGIN_MS + 60, { on: 'expiring', resolve: expiring.resolve });
+  await expiring.promise;
+  await unrenewable.stop();
+  assert.equal(events.at(-1), 'expiring');
+  assert.equal(events.includes('lost'), false);
+  assert.equal(await holdsTurn(owner, id, lease), true);
+
+  // The row is no longer this turn's: a definite loss.
+  failures = 0;
+  assert.equal(await releaseTurn(owner, id, lease), true);
+  const lost = Promise.withResolvers<void>();
+  const fenced = beats(lease.expiresAt, { on: 'lost', resolve: lost.resolve });
+  await lost.promise;
+  await fenced.stop();
+  assert.equal(events.at(-1), 'lost');
+  assert.deepEqual(await testDb.prepare('SELECT busy_until, run_token FROM ai_conversation WHERE id=?').get(id), { busy_until: 0, run_token: null });
+});
+
+test('a turn whose lease was taken by another token aborts on renewal and writes nothing', { timeout: 30_000 }, async t => {
+  const { owner, conversations, admit } = await fixture(1);
+  const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
+    { name: 'Provider para fencing', provider: 'openai', apiKey: 'synthetic-fence-key' });
+  await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
+    model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
+  const id = conversations[0].id, staleLease = await admit(id);
+  await writeTurnHistory(owner, id, staleLease, [{ id: 'stale-q', role: 'user', parts: [{ type: 'text', text: 'Primeira pergunta.' }] }]);
+
+  const entered = Promise.withResolvers<AbortSignal>();
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const signal = init?.signal;
+    assert.ok(signal);
+    entered.resolve(signal);
+    return new Promise<Response>((_resolve, reject) => {
+      const abort = () => reject(signal.reason);
+      if (signal.aborted) abort(); else signal.addEventListener('abort', abort, { once: true });
+    });
+  });
+
+  const run = new ChatRun(staleLease.token);
+  const execution = executeChatRun(run, turnFor(owner, id, staleLease), { renewIntervalMs: 20 });
+  const providerSignal = await entered.promise;
+
+  // Another turn claims the conversation and writes its own history.
+  await testDb.prepare('UPDATE ai_conversation SET busy_until=0 WHERE id=?').run(id);
+  const replacement = await admit(id);
+  assert.equal(await writeTurnHistory(owner, id, replacement, [message('new', 'Resposta da nova execução')]), true);
+
+  await execution;
+  assert.equal(providerSignal.aborted, true);
+  assert.equal(await holdsTurn(owner, id, replacement), true);
+  assert.deepEqual((await conversation(testDb, owner, id))?.messages, [message('new', 'Resposta da nova execução')]);
+  const trace = await testDb.prepare('SELECT id,status FROM agent_trace WHERE conversation_id=?').get<{ id: string; status: string }>(id);
+  assert.equal(trace?.status, 'cancelled');
+  const fenced = await testDb.prepare("SELECT 1 AS ok FROM agent_trace_event WHERE trace_id=? AND kind='fenced'").get<{ ok: number }>(trace!.id);
+  assert.equal(fenced?.ok, 1);
+  assert.equal(await releaseTurn(owner, id, replacement), true);
+});
+
+test('a statute read followed by an artifact write in the same turn finds the statute source during citation review', { timeout: 30_000 }, async t => {
+  const { owner, conversations, admit } = await fixture(1);
+  const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
+    { name: 'Provedor legislação', provider: 'deepseek', apiKey: 'synthetic-legislation-key' });
+  await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
+    model: { mode: 'explicit', connectionId: connection.id, modelId: 'deepseek-chat' }, effort: { mode: 'provider_default' } });
+  const id = conversations[0].id, lease = await admit(id);
+  const artifact = await createPrivateDocument({ ...owner, conversationId: id, invocation: 'agent' }, { title: 'Minuta', content: 'Rascunho inicial.' });
+  await writeTurnHistory(owner, id, lease, [{ id: 'legis-q', role: 'user', parts: [{ type: 'text', text: 'Leia o art. 1.057 do Código Civil e atualize a minuta.' }] }]);
+
+  const civilJson = readFileSync(new URL('./fixtures/normas/codigo-civil.json', import.meta.url), 'utf8');
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.startsWith('https://normas.leg.br/api/public/normas')) {
+      return new Response(civilJson, { headers: { 'content-type': 'application/ld+json' } });
+    }
+    assert.match(url, /^https:\/\/api\.deepseek\.com\/.*chat\/completions$/);
+    calls += 1;
+    const chunk = (delta: object, reason: string | null) => ({ id: `legis-${calls}`, object: 'chat.completion.chunk', created: 1, model: 'deepseek-chat', choices: [{ index: 0, delta, finish_reason: reason }] });
+    const stream = (delta: object, reason: string) => new Response([chunk({ role: 'assistant', ...delta }, null), chunk({}, reason)].map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+    if (calls === 1) {
+      return stream({ tool_calls: [{ index: 0, id: 'call-read', type: 'function', function: { name: 'k5_legislation_read', arguments: JSON.stringify({ kind: 'lei', number: 10406, year: 2002, articles: ['1057'] }) } }] }, 'tool_calls');
+    }
+    if (calls === 2) {
+      return stream({ tool_calls: [{ index: 0, id: 'call-mods', type: 'function', function: { name: 'k5_tools_select_modules', arguments: JSON.stringify({ modules: ['artifacts'] }) } }] }, 'tool_calls');
+    }
+    if (calls === 3) {
+      return stream({ tool_calls: [{ index: 0, id: 'call-edit', type: 'function', function: { name: 'k5_artifacts_edit', arguments: JSON.stringify({
+        artifactId: artifact.id, version: artifact.version,
+        edits: [{ find: 'Rascunho inicial.', replace: 'Na omissão do contrato, aplica-se o art. 1.057 do Código Civil.' }],
+      }) } }] }, 'tool_calls');
+    }
+    return stream({ content: 'Minuta atualizada.' }, 'stop');
+  });
+
+  const run = new ChatRun(lease.token);
+  await executeChatRun(run, turnFor(owner, id, lease));
+  assert.equal(calls, 4);
+  const review = await storedCitationReview(owner, artifact.id);
+  assert.ok(review);
+  const article = review.items.find(item => /1\.057/.test(item.text));
+  assert.ok(article);
+  assert.notEqual(article.status, 'no_source');
+  assert.match(article.source?.title ?? '', /Art\. 1\.057/);
+  assert.match(article.source?.url ?? '', /normas\.leg\.br/);
+});
+
+test('a timed-out turn keeps statute sources consulted before the timeout', { timeout: 30_000 }, async t => {
+  const { owner, conversations, admit } = await fixture(1);
+  const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
+    { name: 'Provedor legislação timeout', provider: 'deepseek', apiKey: 'synthetic-legislation-timeout-key' });
+  await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
+    model: { mode: 'explicit', connectionId: connection.id, modelId: 'deepseek-chat' }, effort: { mode: 'provider_default' } });
+  const id = conversations[0].id, lease = await admit(id);
+  await writeTurnHistory(owner, id, lease, [{ id: 'legis-timeout-q', role: 'user', parts: [{ type: 'text', text: 'Leia o art. 1.052 do Código Civil e redija uma petição.' }] }]);
+
+  const civilJson = readFileSync(new URL('./fixtures/normas/codigo-civil.json', import.meta.url), 'utf8');
+  const enteredSecondStep = Promise.withResolvers<void>();
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.startsWith('https://normas.leg.br/api/public/normas')) {
+      return new Response(civilJson, { headers: { 'content-type': 'application/ld+json' } });
+    }
+    assert.match(url, /^https:\/\/api\.deepseek\.com\/.*chat\/completions$/);
+    calls += 1;
+    if (calls === 1) {
+      const chunk = (delta: object, reason: string | null) => ({ id: 'legis-to-1', object: 'chat.completion.chunk', created: 1, model: 'deepseek-chat', choices: [{ index: 0, delta, finish_reason: reason }] });
+      return new Response([
+        chunk({ role: 'assistant', tool_calls: [{ index: 0, id: 'call-read-1052', type: 'function', function: { name: 'k5_legislation_read', arguments: JSON.stringify({ kind: 'lei', number: 10406, year: 2002, articles: ['1052'] }) } }] }, null),
+        chunk({}, 'tool_calls'),
+      ].map(value => `data: ${JSON.stringify(value)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
+    }
+    const signal = init?.signal;
+    assert.ok(signal);
+    enteredSecondStep.resolve();
+    return new Promise<Response>((_resolve, reject) => {
+      const abort = () => reject(signal.reason);
+      if (signal.aborted) abort(); else signal.addEventListener('abort', abort, { once: true });
+    });
+  });
+
+  const timeout = new AbortController();
+  const nativeTimeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => ms === TURN_MAX_MS ? timeout.signal : nativeTimeout(ms));
+  t.mock.method(console, 'error', () => undefined);
+
+  const run = new ChatRun(lease.token);
+  const execution = executeChatRun(run, turnFor(owner, id, lease), { now: () => lease.admittedAt! });
+  await Promise.race([enteredSecondStep.promise, execution.then(() => assert.fail('A segunda etapa não iniciou'))]);
+  timeout.abort(new DOMException('Deadline', 'TimeoutError'));
+  await execution;
+
+  const trace = await testDb.prepare('SELECT status FROM agent_trace WHERE conversation_id=?').get<{ status: string }>(id);
+  assert.equal(trace?.status, 'timeout');
+  const sources = await conversationSources(owner, id);
+  assert.ok(sources.some(source => /Art\. 1\.052/.test(source.title) && source.url?.includes('normas.leg.br')));
+});
+
+test('turnDeadline keeps delegated turns on the initial lease budget and ignores TURN_MAX_MS', () => {
+  const admittedAt = 1_700_000_000_000;
+  const lease = { token: 'tok', admittedAt, expiresAt: admittedAt + TURN_LEASE_MS };
+  assert.equal(turnDeadline(lease), admittedAt + TURN_MAX_MS);
+  assert.equal(turnDeadline(lease, { delegated: true }), admittedAt + TURN_LEASE_MS - TURN_ABORT_MARGIN_MS);
+  assert.equal(turnDeadline({ token: 'tok', expiresAt: admittedAt + TURN_LEASE_MS }), admittedAt + TURN_MAX_MS);
 });
 
 test('observed tool calls stream and persist one stable running/completed identity', { timeout: 30_000 }, async t => {

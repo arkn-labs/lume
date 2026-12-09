@@ -11,10 +11,10 @@ import { captureOperationalError, traceAgentTurn } from '@/lib/observability/rep
 import { AgentTrace, type TraceStatus } from '@/lib/observability/agent-trace';
 import { database } from '@/lib/database';
 import { conversation, ownedArtifact } from '@/lib/ai-store';
-import { releaseTurn, writeTurnHistory, TURN_ABORT_MARGIN_MS, type TurnLease } from '@/lib/chat-lease';
+import { releaseTurn, startLeaseHeartbeat, turnDeadline, TurnFenced, writeTurnHistory, type TurnLease } from '@/lib/chat-lease';
 import { documentFocusPrompt } from '@/lib/artifact-edits';
 import { reviewCitations, type CitationItem } from '@/lib/citations/review';
-import { conversationSources, recordSources, type RecordedSource } from '@/lib/citations/sources';
+import { conversationSources, recordSources, sourcesFromTool, type RecordedSource } from '@/lib/citations/sources';
 import { captureBillingOrigin, persistedBillingOrigin } from '@/lib/billing/origin';
 import { callUsage, totalUsage } from '@/lib/billing/usage-pricing';
 import { createAgent, errorClass, recordUsage, requestContextFor } from '@/lib/ai-runtime';
@@ -47,7 +47,7 @@ import { memoryInstructions, memoryPrompt, readMemory } from '@/lib/agent-memory
 import { officeIdentityPrompt } from '@/lib/office-profile';
 import { buildChatSystemPrompt } from '@/lib/chat-prompt-layers';
 import { recordMemoryExample } from '@/lib/usage-evaluation/record';
-import { webSearchFor, type WebPage } from '@/lib/agent-web-search';
+import { JURISPRUDENCE_SEARCH_GUIDANCE, webSearchFor, type WebPage } from '@/lib/agent-web-search';
 import { resolveTaskModel } from '@/lib/ai-connections';
 import { webSearchLinks } from '@/lib/research/jurisprudence-score';
 import { moduleToolSelection } from '@/lib/agent-tools/selection';
@@ -71,6 +71,13 @@ export type ChatTurn = {
   /** Only the initial turn started by the server-side delegation service can continue automatically. */
   delegated?: true;
   request: Pick<z.output<typeof chatRequestSchema>, 'documentIds' | 'caseId' | 'researchReferenceIds' | 'attachments' | 'timeZone' | 'document' | 'selection' | 'canvasHref' | 'canvas' | 'mentions' | 'permissionMode'>;
+};
+
+/** Timing overrides for tests; production runs on the constants of chat-lease.ts. */
+export type ChatTurnOptions = {
+  maxTurnMs?: number;
+  renewIntervalMs?: number;
+  now?: () => number;
 };
 
 type CitationPart = { status: string; items: CitationItem[] };
@@ -98,7 +105,7 @@ Documentos da Justisia são redigidos pelo modelo de redação jurídica do escr
 Para conteúdo visual ou interativo (quadro-resumo, linha do tempo, comparativo, simulador, calculadora), crie uma página com k5_artifacts_page: um HTML completo com CSS e JavaScript inline, sem recursos externos, que abre ao lado do chat. Não ponha HTML nem relatório em bloco de código na resposta; diga o que a página mostra. Para alterar, leia com k5_artifacts_get e use k5_artifacts_edit.
 Todo entregável pedido pela pessoa (documento, minuta, parecer, relatório, cronologia, e-mail longo, planilha, tabela para usar fora da conversa, painel ou gráfico) é sempre criado como artefato: texto com k5_artifacts_draft; conteúdo tabular, visual ou interativo com k5_artifacts_page. Nunca entregue um arquivo (DOCX, PDF, CSV ou XLSX), não coloque CSV/TSV ou planilha em bloco de código e não escreva link de download nem caminho /api/. Arquivos de artefatos só são gerados por k5_artifacts_export_* ou k5_vault_save_artifact quando a pessoa pedir explicitamente esse formato. Novos documentos começam limpos (sem o nome do escritório no cabeçalho do PDF); quando a pessoa pedir para incluir ou remover o nome do escritório ou o timbrado Word, ajuste com k5_artifacts_set_export_options (ou k5_case_pages_set_export_options) e/ou informe includeOfficeHeader e includeOfficeTemplate nas ferramentas de exportação/salvamento. Exceção: a revisão de um DOCX enviado pela pessoa sai como novo arquivo no Cofre, com controle de alterações e comentários, pela skill legal-docx-revisor. Se pedirem "um CSV", "uma planilha" ou "um Excel", crie uma página com a tabela e diga que ela está aberta ao lado da conversa.
 Documento da Justisia é o texto editável que a pessoa abre ao lado do chat; arquivo no Cofre (PDF ou DOCX guardado num caso) é outra coisa. Se o pedido for ambíguo — por exemplo, "copiar" ou "salvar no caso" sem deixar claro se quer o documento editável ou um arquivo — faça uma só pergunta curta antes de agir. Para copiar uma petição que já existe como texto, leia-a e crie um documento da Justisia novo com esse texto.
-Antes de usar um artigo de norma federal como fundamento jurídico, leia-o com k5_legislation_read e baseie-se no que a ferramenta devolveu, inclusive vigência e revogação; se ela responder no_text ou unavailable, diga que o artigo não foi conferido no texto oficial, sem apresentá-lo como conferido.`;
+Antes de usar um artigo de norma federal como fundamento jurídico, leia-o com k5_legislation_read e baseie-se no que a ferramenta devolveu, inclusive vigência e revogação; se ela responder no_text, not_found ou unavailable, diga que o artigo não foi conferido no texto oficial, sem apresentá-lo como conferido. Na resposta e no material de k5_artifacts_draft e k5_artifacts_revise, só escreva [conferido mês/ano] no dispositivo cujo texto oficial k5_legislation_read devolveu nesta conversa, e passe esse texto no material; qualquer outro dispositivo, súmula, tese, valor ou data leva [verificar] ou [verificar-dispositivo].`;
 
 /** What the person's "Modo de permissão" means for this turn's actions. */
 function permissionInstructions(mode: ChatTurn['request']['permissionMode']) {
@@ -111,15 +118,52 @@ type Delegation = NonNullable<Awaited<ReturnType<typeof claimDelegation>>>;
 type DelegationResult = 'answered' | 'delivered' | 'task_closed' | 'waiting' | 'cancelled' | 'uncertain' | 'timeout' | 'failed' | 'incomplete';
 const WAIT_FOR_PERSON = 'k5_delegation_wait_for_person';
 
-export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal, takeSteering: () => SteeringNote[] = () => []) {
+/**
+ * Makes a tool this turn created store its citation sources before its `execute` resolves. The
+ * model only sees a tool result, and so can only ask for the next call, after `execute` returns:
+ * a document written later in the turn is checked against sources that are already in PostgreSQL,
+ * and a turn that ends badly keeps them. The loop over `fullStream` gives no such order. Tools the
+ * provider runs have no `execute` and are left alone.
+ */
+function recordingSources<T>(name: string, tool: T, keep: (sources: RecordedSource[]) => Promise<void>): T {
+  if (!tool || typeof tool !== 'object' || !('execute' in tool) || typeof tool.execute !== 'function') return tool;
+  const execute = tool.execute as (...args: unknown[]) => Promise<unknown>;
+  (tool as { execute: unknown }).execute = async (...args: unknown[]) => {
+    const result = await execute.apply(tool, args);
+    await keep(sourcesFromTool(name, result));
+    return result;
+  };
+  return tool;
+}
+
+export async function runChatTurn(
+  turn: ChatTurn,
+  writer: UIMessageStreamWriter,
+  stop: AbortSignal,
+  takeSteering: () => SteeringNote[] = () => [],
+  options: ChatTurnOptions = {},
+) {
   const { workspace, conversationId: id, lease } = turn;
-  const deadline = lease.expiresAt - TURN_ABORT_MARGIN_MS;
+  const now = options.now ?? Date.now;
+  const deadline = turnDeadline(lease, { delegated: turn.delegated, maxTurnMs: options.maxTurnMs });
+  // A person's turn renews its lease while it runs (chat-lease.ts) and stops at `deadline`, the
+  // budget counted from admission. A delegated turn keeps its single lease and the budget inside it.
+  const leaseLost = new AbortController();
+  const leaseExpiring = new AbortController();
+  let heartbeat: ReturnType<typeof startLeaseHeartbeat> | undefined;
   try {
     let delegation: Delegation | undefined;
     if (turn.delegated) {
       await assertWorkspaceSession({ ...workspace, signal: stop });
       delegation = await claimDelegation(workspace, id, lease, turn.request.caseId);
       if (!delegation) return;
+    } else {
+      heartbeat = startLeaseHeartbeat(workspace, id, lease, {
+        intervalMs: options.renewIntervalMs,
+        onLost: () => leaseLost.abort(new TurnFenced()),
+        onExpiring: () => leaseExpiring.abort(new DOMException('The turn lease could not be renewed.', 'TimeoutError')),
+        onError: error => captureOperationalError(error, 'chat.lease.renew'),
+      });
     }
     const permissionMode = delegation?.permission_mode === 'manual' ? 'manual'
       : await delegationPermission(workspace, id, delegation?.permission_mode ?? turn.request.permissionMode);
@@ -128,13 +172,15 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     // No new session, lease or background job. Reserve half the existing budget
     // for a single safe continuation, only when the original session is live.
     const recover = Boolean(delegation && workspace.sessionId);
-    const firstDeadline = recover ? Math.floor((Date.now() + deadline) / 2) : deadline;
-    const checkpoint = await runChatAttempt(effective, writer, stop, takeSteering, { messageId, deadline: firstDeadline, delegation, recover });
+    const firstDeadline = recover ? Math.floor((now() + deadline) / 2) : deadline;
+    const leaseState = { leaseLost: leaseLost.signal, leaseExpiring: leaseExpiring.signal, stopHeartbeat: async () => { await heartbeat?.stop(); }, now };
+    const checkpoint = await runChatAttempt(effective, writer, stop, takeSteering, { messageId, deadline: firstDeadline, delegation, recover, ...leaseState });
     if (checkpoint && delegation) {
-      await runChatAttempt(effective, writer, stop, takeSteering, { messageId, deadline, delegation, checkpoint });
+      await runChatAttempt(effective, writer, stop, takeSteering, { messageId, deadline, delegation, checkpoint, ...leaseState });
     }
     writer.write({ type: 'finish' });
   } finally {
+    await heartbeat?.stop();
     await releaseTurn(workspace, id, lease).catch(error => captureOperationalError(error, 'chat.release'));
   }
 }
@@ -149,13 +195,18 @@ function unwrapSettled<T>(result: { ok: true; value: T } | { ok: false; error: u
 
 async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal, takeSteering: () => SteeringNote[], attempt: {
   messageId: string; deadline: number; delegation?: Delegation; recover?: boolean; checkpoint?: UIMessage;
+  /** Aborted when the conversation is no longer this turn's: nothing more is written. */
+  leaseLost: AbortSignal;
+  /** Aborted when the lease could not be renewed and is about to end: handled as a timeout. */
+  leaseExpiring: AbortSignal;
+  stopHeartbeat: () => Promise<void>; now: () => number;
 }) {
   const { workspace, conversationId: id, request: body, lease } = turn;
   const { messageId, delegation, checkpoint } = attempt;
   const owner = { officeId: workspace.officeId, userId: workspace.userId };
-  const timeoutSignal = AbortSignal.timeout(Math.max(0, attempt.deadline - Date.now()));
+  const timeoutSignal = AbortSignal.timeout(Math.max(0, attempt.deadline - attempt.now()));
   const attemptDone = new AbortController();
-  const signal = AbortSignal.any([stop, timeoutSignal, attemptDone.signal]);
+  const signal = AbortSignal.any([stop, timeoutSignal, attempt.leaseExpiring, attempt.leaseLost, attemptDone.signal]);
   let memoryBefore = '';
   try {
     if (checkpoint) {
@@ -315,7 +366,18 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       inputSchema: z.object({ question: z.string().trim().min(1).max(1200) }),
       execute: async (input) => { signal.throwIfAborted(); question ||= input.question; return { waiting: true }; },
     });
-    const availableTools = { ...officeTools, ...webSearchFor(provider), [PLAYBOOK_TOOL]: playbookTool(), [SKILL_TOOL]: skillTool(), [LEGISLATION_TOOL]: legislationTool(), [LEGISLATION_READ_TOOL]: legislationReadTool(),
+    // A failed write of sources never fails the tool: the model still gets what it read.
+    const keepSources = async (sources: RecordedSource[]) => {
+      if (!sources.length || attempt.leaseLost.aborted) return;
+      await recordSources(owner, id, sources).catch(error => captureOperationalError(error, 'citations.sources'));
+    };
+    const searchTools = Object.fromEntries(Object.entries(webSearchFor(provider)).map(([name, tool]) => [name,
+      recordingSources(name, tool, async sources => {
+        for (const source of sources) if (source.url) consultedLinks.add(source.url);
+        await keepSources(sources);
+      })]));
+    const readLegislation = recordingSources(LEGISLATION_READ_TOOL, legislationReadTool(), keepSources);
+    const availableTools = { ...officeTools, ...searchTools, [PLAYBOOK_TOOL]: playbookTool(), [SKILL_TOOL]: skillTool(), [LEGISLATION_TOOL]: legislationTool(), [LEGISLATION_READ_TOOL]: readLegislation,
       ...(waitTool ? { [WAIT_FOR_PERSON]: waitTool } : {}) };
     const selection = moduleToolSelection(new Set(Object.keys(availableTools)), delegation ? [WAIT_FOR_PERSON] : undefined);
     const tools = { ...availableTools, k5_tools_select_modules: selection.tool };
@@ -355,7 +417,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
     }) : '';
     for (const policy of context.contentSources ?? []) await assertSourcesAdmitted(policy);
     const systemInstructions = buildChatSystemPrompt({
-      staticGlobal: [toolInstructions, skillsPrompt(), playbooksPrompt()],
+      staticGlobal: [toolInstructions, JURISPRUDENCE_SEARCH_GUIDANCE, skillsPrompt(), playbooksPrompt()],
       officeStable: [
         permissionInstructions(body.permissionMode),
         officeIdentity,
@@ -490,7 +552,10 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
           onStepFinish: async step => {
             for (const link of webSearchLinks(step)) consultedLinks.add(link);
             for (const source of webStepSources(step)) webReferences.set(source.id, source);
-            await recordSources(owner, id, recordedWebSources(step));
+            if (!attempt.leaseLost.aborted) {
+              await recordSources(owner, id, recordedWebSources(step))
+                .catch(error => captureOperationalError(error, 'citations.sources'));
+            }
             if (webReferences.size) publishWebReferences();
           },
         });
@@ -613,7 +678,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
         });
         try {
           announce(CHECKING_CITATIONS);
-          await recordSources(owner, id, webPages);
+          if (!attempt.leaseLost.aborted) await recordSources(owner, id, webPages);
           const review = await reviewCitations(context, answer, await conversationSources(context, id),
             { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
           trace.event('citations', review.status, { items: review.items.length, statuses: review.items.map(item => item.status) });
@@ -625,10 +690,16 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
         signal.throwIfAborted();
       } catch (error) {
         const aborted = signal.aborted;
-        const timedOut = aborted && !stop.aborted && timeoutSignal.aborted;
+        const lost = attempt.leaseLost.aborted;
+        const timedOut = aborted && !stop.aborted && !lost && (timeoutSignal.aborted || attempt.leaseExpiring.aborted);
         // Same trace as agent_trace.sentry_trace_id, so Administração → Execuções and Sentry meet.
         if (timedOut) console.error(JSON.stringify({ event: 'chat_turn_timeout', conversationId: id, traceId: trace.id }));
         else if (!aborted) captureOperationalError(error, 'chat.stream', { stage: 'stream', provider: config.provider, model: config.modelId, error_class: errorClass(error), step: String(trace.steps + 1) });
+        // What the turn consulted stays with the conversation however the turn ended.
+        if (!lost && webPages.length) {
+          await recordSources(owner, id, webPages)
+            .catch(recordError => captureOperationalError(recordError, 'citations.sources'));
+        }
         status = timedOut ? 'timeout' : aborted ? 'cancelled' : 'failed';
         failure = aborted && !timedOut ? undefined : error;
         const message = timedOut
@@ -678,10 +749,15 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       const steeredMessages: UIMessage[] = steered.map(note => ({ id: note.id, role: 'user',
         metadata: { ...(originMetadata && typeof originMetadata === 'object' && 'lumeScope' in originMetadata ? { lumeScope: (originMetadata as { lumeScope: unknown }).lumeScope } : {}), steering: true },
         parts: [{ type: 'text', text: note.text }] }));
-      const finalMessage: UIMessage = { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context),
-        ...(delegation ? { delegation: { result, attempt: checkpoint ? 2 : 1 } } : {}) }, parts };
-      const history = [...messages.filter(message => message.id !== checkpoint?.id), ...steeredMessages, finalMessage];
-      const saved = await (resume ? writeTurnHistory : releaseTurn)(owner, id, lease, history);
+      if (!resume) await attempt.stopHeartbeat();
+      let finalMessage: UIMessage | undefined;
+      let saved = false;
+      if (!attempt.leaseLost.aborted) {
+        finalMessage = { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context),
+          ...(delegation ? { delegation: { result, attempt: checkpoint ? 2 : 1 } } : {}) }, parts };
+        const history = [...messages.filter(message => message.id !== checkpoint?.id), ...steeredMessages, finalMessage];
+        saved = await (resume ? writeTurnHistory : releaseTurn)(owner, id, lease, history);
+      }
       if (!saved) trace.event('fenced', null, {});
       const userMessage = messages.findLast(message => message.role === 'user');
       if (saved && !delegation && userMessage && failure === undefined && !signal.aborted) {

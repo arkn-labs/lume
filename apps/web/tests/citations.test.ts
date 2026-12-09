@@ -109,3 +109,28 @@ test('citations: a corpus judgment the Lume read is a conversation source until 
   await testDb.prepare("UPDATE judicial_source_installation SET permission_ai='proibido' WHERE id=?").run(installationId);
   assert.deepEqual(await conversationSources(owner, conversation.id), []);
 });
+
+test('citations: web_search sources and repeated/long recordSources writes are idempotent and respect the 4000-char limit', async () => {
+  const owner = await fixture();
+  const conversation = await createConversation(testDb, owner);
+  const longArticle = `Art. 5º da Constituição Federal. ${'Inciso de texto oficial. '.repeat(220)}`;
+  assert.ok(longArticle.length > 4_000);
+  const exaSources = sourcesFromTool('web_search', {
+    results: [
+      { title: 'Art. 5º CF — Planalto', url: 'https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm', publishedDate: null, text: longArticle },
+    ],
+  });
+  assert.equal(exaSources.length, 1);
+  assert.equal(exaSources[0]!.kind, 'web');
+
+  // Record a blank-text placeholder first, then the full text, then repeat the blank placeholder.
+  await recordSources(owner, conversation.id, [{ kind: 'web', ref: exaSources[0]!.ref, url: exaSources[0]!.url, title: '', text: '' }]);
+  await recordSources(owner, conversation.id, exaSources);
+  await recordSources(owner, conversation.id, [{ kind: 'web', ref: exaSources[0]!.ref, url: exaSources[0]!.url, title: '', text: '' }]);
+
+  const stored = await conversationSources(owner, conversation.id);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0]!.title, 'Art. 5º CF — Planalto');
+  assert.equal(stored[0]!.text.length, 4_000);
+  assert.match(stored[0]!.text, /^Art\. 5º da Constituição Federal\./);
+});
