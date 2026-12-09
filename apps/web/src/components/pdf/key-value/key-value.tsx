@@ -192,7 +192,7 @@ export const KeyValue = ({
             }
           }
           return (
-            <View key={item.key} style={rowStyles as never}>
+            <View key={`${index}-${item.key}`} wrap={false} style={rowStyles as never}>
               <PDFText style={[...keyStyles, { flex: labelFlex }] as never}>
                 {item.key}
               </PDFText>

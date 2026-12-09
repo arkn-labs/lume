@@ -1,4 +1,4 @@
-import type { PDFComponentProps } from "@/types/pdf-components";
+import type { PDFComponentProps, Style } from "@/types/pdf-components";
 
 /** Table visual style variant. */
 export type TableVariant =
@@ -55,5 +55,6 @@ export interface TableCellProps extends PDFComponentProps {
   align?: "left" | "center" | "right";
   width?: string | number;
   variant?: TableVariant;
+  textStyle?: Style;
   _last?: boolean;
 }

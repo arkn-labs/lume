@@ -1,4 +1,10 @@
-import { Children, cloneElement, isValidElement } from "react";
+import {
+  Code,
+  Em,
+  Link as FormeLink,
+  Strong,
+} from "@formepdf/react";
+import { Children, cloneElement, Fragment, isValidElement } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -32,6 +38,29 @@ export const TableFooter = ({ children, style }: TableSectionProps) => (
   <View style={style}>{children}</View>
 );
 
+const INLINE_CELL_TYPES = new Set<unknown>([Code, Em, FormeLink, Strong]);
+
+const isInlineCellContent = (node: ReactNode): boolean => {
+  if (node === null || node === undefined || typeof node === "boolean") {
+    return true;
+  }
+  if (typeof node === "string" || typeof node === "number") {
+    return true;
+  }
+  if (Array.isArray(node)) {
+    return node.every(isInlineCellContent);
+  }
+  if (isValidElement(node)) {
+    if (node.type === Fragment) {
+      return isInlineCellContent(
+        (node.props as { children?: ReactNode }).children
+      );
+    }
+    return INLINE_CELL_TYPES.has(node.type);
+  }
+  return false;
+};
+
 export const TableCell = ({
   header,
   footer,
@@ -39,6 +68,7 @@ export const TableCell = ({
   width,
   children,
   style,
+  textStyle: cellTextStyleOverride,
   variant = "line",
   _last,
 }: TableCellProps) => {
@@ -91,22 +121,24 @@ export const TableCell = ({
     textStyle = styles.cellTextCompact;
   }
 
-  const content =
-    typeof children === "string" ? (
-      <PDFText
-        style={
-          [
-            textStyle,
-            align ? { textAlign: align } : {},
-            { margin: 0, padding: 0 },
-          ] as never
-        }
-      >
-        {children}
-      </PDFText>
-    ) : (
-      children
-    );
+  // Wrap strings, numbers, and Forme inline runs (<Strong>, <Em>, <Link>, etc.) in a Text node;
+  // Forme drops bare inline primitives when placed directly under a View.
+  const content = isInlineCellContent(children) ? (
+    <PDFText
+      style={
+        [
+          textStyle,
+          align ? { textAlign: align } : {},
+          cellTextStyleOverride ?? {},
+          { margin: 0, padding: 0 },
+        ] as never
+      }
+    >
+      {children}
+    </PDFText>
+  ) : (
+    children
+  );
 
   return <View style={styleArray as never}>{content}</View>;
 };
@@ -164,10 +196,11 @@ export const TableRow = ({
   const childArray = Children.toArray(children);
   const processedChildren = childArray.map((child, i) => {
     if (isValidElement(child) && child.type === TableCell) {
+      const cellProps = child.props as TableCellProps;
       return cloneElement(child as ReactElement<TableCellProps>, {
         _last: i === childArray.length - 1,
-        footer,
-        header,
+        footer: footer ?? cellProps.footer,
+        header: header ?? cellProps.header,
         variant,
       });
     }
