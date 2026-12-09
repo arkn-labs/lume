@@ -774,6 +774,12 @@ export async function processDocument(documentId: string, officeId: string, leas
     } catch {
 
     }
+    try {
+      const { onVaultDocumentSettled } = await import("@/lib/style-extraction");
+      await onVaultDocumentSettled(officeId, documentId);
+    } catch (hookError) {
+      captureOperationalError(hookError, "style-extraction.vault-hook");
+    }
   } catch (error) {
     if (error instanceof VaultStorageUnavailableError) {
       const row = await database.prepare('SELECT ingestion_attempts AS attempts FROM vault_document WHERE id = ? AND office_id = ?')
@@ -806,6 +812,12 @@ export async function processDocument(documentId: string, officeId: string, leas
     writes.push(database.prepare(`UPDATE vault_document SET lease_owner=NULL WHERE id=? AND office_id=? AND status='failed' AND lease_owner=?`)
       .bind(documentId, officeId, owner));
     await database.batch(writes);
+    try {
+      const { onVaultDocumentSettled } = await import("@/lib/style-extraction");
+      await onVaultDocumentSettled(officeId, documentId);
+    } catch (hookError) {
+      captureOperationalError(hookError, "style-extraction.vault-hook");
+    }
     throw error;
   } finally { clearInterval(heartbeat); }
 }
@@ -820,9 +832,12 @@ function splitSection(content: string) {
 
 export async function processNextVaultDocument(): Promise<boolean> {
   const claimed = await claimQueuedDocument();
-  if (!claimed) return false;
-  await processDocument(claimed.document.id, claimed.document.officeId, claimed.owner);
-  return true;
+  if (claimed) {
+    await processDocument(claimed.document.id, claimed.document.officeId, claimed.owner);
+    return true;
+  }
+  const { processNextReadyStyleJob } = await import("@/lib/style-extraction");
+  return processNextReadyStyleJob();
 }
 
 /**

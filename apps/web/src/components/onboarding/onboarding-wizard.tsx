@@ -100,6 +100,7 @@ export function OnboardingWizard({
   const [template, setTemplate] = useState<TemplateView | null>(initialTemplate);
   const [samples, setSamples] = useState<UploadedSample[]>([]);
   const [extractionQueued, setExtractionQueued] = useState(false);
+  const [extractionFailed, setExtractionFailed] = useState(false);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const docxInputRef = useRef<HTMLInputElement>(null);
@@ -285,6 +286,7 @@ export function OnboardingWizard({
         uploaded.push(document);
       }
       setSamples(prev => [...prev, ...uploaded]);
+      setExtractionFailed(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível enviar os arquivos.');
     } finally {
@@ -293,18 +295,33 @@ export function OnboardingWizard({
     }
   }
 
-  async function handleFinish() {
+  async function handleFinish(options?: { skipExtraction?: boolean }) {
     setBusy('finish');
     setError('');
     try {
-      if (samples.length > 0 && !extractionQueued) {
-        await fetch('/api/agent/style-extraction', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          cache: 'no-store',
-          body: JSON.stringify({ kind: 'documents', documentIds: samples.map(item => item.id) }),
-        }).catch(() => undefined);
+      if (samples.length > 0 && !extractionQueued && !options?.skipExtraction) {
+        let styleError = '';
+        try {
+          const styleRes = await fetch('/api/agent/style-extraction', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify({ kind: 'documents', documentIds: samples.map(item => item.id) }),
+          });
+          if (!styleRes.ok) {
+            styleError = await readError(styleRes, 'Não foi possível iniciar a análise de estilo dos modelos.');
+          }
+        } catch {
+          styleError = 'Não foi possível iniciar a análise de estilo dos modelos.';
+        }
+        if (styleError) {
+          setExtractionFailed(true);
+          setError(`${styleError} Tente novamente ou continue para o escritório — você pode iniciar a análise depois em Personalizar Justisia.`);
+          setBusy('');
+          return;
+        }
         setExtractionQueued(true);
+        setExtractionFailed(false);
       }
       await persistOnboarding({ wizardComplete: true });
       router.replace(APP_HOME_PATH);
@@ -730,7 +747,10 @@ export function OnboardingWizard({
                             <button
                               type="button"
                               aria-label={`Remover ${item.name} da lista`}
-                              onClick={() => setSamples(prev => prev.filter(entry => entry.id !== item.id))}
+                              onClick={() => {
+                                setSamples(prev => prev.filter(entry => entry.id !== item.id));
+                                setExtractionFailed(false);
+                              }}
                               className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                               <XIcon className="size-3.5" aria-hidden="true" />
@@ -780,11 +800,18 @@ export function OnboardingWizard({
                   <ArrowLeftIcon className="size-4" aria-hidden="true" />
                   Voltar
                 </Button>
-                <Button type="button" className="rounded-lg px-5" disabled={Boolean(busy)} onClick={() => void handleFinish()}>
-                  {busy === 'finish' && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                  Ir para o escritório
-                  <ArrowRightIcon className="size-4" aria-hidden="true" />
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {extractionFailed && samples.length > 0 && (
+                    <Button type="button" variant="outline" className="rounded-lg" disabled={Boolean(busy)} onClick={() => void handleFinish({ skipExtraction: true })}>
+                      Continuar sem analisar
+                    </Button>
+                  )}
+                  <Button type="button" className="rounded-lg px-5" disabled={Boolean(busy)} onClick={() => void handleFinish()}>
+                    {busy === 'finish' && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                    {extractionFailed && samples.length > 0 ? 'Tentar novamente' : 'Ir para o escritório'}
+                    <ArrowRightIcon className="size-4" aria-hidden="true" />
+                  </Button>
+                </div>
               </div>
             </section>
           )}

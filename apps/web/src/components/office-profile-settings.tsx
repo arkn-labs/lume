@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircleIcon, CircleNotchIcon, UploadSimpleIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,11 +18,25 @@ import {
 } from '@/lib/office-profile-contract';
 import type { StyleExtractionJobView } from '@/lib/style-extraction';
 
-const statusLabels: Record<StyleExtractionJobView['status'], string> = {
-  queued: 'Na fila',
-  running: 'Analisando estilo…',
-  completed: 'Guia atualizado',
+const docStatusLabels: Record<StyleExtractionJobView['status'], string> = {
+  queued: 'Aguardando os documentos',
+  running: 'Analisando…',
+  completed: 'Concluída',
   failed: 'Falhou',
+};
+
+const gmailStatusLabels: Record<StyleExtractionJobView['status'], string> = {
+  queued: 'Na fila',
+  running: 'Analisando…',
+  completed: 'Concluída',
+  failed: 'Falhou',
+};
+
+const statusTone: Record<StyleExtractionJobView['status'], string> = {
+  queued: 'text-brand-ink',
+  running: 'text-brand-ink',
+  completed: 'text-success-ink',
+  failed: 'text-destructive',
 };
 
 export function OfficeProfileSettings({
@@ -46,7 +60,7 @@ export function OfficeProfileSettings({
   const [email, setEmail] = useState(initialProfile.email);
   const [website, setWebsite] = useState(initialProfile.website);
   const [footerText, setFooterText] = useState(initialProfile.footerText);
-  const [busy, setBusy] = useState<'' | 'save' | 'logo' | 'gmail'>('');
+  const [busy, setBusy] = useState<'' | 'save' | 'logo' | 'gmail' | 'docs'>('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const logoRef = useRef<HTMLInputElement>(null);
@@ -152,8 +166,52 @@ export function OfficeProfileSettings({
     }
   }
 
+  async function reanalyzeDocuments(documentIds: string[]) {
+    setBusy('docs');
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch('/api/agent/style-extraction', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ kind: 'documents', documentIds }),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, 'Não foi possível iniciar a reanálise das minutas.'));
+      const { job } = await res.json() as { job: StyleExtractionJobView };
+      setJobs(prev => [job, ...prev.filter(item => item.id !== job.id).slice(0, 9)]);
+      setNotice('Reanálise de estilo dos modelos iniciada. O guia será atualizado em Regras de escrita.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível iniciar a reanálise das minutas.');
+    } finally {
+      setBusy('');
+    }
+  }
+
   const latestDocsJob = jobs.find(job => job.sourceKind === 'documents');
   const latestGmailJob = jobs.find(job => job.sourceKind === 'gmail_sent');
+  const hasActiveJob =
+    latestDocsJob?.status === 'queued' || latestDocsJob?.status === 'running'
+    || latestGmailJob?.status === 'queued' || latestGmailJob?.status === 'running';
+
+  useEffect(() => {
+    if (!hasActiveJob) return;
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await fetch('/api/agent/style-extraction', { cache: 'no-store' });
+        if (!res.ok || cancelled) return;
+        const data = await res.json() as { jobs?: StyleExtractionJobView[] };
+        if (!cancelled && Array.isArray(data.jobs)) setJobs(data.jobs);
+      } catch {
+        // Ignore transient polling failures; next interval retries.
+      }
+    }, 6_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [hasActiveJob]);
 
   return (
     <SettingsSection
@@ -306,18 +364,45 @@ export function OfficeProfileSettings({
         </form>
 
         {(latestDocsJob || latestGmailJob) && (
-          <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-pane px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
+          <div className="flex flex-col gap-2 rounded-xl border border-border bg-pane px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
             {latestDocsJob && (
-              <p className="flex items-center gap-1.5">
-                {latestDocsJob.status === 'completed' && <CheckCircleIcon className="size-3.5 text-success" aria-hidden="true" />}
-                Análise de minutas: <span className="text-foreground">{statusLabels[latestDocsJob.status]}</span>
-                {latestDocsJob.errorMessage ? ` — ${latestDocsJob.errorMessage}` : ''}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {latestDocsJob.status === 'completed' && <CheckCircleIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />}
+                  {(latestDocsJob.status === 'queued' || latestDocsJob.status === 'running') && (
+                    <CircleNotchIcon className="size-3.5 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
+                  )}
+                  <span>Análise de estilo das minutas:</span>
+                  <span className={`font-medium ${statusTone[latestDocsJob.status]}`}>
+                    {docStatusLabels[latestDocsJob.status]}
+                  </span>
+                  {latestDocsJob.errorMessage ? ` — ${latestDocsJob.errorMessage}` : ''}
+                </p>
+                {latestDocsJob.sourceDocumentIds.length > 0
+                  && (latestDocsJob.status === 'completed' || latestDocsJob.status === 'failed') && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={Boolean(busy)}
+                    onClick={() => void reanalyzeDocuments(latestDocsJob.sourceDocumentIds)}
+                  >
+                    {busy === 'docs' && <CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                    Reanalisar
+                  </Button>
+                )}
+              </div>
             )}
             {latestGmailJob && (
-              <p className="flex items-center gap-1.5">
-                {latestGmailJob.status === 'completed' && <CheckCircleIcon className="size-3.5 text-success" aria-hidden="true" />}
-                Análise de e-mails enviados: <span className="text-foreground">{statusLabels[latestGmailJob.status]}</span>
+              <p className="flex flex-wrap items-center gap-1.5">
+                {latestGmailJob.status === 'completed' && <CheckCircleIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />}
+                {(latestGmailJob.status === 'queued' || latestGmailJob.status === 'running') && (
+                  <CircleNotchIcon className="size-3.5 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
+                )}
+                <span>Análise de e-mails enviados:</span>
+                <span className={`font-medium ${statusTone[latestGmailJob.status]}`}>
+                  {gmailStatusLabels[latestGmailJob.status]}
+                </span>
                 {latestGmailJob.errorMessage ? ` — ${latestGmailJob.errorMessage}` : ''}
               </p>
             )}

@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { z } from 'zod';
 import { apiError, apiPersonalWorkspace, limitedJson } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
@@ -5,6 +6,7 @@ import {
   enqueueDocumentStyleExtraction,
   enqueueGmailStyleExtractionNow,
   listStyleExtractionJobs,
+  wakeDocumentStyleProcessor,
 } from '@/lib/style-extraction';
 
 export const runtime = 'nodejs';
@@ -30,9 +32,14 @@ export async function POST(request: Request) {
     const workspace = await apiPersonalWorkspace(request, true);
     const context = workspaceContext(workspace);
     const body = startSchema.parse(await limitedJson(request, 8_000));
-    const job = body.kind === 'documents'
-      ? await enqueueDocumentStyleExtraction(context, body.documentIds)
-      : await enqueueGmailStyleExtractionNow(context);
+    if (body.kind === 'documents') {
+      const job = await enqueueDocumentStyleExtraction(context, body.documentIds);
+      if (process.env.K5_RUNTIME === 'cloudflare') {
+        after(() => wakeDocumentStyleProcessor());
+      }
+      return Response.json({ job }, { status: 202, headers });
+    }
+    const job = await enqueueGmailStyleExtractionNow(context);
     return Response.json({ job }, { status: 202, headers });
   } catch (error) {
     return apiError(error);
