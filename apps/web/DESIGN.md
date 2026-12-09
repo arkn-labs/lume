@@ -176,7 +176,10 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 `OfficeShell` fills the viewport (`h-dvh`) on `--office-sky` (pale daylight sky in light, plain `#0E0E0E` night in dark). A skip link, "Ir para o conteúdo", comes first, followed by a quiet **desktop top utility bar** (48px, transparent over `--office-sky`, with translucent glass pills and **zero** fake OS window chrome) and, below it, the sidebar and two floating paper sheets (`rounded-[20px]`, `bg-card`/`bg-background`, 1px `border`, `--shadow-sheet`) separated by an 8px–10px gap:
 
 - **Top utility bar** (desktop):
-  - Left: real web workspace controls — `Recolher barra lateral` (`SidebarSimple`), `Nova tarefa ou pedido` (`Plus`), `Voltar` and `Avançar` (`history.back()` / `forward()`). Never macOS traffic lights or desktop window decorations.
+  - Left: the mode switcher (`mode-switcher.tsx`), the module tabs and their "+" (`module-tab-bar.tsx`), then `Voltar` and `Avançar` (`history.back()` / `forward()`, hidden on Início). Never macOS traffic lights or desktop window decorations.
+    - A tab exists only because the person asked for it: pinned (kept in `localStorage`, `k5.shell.pinned-tabs.v1`) or opened from "+" (kept in `sessionStorage` until its X closes it). Moving between modules through the switcher's menu, the sidebar, search or a link opens no tab.
+    - The switcher names the place on screen. When that place has a tab, the tab carries the title and the switcher stays on the last place without a tab (Início by default), where one click on its label returns. A title never shows on both.
+    - Unpinning the tab on screen leaves it open; unpinning any other removes it. Closing the tab on screen goes to Início.
   - Centre: Omnibar pill (`Buscar casos, prazos ou perguntar à Justisia…`, `⌘K` / `Ctrl K`) opening `SearchDialog`.
   - Right: single `Justisia` toggle pill (click opens Justisia, click again hides it; carries the 6px `brand` dot while Justisia works or waits), `Notificações` bell, and quick theme icon toggle (`Dia` / `Noite`).
 - **Justisia floating sheet** (`aside#lume-panel` "Justisia"): mounted once and kept alive while collapsed. Sits on the left beside the sidebar, separated from the workspace sheet by an interactive `ResizeHandle` (`resizes="before"`, width persisted in `localStorage` as `lume:width:lume-panel`).

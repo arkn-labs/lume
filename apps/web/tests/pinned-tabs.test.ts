@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  closeTab,
   isTabPinned,
+  openTab,
   parsePinnedTabs,
+  readOpenedTabsSnapshot,
+  readPinnedTabsSnapshot,
   resolveSwitcherAnchor,
   serializePinnedTabs,
+  togglePinnedTab,
   togglePinnedTabList,
 } from '../src/components/shell/pinned-tabs';
 
@@ -91,4 +96,37 @@ test('resolveSwitcherAnchor keeps last non-pinned destination when opening a pin
     }),
     cofre,
   );
+});
+
+test('a tab opened from "+" stays until closed, and pinning it leaves a single pinned tab', () => {
+  const memory = () => {
+    const values = new Map<string, string>();
+    return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value) };
+  };
+  const scope = globalThis as { window?: unknown };
+  scope.window = { localStorage: memory(), sessionStorage: memory() };
+  try {
+    const agenda = { href: '/app/calendar', label: 'Agenda' };
+    const cofre = { href: '/app/vault', label: 'Cofre' };
+
+    openTab(agenda);
+    openTab(agenda);
+    openTab(cofre);
+    assert.deepEqual(readOpenedTabsSnapshot(), [agenda, cofre]);
+
+    togglePinnedTab(agenda);
+    assert.deepEqual(readPinnedTabsSnapshot(), [agenda]);
+    assert.deepEqual(readOpenedTabsSnapshot(), [cofre]);
+
+    // A pinned place gets no second tab, and closing it as an opened tab does not unpin it.
+    openTab(agenda);
+    closeTab(agenda.href);
+    assert.deepEqual(readOpenedTabsSnapshot(), [cofre]);
+    assert.deepEqual(readPinnedTabsSnapshot(), [agenda]);
+
+    closeTab(cofre.href);
+    assert.deepEqual(readOpenedTabsSnapshot(), []);
+  } finally {
+    delete scope.window;
+  }
 });

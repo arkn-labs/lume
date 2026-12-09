@@ -20,16 +20,19 @@ import { cn } from '@/lib/utils';
 import { opensInCanvas, type ShellAccess } from './modules';
 import { placeOf } from './places';
 import {
+  closeTab,
   isTabPinned,
-  normalizePinnedHref,
+  openTab,
+  readOpenedTabsSnapshot,
   readPinnedTabsSnapshot,
   serverPinnedTabsSnapshot,
+  subscribeOpenedTabs,
   subscribePinnedTabs,
   togglePinnedTab,
   type PinnedTab,
 } from './pinned-tabs';
 import { useShell } from './shell-context';
-import { activeSidebarLink, experimentalModules, HOME_HREF, sectionOf, sidebarLinks } from './sidebar-items';
+import { experimentalModules, HOME_HREF, sameModule, sidebarLinks } from './sidebar-items';
 
 type TabEntry = PinnedTab & {
   pinned: boolean;
@@ -37,47 +40,46 @@ type TabEntry = PinnedTab & {
 };
 
 /**
- * Browser-style pinned module tabs and "+" new-module-tab launcher sitting right beside the top-left
- * ModeSwitcher. Users can pin/unpin favorite modules so they stay docked across sessions, and open
- * any module directly in a tab via "+".
+ * Browser-style module tabs and the "+" launcher beside the top-left ModeSwitcher. A tab exists
+ * only because the person asked for it: pinned (kept across sessions) or opened from "+" (kept
+ * until closed). Moving between modules any other way opens no tab, and the ModeSwitcher names
+ * the place instead.
  */
 export function ModuleTabBar({ access }: { access: ShellAccess }) {
   const shell = useShell();
-  const { href, resource } = useLumeState();
+  const { href } = useLumeState();
   const locked = useLockedModules();
   const prefetch = useWorkspacePrefetch();
   const pinned = useSyncExternalStore(subscribePinnedTabs, readPinnedTabsSnapshot, serverPinnedTabsSnapshot);
+  const opened = useSyncExternalStore(subscribeOpenedTabs, readOpenedTabsSnapshot, serverPinnedTabsSnapshot);
 
   const experimental = experimentalModules({ ...access, locked });
-  const here = sectionOf(href);
-  const activeLink = activeSidebarLink(href);
   const onHome = isHomeHref(href);
+  const entry = (tab: PinnedTab, isPinned: boolean): TabEntry => ({ ...tab, pinned: isPinned, active: !onHome && sameModule(tab.href, href) });
 
-  // Determine the current module entry when viewing a module not yet pinned.
-  const currentModuleTab: PinnedTab | null = (() => {
-    if (onHome) return null;
-    const primary = sidebarLinks.find((link) => link.id === activeLink);
-    if (primary) return { href: primary.href, label: primary.label };
-    const extra = experimental.find((item) => item.slug === here);
-    if (extra) return { href: extra.href, label: extra.label };
-    if (resource?.kind === 'module') return { href: resource.href, label: resource.title };
-    const place = placeOf(href);
-    return { href: normalizePinnedHref(href), label: place.title };
-  })();
-
-  const tabs: TabEntry[] = pinned.map((tab) => {
-    const tabSection = sectionOf(tab.href);
-    const tabLink = activeSidebarLink(tab.href);
-    const active = !onHome && (tabLink ? tabLink === activeLink : tabSection === here);
-    return { ...tab, pinned: true, active };
-  });
-
-  if (currentModuleTab && !tabs.some((tab) => tab.active)) {
-    tabs.push({ ...currentModuleTab, pinned: false, active: true });
-  }
+  const tabs: TabEntry[] = [
+    ...pinned.map((tab) => entry(tab, true)),
+    ...opened.filter((tab) => !isTabPinned(pinned, tab.href)).map((tab) => entry(tab, false)),
+  ];
 
   const openModule = (target: string, label: string) => {
     shell?.open(target, label);
+  };
+
+  const openInTab = (target: string, label: string) => {
+    openTab({ href: target, label });
+    openModule(target, label);
+  };
+
+  // Unpinning the tab on screen leaves it open, to be closed by its own X.
+  const togglePin = (tab: TabEntry) => {
+    togglePinnedTab({ href: tab.href, label: tab.label });
+    if (tab.pinned && tab.active) openTab({ href: tab.href, label: tab.label });
+  };
+
+  const close = (tab: TabEntry) => {
+    closeTab(tab.href);
+    if (tab.active) openModule(HOME_HREF, 'Início');
   };
 
   const handleLinkClick = (event: MouseEvent, target: string, label: string) => {
@@ -121,7 +123,7 @@ export function ModuleTabBar({ access }: { access: ShellAccess }) {
                     type="button"
                     aria-label={tab.pinned ? `Desafixar aba ${tab.label}` : `Fixar aba ${tab.label}`}
                     aria-pressed={tab.pinned}
-                    onClick={() => togglePinnedTab({ href: tab.href, label: tab.label })}
+                    onClick={() => togglePin(tab)}
                     className={cn(
                       'grid size-5 shrink-0 place-items-center rounded-[5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
                       tab.pinned
@@ -137,7 +139,7 @@ export function ModuleTabBar({ access }: { access: ShellAccess }) {
                     <button
                       type="button"
                       aria-label={`Fechar aba ${tab.label}`}
-                      onClick={() => openModule(HOME_HREF, 'Início')}
+                      onClick={() => close(tab)}
                       className="grid size-5 shrink-0 place-items-center rounded-[5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <XIcon className="size-3" aria-hidden="true" />
@@ -178,7 +180,7 @@ export function ModuleTabBar({ access }: { access: ShellAccess }) {
             return (
               <div key={link.id} className="flex items-center gap-1">
                 <DropdownMenuItem
-                  onSelect={() => openModule(link.href, link.label)}
+                  onSelect={() => openInTab(link.href, link.label)}
                   onMouseEnter={() => prefetch(link.href)}
                   onFocus={() => prefetch(link.href)}
                   className="min-w-0 flex-1 rounded-[6px]"
@@ -216,7 +218,7 @@ export function ModuleTabBar({ access }: { access: ShellAccess }) {
                 return (
                   <div key={slug} className="flex items-center gap-1">
                     <DropdownMenuItem
-                      onSelect={() => openModule(itemHref, label)}
+                      onSelect={() => (closed ? openModule(itemHref, label) : openInTab(itemHref, label))}
                       onMouseEnter={() => prefetch(itemHref)}
                       onFocus={() => prefetch(itemHref)}
                       className="min-w-0 flex-1 rounded-[6px]"

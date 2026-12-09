@@ -30,9 +30,11 @@ import { cn } from '@/lib/utils';
 import { opensInCanvas, type ShellAccess } from './modules';
 import { useNewRequest } from './office-sidebar';
 import {
+  readOpenedTabsSnapshot,
   readPinnedTabsSnapshot,
   resolveSwitcherAnchor,
   serverPinnedTabsSnapshot,
+  subscribeOpenedTabs,
   subscribePinnedTabs,
   type SwitcherAnchor,
 } from './pinned-tabs';
@@ -42,6 +44,7 @@ import {
   activeSidebarLink,
   experimentalModules,
   HOME_HREF,
+  sameModule,
   sectionOf,
   sidebarLinks,
 } from './sidebar-items';
@@ -54,10 +57,10 @@ export type ModeSwitcherProps = {
 const HOME_ANCHOR: SwitcherAnchor = { href: HOME_HREF, label: 'Início' };
 
 /**
- * Top-left Horizon HUD mode switcher (`[🏠 Início ⌄]`).
- * Stays anchored on the last non-pinned destination (defaulting to Início) when the user clicks a
- * pinned module tab so one click on the label returns straight there, while the caret opens the
- * unified navigation menu.
+ * Top-left Horizon HUD mode switcher (`[🏠 Início ⌄]`). It names the place on screen, unless that
+ * place has a tab on the bar (pinned or opened from "+"): then the tab carries the title and the
+ * switcher stays on the last place without a tab (Início by default), so one click on the label
+ * returns straight there, while the caret opens the unified navigation menu.
  */
 export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
   const shell = useShell();
@@ -66,6 +69,7 @@ export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
   const prefetch = useWorkspacePrefetch();
   const newRequest = useNewRequest();
   const pinned = useSyncExternalStore(subscribePinnedTabs, readPinnedTabsSnapshot, serverPinnedTabsSnapshot);
+  const opened = useSyncExternalStore(subscribeOpenedTabs, readOpenedTabsSnapshot, serverPinnedTabsSnapshot);
 
   const here = sectionOf(href);
   const activeLink = activeSidebarLink(href);
@@ -74,16 +78,8 @@ export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
 
   const isHomeActive = isHomeHref(href);
 
-  const matchesPinned = (targetHref: string) => {
-    if (isHomeHref(targetHref)) return false;
-    const targetSection = sectionOf(targetHref);
-    const targetLink = activeSidebarLink(targetHref);
-    return pinned.some((tab) => {
-      const tabSection = sectionOf(tab.href);
-      const tabLink = activeSidebarLink(tab.href);
-      return tabLink ? tabLink === targetLink : tabSection === targetSection;
-    });
-  };
+  const hasTab = (targetHref: string) =>
+    !isHomeHref(targetHref) && [...pinned, ...opened].some((tab) => sameModule(tab.href, targetHref));
 
   const currentDestination: SwitcherAnchor = isHomeHref(href)
     ? HOME_ANCHOR
@@ -94,7 +90,7 @@ export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
             ? resource.title
             : place.title,
       };
-  const currentIsPinned = matchesPinned(href);
+  const currentIsPinned = hasTab(href);
 
   const [savedAnchor, setSavedAnchor] = useState<SwitcherAnchor>(() =>
     currentIsPinned ? HOME_ANCHOR : currentDestination,
@@ -103,7 +99,7 @@ export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
     previous: savedAnchor,
     current: currentDestination,
     currentIsPinned,
-    previousIsPinned: matchesPinned(savedAnchor.href),
+    previousIsPinned: hasTab(savedAnchor.href),
     home: HOME_ANCHOR,
   });
   if (savedAnchor.href !== anchor.href || savedAnchor.label !== anchor.label) {

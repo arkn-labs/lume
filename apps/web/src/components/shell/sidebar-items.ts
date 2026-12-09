@@ -33,6 +33,12 @@ export function activeSidebarLink(href: string): SidebarLink['id'] | null {
   return sidebarLinks.find((link) => link.sections.includes(section))?.id ?? null;
 }
 
+/** Whether two addresses belong to the same module: the same sidebar link, or the same section outside it. */
+export function sameModule(a: string, b: string): boolean {
+  const link = activeSidebarLink(a);
+  return link ? link === activeSidebarLink(b) : sectionOf(a) === sectionOf(b);
+}
+
 export type ExperimentalAccess = { whatsappEnabled: boolean; adsEnabled: boolean; locked: readonly string[] };
 export type ExperimentalModule = { slug: NavSlug; href: string; label: string; icon: PlaceIcon; locked: boolean };
 

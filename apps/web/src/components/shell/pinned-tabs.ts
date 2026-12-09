@@ -1,4 +1,6 @@
 export const PINNED_TABS_STORAGE_KEY = 'k5.shell.pinned-tabs.v1';
+/** The tabs opened from "+" and not pinned. They last as long as the browser tab. */
+export const OPENED_TABS_STORAGE_KEY = 'k5.shell.opened-tabs.v1';
 
 export type PinnedTab = {
   href: string;
@@ -11,10 +13,11 @@ export type SwitcherAnchor = {
 };
 
 /**
- * Computes the destination displayed by the top-left ModeSwitcher:
- * - When the user navigates to a route covered by a pinned tab, keep the previous non-pinned
- *   anchor (falling back to `home` if the previous anchor itself became pinned).
- * - When on a non-pinned route, update the anchor to the current destination.
+ * Computes the destination displayed by the top-left ModeSwitcher. "Pinned" here means the place
+ * has a tab on the bar, pinned or opened from "+":
+ * - On a place that has a tab, keep the previous anchor (falling back to `home` if the previous
+ *   anchor itself has a tab now), so the tab is the only thing carrying that title.
+ * - On a place without a tab, the anchor is the current destination.
  */
 export function resolveSwitcherAnchor(params: {
   previous: SwitcherAnchor;
@@ -82,73 +85,103 @@ export function togglePinnedTabList(tabs: readonly PinnedTab[], candidate: Pinne
   return [...tabs, { href: normalized, label: candidate.label.trim().slice(0, 60) }].slice(0, MAX_PINNED_TABS);
 }
 
-function defaultStorage(): Storage | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
+type TabStore = {
+  read(): readonly PinnedTab[];
+  write(tabs: readonly PinnedTab[]): void;
+  subscribe(listener: () => void): () => void;
+};
+
+/** One list of tabs kept under `key` in the storage `pick` returns, readable by useSyncExternalStore. */
+function createTabStore(key: string, pick: () => Storage): TabStore {
+  const listeners = new Set<() => void>();
+  let cachedRaw: string | null | undefined;
+  let cachedSnapshot: readonly PinnedTab[] = EMPTY_TABS;
+  const storage = () => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return pick();
+    } catch {
+      return null;
+    }
+  };
+  const emit = () => {
+    for (const listener of listeners) listener();
+  };
+  return {
+    read() {
+      const store = storage();
+      if (!store) return EMPTY_TABS;
+      try {
+        const raw = store.getItem(key);
+        if (raw === cachedRaw) return cachedSnapshot;
+        cachedRaw = raw;
+        const parsed = parsePinnedTabs(raw);
+        cachedSnapshot = parsed.length ? parsed : EMPTY_TABS;
+        return cachedSnapshot;
+      } catch {
+        return EMPTY_TABS;
+      }
+    },
+    write(tabs) {
+      const serialized = serializePinnedTabs(tabs);
+      cachedRaw = serialized;
+      cachedSnapshot = tabs.length ? [...tabs] : EMPTY_TABS;
+      try {
+        storage()?.setItem(key, serialized);
+      } catch {
+        // Ignore storage quota or private-mode errors.
+      }
+      emit();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      if (typeof window === 'undefined') return () => { listeners.delete(listener); };
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === null || event.key === key) {
+          cachedRaw = undefined;
+          emit();
+        }
+      };
+      window.addEventListener('storage', onStorage);
+      return () => {
+        listeners.delete(listener);
+        window.removeEventListener('storage', onStorage);
+      };
+    },
+  };
 }
 
-const listeners = new Set<() => void>();
-let cachedRaw: string | null | undefined;
-let cachedSnapshot: readonly PinnedTab[] = EMPTY_TABS;
-
-function emit() {
-  for (const listener of listeners) listener();
-}
-
-export function readPinnedTabsSnapshot(): readonly PinnedTab[] {
-  const store = defaultStorage();
-  if (!store) return EMPTY_TABS;
-  try {
-    const raw = store.getItem(PINNED_TABS_STORAGE_KEY);
-    if (raw === cachedRaw) return cachedSnapshot;
-    cachedRaw = raw;
-    const parsed = parsePinnedTabs(raw);
-    cachedSnapshot = parsed.length ? parsed : EMPTY_TABS;
-    return cachedSnapshot;
-  } catch {
-    return EMPTY_TABS;
-  }
-}
+const pinnedStore = createTabStore(PINNED_TABS_STORAGE_KEY, () => window.localStorage);
+const openedStore = createTabStore(OPENED_TABS_STORAGE_KEY, () => window.sessionStorage);
 
 export function serverPinnedTabsSnapshot(): readonly PinnedTab[] {
   return EMPTY_TABS;
 }
 
-export function subscribePinnedTabs(listener: () => void): () => void {
-  listeners.add(listener);
-  if (typeof window === 'undefined') return () => { listeners.delete(listener); };
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === PINNED_TABS_STORAGE_KEY) {
-      cachedRaw = undefined;
-      emit();
-    }
-  };
-  window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
-  };
-}
+export const readPinnedTabsSnapshot = pinnedStore.read;
+export const subscribePinnedTabs = pinnedStore.subscribe;
+export const writePinnedTabs = pinnedStore.write;
 
-export function writePinnedTabs(tabs: readonly PinnedTab[]): void {
-  const store = defaultStorage();
-  const serialized = serializePinnedTabs(tabs);
-  cachedRaw = serialized;
-  cachedSnapshot = tabs.length ? [...tabs] : EMPTY_TABS;
-  try {
-    store?.setItem(PINNED_TABS_STORAGE_KEY, serialized);
-  } catch {
-    // Ignore storage quota or private-mode errors.
-  }
-  emit();
-}
-
+/** Pins or unpins the place. A place that becomes pinned stops being an opened tab: the pin is its tab. */
 export function togglePinnedTab(candidate: PinnedTab): readonly PinnedTab[] {
-  const next = togglePinnedTabList(readPinnedTabsSnapshot(), candidate);
-  writePinnedTabs(next);
+  const next = togglePinnedTabList(pinnedStore.read(), candidate);
+  pinnedStore.write(next);
+  if (isTabPinned(next, candidate.href)) closeTab(candidate.href);
   return next;
+}
+
+export const readOpenedTabsSnapshot = openedStore.read;
+export const subscribeOpenedTabs = openedStore.subscribe;
+
+/** Puts a tab on the bar for the place, unless it already has one. */
+export function openTab(candidate: PinnedTab): void {
+  const opened = openedStore.read();
+  if (isTabPinned(opened, candidate.href) || isTabPinned(pinnedStore.read(), candidate.href)) return;
+  openedStore.write(togglePinnedTabList(opened, candidate));
+}
+
+/** Takes an opened tab off the bar. A pinned tab is not touched. */
+export function closeTab(href: string): void {
+  const opened = openedStore.read();
+  if (isTabPinned(opened, href)) openedStore.write(togglePinnedTabList(opened, { href, label: '' }));
 }
