@@ -15,7 +15,7 @@ async function handle(request: Request, { params }: Route, write: boolean) {
     const context = workspaceContext(await apiPersonalWorkspace(request, write));
     const caseId = caseIdSchema.parse((await params).caseId);
     // Case routes are outside /api/judicial, so the path-based module gate doesn't cover them.
-    await assertModuleOpen(context.officeId, 'publications');
+    await assertModuleOpen(context.officeId, 'publications', undefined, context.userId);
 
     let result: Awaited<ReturnType<typeof getPublicationTriage>>;
     if (write) {

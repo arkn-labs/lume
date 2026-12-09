@@ -194,7 +194,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       settle(scopeCapability(context, 'k5_knowledge_search', { caseId: body.caseId, documentIds: body.documentIds })
         .then(scoped => assertCapabilityAllowed(scoped, 'k5_knowledge_search'))),
       isWhatsAppEnabled(context.officeId),
-      lockedModules(context.officeId),
+      lockedModules(context.officeId, undefined, context.userId),
       settle(resolveTaskModel('agent.chat')),
       settle(instructionsPrompt(owner, 'chat', context.contentSources)),
       settle(knowledgePrompt(owner, { policies: context.contentSources })),

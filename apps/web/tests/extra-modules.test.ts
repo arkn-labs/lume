@@ -6,6 +6,7 @@ import test, { after } from 'node:test';
 import { authStore, withPostgres } from '../src/lib/database';
 import { agentTools, runCapability } from '../src/lib/agent-tools';
 import { grantModule, lockedModules, moduleAccess, moduleHistory, revokeModuleGrant, setModulePrice, modulePrices } from '../src/lib/billing/modules';
+import { loadOfficeLayoutBootstrap, loadWorkspaceGuard } from '../src/lib/workspace-guard';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
 import { fixtureSession } from './session-fixture';
 import { requestHeaders } from './support/request-headers';
@@ -103,4 +104,22 @@ test('module prices are set by platform administrators within bounds and audited
   assert.equal((await modulePrices()).find(item => item.module === 'publications')?.priceCents, 5900);
   const entry = await testDb.prepare("SELECT details_json AS details FROM platform_audit_log WHERE actor_user_id=? AND action='module.price_changed'").get<{ details: string }>(actor);
   assert.deepEqual({ ...JSON.parse(entry!.details), from: undefined }, { module: 'publications', from: undefined, to: 5900 });
+});
+
+test('platform administrators have automatic access to all extra modules without a grant or purchase', async () => {
+  const admin = await office();
+  await testDb.prepare('INSERT INTO platform_admin(user_id) VALUES(?)').run(admin.userId);
+
+  assert.deepEqual(await lockedModules(admin.officeId, testDb, admin.userId), []);
+  assert.ok((await moduleAccess(admin.officeId, testDb, admin.userId)).every(item => item.open));
+
+  const guard = await loadWorkspaceGuard(testDb, admin.userId, 'publications');
+  assert.equal(guard?.isPlatformAdmin, true);
+  assert.equal(guard?.moduleOpen, true);
+
+  const bootstrap = await loadOfficeLayoutBootstrap(testDb, admin.userId);
+  assert.equal(bootstrap?.isPlatformAdmin, true);
+  assert.deepEqual(bootstrap?.lockedModules, []);
+
+  assert.ok(await runCapability(admin, 'k5_calc_list', {}));
 });

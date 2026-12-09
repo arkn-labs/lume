@@ -32,7 +32,7 @@ export async function searchOffice(context: WorkspaceContext, query: string): Pr
   if (q.length < 2) return { hits: [] };
   // Processos is an extra module: while it is locked to the office no process is a candidate, as the
   // case's own processes view refuses it. Only the case's own office sees its links (`l.office_id`).
-  const processes = !(await lockedModules(context.officeId)).includes(capabilityModules.judicial!);
+  const processes = !(await lockedModules(context.officeId, undefined, context.userId)).includes(capabilityModules.judicial!);
   const number = processQuery(q);
   const candidates = await database.prepare(`
     (SELECT id,'client' AS kind,NULL::text AS case_id FROM crm_client WHERE office_id=? AND strpos(lower(name),lower(?))>0 ORDER BY name,id LIMIT 20)

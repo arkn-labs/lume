@@ -30,17 +30,17 @@ export function officePage<P>(path: string, load: (props: P) => ReactNode | Prom
     if (!href) throw new Error('Invalid office leaf.');
     const { user, office } = await requireWorkspace();
     const resource = await authorizedCanvasResource(workspaceContext({ user, office }), href);
-    const loaded = await lockedView(path, office.officeId) ?? await load(props);
+    const loaded = await lockedView(path, office.officeId, user.id) ?? await load(props);
     const content = chrome ? await chrome({ children: loaded }) : loaded;
     return <PublishCanvasLeaf href={href} nonce={query.get('__canvas')} resource={resource}>{content}</PublishCanvasLeaf>;
   };
 }
 
 /** An extra module the office does not have open shows how to buy it instead of its page. */
-async function lockedView(path: string, officeId: string) {
+async function lockedView(path: string, officeId: string, userId: string) {
   const slug = path.split('/')[2] ?? '';
   if (!isExtraModule(slug)) return null;
-  const access = (await moduleAccess(officeId)).find(item => item.module === slug);
+  const access = (await moduleAccess(officeId, undefined, userId)).find(item => item.module === slug);
   if (!access || access.open) return null;
   const price = (await modulePrices()).find(item => item.module === slug)?.priceCents ?? null;
   return <ModuleLocked access={access} priceCents={price} />;

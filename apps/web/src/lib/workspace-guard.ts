@@ -91,7 +91,7 @@ export async function loadWorkspaceGuard(
       paidUntil: row.paidUntil && new Date(row.paidUntil).toISOString(),
       trialEndsAt: new Date(row.trialEndsAt).toISOString(),
     },
-    moduleOpen: Boolean(row.moduleOpen),
+    moduleOpen: Boolean(row.isPlatformAdmin) || Boolean(row.moduleOpen),
   };
 }
 
@@ -228,6 +228,6 @@ export async function loadOfficeLayoutBootstrap(
     shouldShowOnboardingPrompt: showPrompt,
     invitationCount: Number(row.invitationCount ?? 0),
     avatarVersion: row.avatarVersion ?? null,
-    lockedModules: extraModuleSlugs.filter(slug => !openSet.has(slug)),
+    lockedModules: row.isPlatformAdmin ? [] : extraModuleSlugs.filter(slug => !openSet.has(slug)),
   };
 }

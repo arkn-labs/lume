@@ -68,7 +68,7 @@ async function assertApiModule(request: Request, officeId: string, userId: strin
   const { pathname } = new URL(request.url);
   await assertPlanAccess(officeId, userId, pathname);
   const extraModule = moduleOfApiPath(pathname);
-  if (extraModule) await assertModuleOpen(officeId, extraModule);
+  if (extraModule) await assertModuleOpen(officeId, extraModule, undefined, userId);
 }
 
 export function apiError(error: unknown) {

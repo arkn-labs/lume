@@ -352,7 +352,7 @@ async function runAuditedCapability<N extends CapabilityName>(
     throw new CapabilityError('FORBIDDEN', 'Esta ação da Pesquisa precisa ser feita na interface.');
   }
   const extraModule = capabilityModules[capability.module];
-  if (extraModule) await assertModuleOpen(context.officeId, extraModule).catch(error => {
+  if (extraModule) await assertModuleOpen(context.officeId, extraModule, undefined, context.userId).catch(error => {
     throw error instanceof ModuleLockedError ? new CapabilityError('FORBIDDEN', error.message) : error;
   });
   await assertCapabilityAllowed(context, name);

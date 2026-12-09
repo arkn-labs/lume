@@ -23,8 +23,8 @@ const currentRevision = `NOT EXISTS (
     )
 )`;
 
-export async function publicationsModuleOpen(officeId: string, db: Transaction) {
-  return (await moduleAccess(officeId, db)).some(item => item.module === 'publications' && item.open);
+export async function publicationsModuleOpen(officeId: string, db: Transaction, userId: string | null = null) {
+  return (await moduleAccess(officeId, db, userId)).some(item => item.module === 'publications' && item.open);
 }
 
 export async function canUseTriageAi(db: Transaction, userId: string) {
@@ -49,7 +49,7 @@ export async function enqueuePublicationTriage(
       case_policy: number; link_policy: number; source_policy: number }>(
       officeId, publicationId, watchUserId, watchUserId,
     );
-  if (!grant || !await publicationsModuleOpen(officeId, db) || !await canUseTriageAi(db, grant.user_id)) return;
+  if (!grant || !await publicationsModuleOpen(officeId, db, grant.user_id) || !await canUseTriageAi(db, grant.user_id)) return;
   await db.prepare(`INSERT INTO judicial_triage_job(id,office_id,case_id,user_id,generation,publication_id,link_id,
       case_policy_version,link_policy_version,source_policy_version)
     VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(office_id,case_id,user_id,publication_id) DO NOTHING`)
@@ -98,7 +98,7 @@ type TriageSource = {
 };
 
 export async function liveTriageSource(db: Transaction, job: TriageJob) {
-  if (!await publicationsModuleOpen(job.office_id, db) || !await canUseTriageAi(db, job.user_id)) return undefined;
+  if (!await publicationsModuleOpen(job.office_id, db, job.user_id) || !await canUseTriageAi(db, job.user_id)) return undefined;
   // Lock editable authority at the admission/result boundaries, never across a provider request.
   return db.prepare(`SELECT LEFT(p.body,16001) AS body,p.revision_kind,p.supersedes_id,
     LEFT(prior.body,8001) AS previous_body,c.name AS case_name,c.description AS case_description,

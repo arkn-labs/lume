@@ -2,15 +2,16 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../api-error';
 import { database, withTransaction, type Transaction } from '../database';
-import { assertPlatformAdmin } from '../platform-core';
+import { assertPlatformAdmin, isPlatformAdmin } from '../platform-core';
 import { appNavigation, extraModuleSlugs, historicalModuleLabels, isExtraModule, type ExtraModule } from '../navigation';
 import type { Capability } from '../capabilities/contracts';
 
 /*
  * Extra modules: the modules sold apart from the plan. An office opens one during a month it bought,
- * while its plan is paid, or during a period a platform administrator granted, plan or not. Every
- * other module comes with the plan. Locked modules keep their data; they only stop opening, and the
- * office's API, the agent's tools and the module's pages all refuse them from here.
+ * while its plan is paid, or during a period a platform administrator granted, plan or not. Platform
+ * administrators have automatic access to every extra module, just as they are exempt from the plan.
+ * Every other module comes with the plan. Locked modules keep their data; they only stop opening,
+ * and the office's API, the agent's tools and the module's pages all refuse them from here.
  */
 
 export type ModuleAccess = {
@@ -29,8 +30,8 @@ const labels = Object.fromEntries(appNavigation.map(item => [item.slug, item.lab
 export const moduleLabel = (module: string) => (labels as Record<string, string>)[module] ?? historicalModuleLabels[module] ?? module;
 
 /** Each extra module's access, in the navigation's order. */
-export async function moduleAccess(officeId: string, db: Transaction = database): Promise<ModuleAccess[]> {
-  const [rows, plan] = await Promise.all([
+export async function moduleAccess(officeId: string, db: Transaction = database, userId: string | null = null): Promise<ModuleAccess[]> {
+  const [rows, plan, exempt] = await Promise.all([
     db.prepare(`
       SELECT module, source, max(ends_at) AS until FROM office_module_access
       WHERE office_id = ? AND revoked_at IS NULL AND ends_at > CURRENT_TIMESTAMP
@@ -38,6 +39,7 @@ export async function moduleAccess(officeId: string, db: Transaction = database)
       GROUP BY module, source
     `).all<{ module: string; source: 'purchase' | 'grant'; until: string }>(officeId),
     db.prepare('SELECT paid_until > CURRENT_TIMESTAMP AS active FROM office_billing WHERE office_id = ?').get<{ active: boolean | null }>(officeId),
+    userId ? isPlatformAdmin(db, userId) : Promise.resolve(false),
   ]);
   const planActive = Boolean(plan?.active);
   return extraModuleSlugs.map(module => {
@@ -46,7 +48,7 @@ export async function moduleAccess(officeId: string, db: Transaction = database)
     const counted = [grant, planActive ? purchase : null].filter((value): value is string => Boolean(value));
     const until = counted.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
     return {
-      module, label: labels[module], open: Boolean(until), until: until ?? purchase,
+      module, label: labels[module], open: exempt || Boolean(until), until: until ?? purchase,
       source: until ? (until === grant ? 'grant' : 'purchase') : purchase ? 'purchase' : null,
       waitingPlan: Boolean(purchase) && !planActive,
     };
@@ -54,8 +56,8 @@ export async function moduleAccess(officeId: string, db: Transaction = database)
 }
 
 /** The extra modules the office cannot open now. */
-export async function lockedModules(officeId: string, db: Transaction = database): Promise<ExtraModule[]> {
-  return (await moduleAccess(officeId, db)).filter(item => !item.open).map(item => item.module);
+export async function lockedModules(officeId: string, db: Transaction = database, userId: string | null = null): Promise<ExtraModule[]> {
+  return (await moduleAccess(officeId, db, userId)).filter(item => !item.open).map(item => item.module);
 }
 
 export class ModuleLockedError extends ApiError {
@@ -65,8 +67,8 @@ export class ModuleLockedError extends ApiError {
   }
 }
 
-export async function assertModuleOpen(officeId: string, module: ExtraModule, db: Transaction = database) {
-  if (await lockedModules(officeId, db).then(locked => locked.includes(module))) throw new ModuleLockedError(module);
+export async function assertModuleOpen(officeId: string, module: ExtraModule, db: Transaction = database, userId: string | null = null) {
+  if (await lockedModules(officeId, db, userId).then(locked => locked.includes(module))) throw new ModuleLockedError(module);
 }
 
 /** The extra module each capability group belongs to. Research is not released, so it is not sold yet. */

@@ -36,7 +36,7 @@ async function read(context: WorkspaceContext, caseId: string, db: Transaction):
 export async function getPublicationTriage(context: WorkspaceContext, caseId: string): Promise<TriageState> {
   return aclReadTransaction(async db => {
     const access = await authorize(context, caseId, db);
-    if (!access.lume_enabled || !await publicationsModuleOpen(context.officeId, db)) {
+    if (!access.lume_enabled || !await publicationsModuleOpen(context.officeId, db, context.userId)) {
       return { enabled: false, items: [] };
     }
     return read(context, caseId, db);
@@ -46,7 +46,7 @@ export async function getPublicationTriage(context: WorkspaceContext, caseId: st
 export async function setPublicationTriage(context: WorkspaceContext, caseId: string, enabled: boolean): Promise<TriageState> {
   return aclReadTransaction(async db => {
     const access = await authorize(context, caseId, db);
-    const available = access.lume_enabled && await publicationsModuleOpen(context.officeId, db);
+    const available = access.lume_enabled && await publicationsModuleOpen(context.officeId, db, context.userId);
     if (enabled && !available) {
       throw new CapabilityError('FORBIDDEN', 'Ative a Justisia no caso e o módulo Publicações para habilitar a triagem.');
     }
