@@ -130,3 +130,81 @@ test('the OCR scale keeps ordinary pages at 1.5x and shrinks oversized ones to t
   assert.ok(scan.scale < 1);
   assert.ok(Math.ceil(scan.width) * Math.ceil(scan.height) <= MAX_OCR_PIXELS * 1.001);
 });
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+async function createTestWorkbook() {
+  const mod = await import('exceljs') as unknown as {
+    Workbook?: new () => import('exceljs').Workbook;
+    default?: { Workbook?: new () => import('exceljs').Workbook };
+  };
+  const Workbook = mod.Workbook ?? mod.default?.Workbook;
+  assert.equal(typeof Workbook, 'function');
+  return new Workbook!();
+}
+
+test('XLSX extraction reads financial sheets, cached formula results, rich text, links, merges and multiple sheets', async () => {
+  const wb = await createTestWorkbook();
+
+  // Empty sheet should not produce an empty section.
+  wb.addWorksheet('Vazia');
+
+  const sheet1 = wb.addWorksheet('Contas a receber');
+  sheet1.mergeCells('A1:E1');
+  sheet1.getCell('A1').value = 'Relatório financeiro';
+  sheet1.addRow(['Título', 'Vencimento', 'Valor', 'Pago', 'Saldo']);
+  sheet1.addRow(['FAT-103', new Date(Date.UTC(2026, 8, 15)), 18000, 7500, { formula: 'C3-D3', result: 10500 }]);
+  sheet1.addRow(['FAT-104', new Date(Date.UTC(2026, 9, 15)), 18000, 18000, { formula: 'C4-D4', result: 0 }]);
+  sheet1.addRow([
+    { richText: [{ text: 'Norte ' }, { font: { bold: true }, text: 'Sul' }] },
+    { text: 'Comprovante', hyperlink: 'https://example.test/doc' },
+    { formula: 'SUM(C3:C4)' },
+    { formula: 'C3/0', result: { error: '#DIV/0!' } },
+    { sharedFormula: 'E3', result: 42 },
+  ]);
+  sheet1.addRow([
+    { error: '#N/A' },
+    { formula: 'IF(D4=C4,TRUE,FALSE)', result: true },
+    { formula: 'IF(D4=0,TRUE,FALSE)', result: false },
+    { formula: 'DATE(2026,11,1)', result: new Date(Date.UTC(2026, 10, 1)) },
+    { shareType: 'array', ref: 'E6:E6', formula: 'SUM(C3:C4)', result: 36000 } as never,
+  ]);
+  sheet1.addRow([null, null, null, null, null]);
+
+  const sheet2 = wb.addWorksheet('Resumo');
+  sheet2.addRow(['Total', { formula: 'SUM(1,2)', result: 3 }]);
+
+  const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+  const sections = await extractDocumentSections(buffer, XLSX_MIME, 'contas.xlsx', null);
+
+  assert.equal(sections.length, 2);
+  assert.equal(sections[0].reference, 'aba:Contas a receber!A1:E6');
+  assert.equal(sections[1].reference, 'aba:Resumo!A1:B1');
+
+  const lines = sections[0].content.split('\n');
+  assert.equal(lines.length, 6);
+  // Merged cell emitted once at its master address only.
+  assert.equal(lines[0], 'A1: Relatório financeiro');
+  assert.equal(lines[1], 'A2: Título | B2: Vencimento | C2: Valor | D2: Pago | E2: Saldo');
+  assert.equal(lines[2], 'A3: FAT-103 | B3: 2026-09-15 | C3: 18000 | D3: 7500 | E3: 10500');
+  // Zero cached result is preserved; formula text is never emitted.
+  assert.equal(lines[3], 'A4: FAT-104 | B4: 2026-10-15 | C4: 18000 | D4: 18000 | E4: 0');
+  // Rich text, hyperlink text, omitted formula without result, omitted error result, shared formula result.
+  assert.equal(lines[4], 'A5: Norte Sul | B5: Comprovante | E5: 42');
+  // Standalone error omitted; boolean true/false, cached date, and array formula cached result preserved.
+  assert.equal(lines[5], 'B6: true | C6: false | D6: 2026-11-01 | E6: 36000');
+
+  assert.doesNotMatch(sections[0].content, /SUM\(|C3-D3|\[object Object\]|#DIV\/0!|#N\/A/);
+  assert.equal(sections[1].content, 'A1: Total | B1: 3');
+});
+
+test('XLSX extraction rejects workbooks with no extractable cell values', async () => {
+  const wb = await createTestWorkbook();
+  const sheet = wb.addWorksheet('Só fórmulas');
+  sheet.addRow([{ formula: 'SUM(1,2)' }, { error: '#REF!' }]);
+  const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+  await assert.rejects(
+    () => extractDocumentSections(buffer, XLSX_MIME, 'vazia.xlsx', null),
+    /não contém células de texto ou valor extraíveis/,
+  );
+});

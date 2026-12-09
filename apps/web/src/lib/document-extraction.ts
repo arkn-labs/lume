@@ -221,24 +221,96 @@ async function extractEmail(data: Buffer): Promise<ExtractedSection[]> {
   return [{ reference: "mensagem:1", content: [metadata, body].filter(Boolean).join("\n\n") }];
 }
 
+type ExcelCell = {
+  address: string;
+  value: unknown;
+  result?: unknown;
+  type?: number;
+  isMerged?: boolean;
+  master?: { address: string } | null;
+};
+
+type ExcelWorkbookCtor = new () => {
+  xlsx: { load: (data: Buffer) => Promise<void> };
+  worksheets: Array<{
+    name: string;
+    eachRow: (
+      options: { includeEmpty: boolean },
+      callback: (row: { eachCell: (options: { includeEmpty: boolean }, callback: (cell: ExcelCell) => void) => void }, rowNumber: number) => void,
+    ) => void;
+  }>;
+};
+
+function formatXlsxDate(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "";
+  const iso = date.toISOString();
+  return date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0 && date.getUTCMilliseconds() === 0
+    ? iso.slice(0, 10)
+    : iso;
+}
+
+function formatXlsxValue(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  // 15 significant digits is what Excel shows; it also drops binary noise such as 0.30000000000000004.
+  if (typeof value === "number") return Number.isFinite(value) ? String(Number(value.toPrecision(15))) : "";
+  if (typeof value === "boolean") return String(value);
+  if (value instanceof Date) return formatXlsxDate(value);
+  if (typeof value !== "object") return "";
+  if ("error" in value) return "";
+  if ("richText" in value && Array.isArray((value as { richText?: unknown }).richText)) {
+    return (value as { richText: Array<{ text?: unknown }> }).richText
+      .map((part) => (typeof part?.text === "string" ? part.text : ""))
+      .join("");
+  }
+  if ("hyperlink" in value) {
+    const link = value as { text?: unknown; hyperlink?: unknown };
+    const text = formatXlsxValue(link.text);
+    if (text) return text;
+    return typeof link.hyperlink === "string" ? link.hyperlink : "";
+  }
+  return "";
+}
+
+function formatXlsxCell(cell: ExcelCell): string {
+  // Emit merged ranges once at their top-left master cell.
+  if (cell.isMerged && cell.master && cell.master.address !== cell.address) return "";
+  const raw = cell.value;
+  // Formulas are never evaluated and formula text is never emitted so spreadsheet formulas cannot
+  // act as instructions; only Excel's stored cached result is extracted (shared/array included).
+  const isFormula = cell.type === 6
+    || (typeof raw === "object" && raw !== null && ("formula" in raw || "sharedFormula" in raw));
+  if (isFormula) {
+    const cached = cell.result !== undefined
+      ? cell.result
+      : (typeof raw === "object" && raw !== null && "result" in raw ? (raw as { result?: unknown }).result : undefined);
+    return formatXlsxValue(cached);
+  }
+  return formatXlsxValue(raw);
+}
+
 async function extractXlsx(data: Buffer): Promise<ExtractedSection[]> {
-  const ExcelJS = await import("exceljs") as unknown as { Workbook: new () => { xlsx: { load: (data: Buffer) => Promise<void> }; worksheets: Array<{ name: string; eachRow: (options: { includeEmpty: boolean }, callback: (row: { eachCell: (options: { includeEmpty: boolean }, callback: (cell: { value: unknown; text: string; address: string }) => void) => void }, rowNumber: number) => void) => void }> } };
-  const workbook = new ExcelJS.Workbook();
+  const excelModule = await import("exceljs") as unknown as {
+    Workbook?: ExcelWorkbookCtor;
+    default?: { Workbook?: ExcelWorkbookCtor };
+  };
+  const Workbook = excelModule.Workbook ?? excelModule.default?.Workbook;
+  if (typeof Workbook !== "function") throw new Error("Leitor de planilhas XLSX indisponível.");
+  const workbook = new Workbook();
   await workbook.xlsx.load(data);
   const sections: ExtractedSection[] = [];
   for (const sheet of workbook.worksheets) {
     const rows: string[] = [];
-    let firstAddress = "A1";
-    let lastAddress = "A1";
+    let firstAddress = "";
+    let lastAddress = "";
     sheet.eachRow({ includeEmpty: false }, (row) => {
       const cells: string[] = [];
       row.eachCell({ includeEmpty: false }, (cell) => {
-        // Formula cells are never evaluated or treated as instructions. Cached results are ignored too.
-        if (typeof cell.value === "object" && cell.value !== null && "formula" in cell.value) return;
-        if (!cells.length && !rows.length) firstAddress = cell.address;
+        const value = formatXlsxCell(cell).replace(/\s+/g, " ").trim();
+        if (!value) return;
+        if (!firstAddress) firstAddress = cell.address;
         lastAddress = cell.address;
-        const value = cell.text.replace(/\s+/g, " ").trim();
-        if (value) cells.push(`${cell.address}: ${value}`);
+        cells.push(`${cell.address}: ${value}`);
       });
       if (cells.length) rows.push(cells.join(" | "));
     });
