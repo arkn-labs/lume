@@ -1,320 +1,187 @@
 /* ---------------------------------------------------------------------------
-   Landing atelier (`/`, src/app/page.tsx, public pages and auth routes): a daylight editorial
-   sequence of scenes. The default surface is warm museum paper (`--jx-paper`) with deep ink
-   (`--jx-paper-ink`) and oil paintings of public/landing/; intentional twilight scenes opt into
-   `.jx-dark`. Both reset the shadcn tokens, so every ui/* piece and product drawing inside a scene
-   takes its ground. The brand blue is `--jx-sky-deep` on paper and `--jx-sky` over twilight.
+   Public pages (`/`, plans, comparisons, about, legal pages and the access screens): the office's
+   own daylight language. `.landing-atelier` keeps the light theme whatever theme the office uses
+   and sets the same tokens the workspace has in light: cool paper, white cards with a hairline,
+   DM Sans, ink buttons and the brand blue. The `jx-*` classes are the public pages' few shared
+   shapes (a heading, a label, a chip, a button); they carry no decoration of their own. The class
+   names date from the earlier landing and stay so every public page moves together.
    --------------------------------------------------------------------------- */
 
-html:has(.landing-atelier) { background: #F4F4F0; color-scheme: light; }
+html:has(.landing-atelier) { background: #F6F7FA; color-scheme: light; }
 
 .landing-atelier {
-  --jx-ink: #0A0E16;
-  --jx-ink-2: #0F1420;
-  --jx-ink-3: #151B29;
-  --jx-pearl: #ECE9E2;
-  --jx-pearl-dim: rgb(236 233 226 / .72);
-  --jx-pearl-faint: rgb(236 233 226 / .48);
-  --jx-line: rgb(236 233 226 / .12);
-  --jx-line-strong: rgb(236 233 226 / .24);
+  --jx-ink: #0E1522;
+  --jx-pearl: #F4F6FA;
+  --jx-pearl-dim: rgb(244 246 250 / .74);
+  --jx-pearl-faint: rgb(244 246 250 / .5);
+  --jx-line: rgb(244 246 250 / .12);
+  --jx-line-strong: rgb(244 246 250 / .24);
   --jx-sky: #8DB9FF;
   --jx-sky-hover: #B0CFFF;
-  --jx-sky-deep: #1B55C9;
-  --jx-sky-deep-hover: #1444A6;
-  --jx-paper: #F4F4F0;
-  --jx-paper-2: #ECEEE9;
-  --jx-paper-ink: #0E1420;
-  --jx-paper-dim: #4A5363;
-  --jx-paper-faint: #646D7D;
-  --jx-paper-line: rgb(14 20 32 / .12);
-  --jx-paper-line-strong: rgb(14 20 32 / .22);
-  --jx-gutter: clamp(20px, 3.4vw, 56px);
+  --jx-sky-deep: #1764D2;
+  --jx-sky-deep-hover: #1452AE;
+  --jx-paper: #F6F7FA;
+  --jx-paper-2: #ECEFF4;
+  --jx-paper-ink: #121A26;
+  --jx-paper-dim: #5D6979;
+  --jx-paper-faint: #677283;
+  --jx-paper-line: rgb(15 23 42 / .10);
+  --jx-paper-line-strong: rgb(15 23 42 / .16);
+  --jx-gutter: clamp(20px, 4vw, 64px);
   --jx-ease: cubic-bezier(.16, 1, .3, 1);
 
   overflow-x: clip;
-  font-feature-settings: "ss01", "cv11";
 }
 
 .landing-atelier ::selection { background: var(--jx-sky-deep); color: #FFFFFF; }
-.landing-atelier :focus-visible { outline: 2px solid var(--jx-sky-deep); outline-offset: 3px; }
-.landing-atelier .jx-dark ::selection { background: var(--jx-sky); color: var(--jx-ink); }
-.landing-atelier .jx-dark :focus-visible { outline-color: var(--jx-sky); }
+.landing-atelier :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
-/* Light scene (default): warm daylight paper with deep ink. */
+/* The office's light tokens (globals.css `:root`), set here so a dark office theme never reaches a public page. */
 .landing-atelier,
 .jx-light {
   color-scheme: light;
-  --background: #F4F4F0;
-  --foreground: #0E1420;
-  --canvas: #EAECE7;
-  --pane: #F8F8F5;
-  --panel: #E5E8E2;
-  --panel-foreground: #0E1420;
+  --background: #F6F7FA;
+  --foreground: #121A26;
+  --canvas: #ECEFF4;
+  --pane: #F0F2F6;
+  --panel: #E6EAF0;
+  --panel-foreground: #121A26;
   --card: #FFFFFF;
-  --card-foreground: #0E1420;
+  --card-foreground: #121A26;
   --popover: #FFFFFF;
-  --popover-foreground: #0E1420;
-  --brand: #1B55C9;
+  --popover-foreground: #121A26;
+  --brand: #1764D2;
   --brand-foreground: #FFFFFF;
-  --brand-ink: #174AAE;
-  --brand-soft: rgb(27 85 201 / .09);
-  --primary: #0E1420;
-  --primary-foreground: #F4F4F0;
-  --secondary: #E6E8E3;
-  --secondary-foreground: #0E1420;
-  --muted: #EAECE7;
-  --muted-foreground: #4A5363;
-  --subtle-foreground: #5F6878;
-  --accent: rgb(14 20 32 / .05);
-  --accent-foreground: #0E1420;
-  --selected: rgb(14 20 32 / .08);
+  --brand-ink: #1452AE;
+  --brand-soft: rgb(23 100 210 / .09);
+  --primary: #000000;
+  --primary-foreground: #F9FBFD;
+  --secondary: #ECEFF4;
+  --secondary-foreground: #121A26;
+  --muted: #ECEFF4;
+  --muted-foreground: #5D6979;
+  --subtle-foreground: #677283;
+  --accent: rgb(15 23 42 / .045);
+  --accent-foreground: #121A26;
+  --selected: rgb(15 23 42 / .07);
   --destructive: #B3261E;
   --success: #1E8A5B;
   --success-ink: #17693F;
   --warning: #BF7B0E;
   --warning-ink: #84570A;
-  --border-strong: rgb(14 20 32 / .18);
-  --line: rgb(14 20 32 / .12);
-  --border: rgb(14 20 32 / .09);
-  --input: rgb(14 20 32 / .18);
-  --ring: #1B55C9;
-  --glass-edge: rgb(255 255 255 / .75);
-  --office-sky: linear-gradient(180deg, #DCE7F3 0%, #E6ECF2 40%, #F0F1EE 100%);
-  --day-sky: #1B55C9;
-  --shadow-float: 0 1px 2px rgb(14 20 32 / .06), 0 22px 48px -22px rgb(14 20 32 / .24);
-  --shadow-sheet: 0 1px 2px rgb(14 20 32 / .05), 0 10px 28px rgb(14 20 32 / .06);
-  --jx-crop-color: rgb(14 20 32 / .42);
-  background: var(--jx-paper);
-  color: var(--jx-paper-ink);
+  --border-strong: rgb(15 23 42 / .15);
+  --line: rgb(15 23 42 / .12);
+  --border: rgb(15 23 42 / .085);
+  --input: rgb(15 23 42 / .15);
+  --ring: #4A8BE0;
+  --glass-edge: rgb(255 255 255 / .7);
+  --office-sky: #F6F7FA;
+  --day-sky: #0063B8;
+  --shadow-float: 0 1px 2px rgb(15 23 42 / .05), 0 12px 32px rgb(15 23 42 / .09);
+  --shadow-sheet: 0 1px 2px rgb(15 23 42 / .04), 0 10px 28px rgb(15 23 42 / .05);
+  background: var(--background);
+  color: var(--foreground);
 }
 
-/* Dark scene: night ink, reserved for twilight oil paintings. */
+/* A band over a dark picture: the access screens' painting and the closing band. */
 .jx-dark {
   color-scheme: dark;
-  --background: #0A0E16;
-  --foreground: #ECE9E2;
-  --canvas: #080B12;
-  --pane: #111725;
-  --panel: #1A2132;
-  --panel-foreground: #ECE9E2;
-  --card: #121827;
-  --card-foreground: #ECE9E2;
-  --popover: #151C2C;
-  --popover-foreground: #ECE9E2;
+  --background: #0E1522;
+  --foreground: #F4F6FA;
+  --card: #141C2B;
+  --card-foreground: #F4F6FA;
+  --popover: #141C2B;
+  --popover-foreground: #F4F6FA;
   --brand: #6FA4F8;
-  --brand-foreground: #0A0E16;
+  --brand-foreground: #0E1522;
   --brand-ink: #9CC2FF;
   --brand-soft: rgb(111 164 248 / .16);
-  --primary: #ECE9E2;
-  --primary-foreground: #0A0E16;
-  --secondary: #1A2132;
-  --secondary-foreground: #ECE9E2;
-  --muted: #1A2132;
-  --muted-foreground: rgb(236 233 226 / .68);
-  --subtle-foreground: rgb(236 233 226 / .5);
-  --accent: rgb(236 233 226 / .06);
-  --accent-foreground: #ECE9E2;
-  --selected: rgb(236 233 226 / .1);
-  --destructive: #F38B85;
-  --success: #3CC48A;
-  --success-ink: #69DBA8;
-  --warning: #E3AE4D;
-  --warning-ink: #F1C774;
-  --border-strong: rgb(236 233 226 / .18);
-  --line: rgb(236 233 226 / .1);
-  --border: rgb(236 233 226 / .085);
-  --input: rgb(236 233 226 / .18);
+  --primary: #F4F6FA;
+  --primary-foreground: #0E1522;
+  --secondary: #1B2436;
+  --secondary-foreground: #F4F6FA;
+  --muted: #1B2436;
+  --muted-foreground: rgb(244 246 250 / .7);
+  --subtle-foreground: rgb(244 246 250 / .52);
+  --accent: rgb(244 246 250 / .06);
+  --accent-foreground: #F4F6FA;
+  --selected: rgb(244 246 250 / .1);
+  --border-strong: rgb(244 246 250 / .18);
+  --line: rgb(244 246 250 / .1);
+  --border: rgb(244 246 250 / .085);
+  --input: rgb(244 246 250 / .18);
   --ring: #8DB9FF;
-  --glass-edge: rgb(236 233 226 / .12);
-  --office-sky: #0D1220;
-  --day-sky: #0D1C3A;
-  --shadow-float: 0 1px 2px rgb(0 0 0 / .45), 0 22px 48px -18px rgb(0 0 0 / .7);
-  --shadow-sheet: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px rgb(0 0 0 / .45);
-  --jx-crop-color: var(--jx-pearl-dim);
   background: var(--jx-ink);
   color: var(--jx-pearl);
 }
 
-/* Display type: tight, upright capitals. */
+/* A public page's heading: DM Sans at medium weight, the size of a workspace title. Unlayered on
+   purpose, so it sets the size whatever utility a page still carries. */
 .jx-display {
+  font-size: clamp(30px, 3.4vw, 46px);
   font-weight: 500;
-  letter-spacing: -.045em;
-  line-height: .9;
-  text-transform: uppercase;
+  letter-spacing: -.028em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 .jx-label {
-  font-size: 11.5px;
-  line-height: 1;
+  font-size: 13px;
+  line-height: 1.3;
   font-weight: 500;
-  letter-spacing: .06em;
-  text-transform: uppercase;
 }
 
 @layer components {
-  /* A boxed chip: the header's links and the small marks over the paper and paintings. */
+  /* A quiet link drawn as the workspace's chip. */
   .jx-chip {
     display: inline-flex;
     align-items: center;
-    min-height: 28px;
-    padding-inline: 10px;
-    border: 1px solid var(--jx-paper-line-strong);
+    min-height: 32px;
+    padding-inline: 12px;
+    border-radius: 8px;
     color: var(--jx-paper-ink);
-    transition: background-color 160ms var(--jx-ease), color 160ms var(--jx-ease), border-color 160ms var(--jx-ease);
+    transition: background-color 150ms var(--jx-ease), color 150ms var(--jx-ease);
   }
-  .jx-chip:hover { background: var(--jx-paper-ink); color: var(--jx-paper); border-color: var(--jx-paper-ink); }
-  .jx-dark .jx-chip {
-    border-color: var(--jx-line-strong);
-    color: var(--jx-pearl);
-  }
-  .jx-dark .jx-chip:hover { background: var(--jx-pearl); color: var(--jx-ink); border-color: var(--jx-pearl); }
+  .jx-chip:hover { background: rgb(15 23 42 / .06); }
+  .jx-dark .jx-chip { color: var(--jx-pearl); }
+  .jx-dark .jx-chip:hover { background: rgb(244 246 250 / .1); }
   @media (max-width: 767px) { .jx-chip { min-height: 44px; } }
 
-  /* The page's square buttons. */
+  /* The workspace's button: 8px corners, ink for the one action of a block. */
   .jx-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: .5rem;
     min-height: 44px;
-    padding-inline: 1.25rem;
-    font-size: 14px;
+    padding-inline: 1.125rem;
+    border-radius: 8px;
+    font-size: 14.5px;
     font-weight: 500;
     white-space: nowrap;
-    transition: background-color 160ms var(--jx-ease), color 160ms var(--jx-ease), border-color 160ms var(--jx-ease);
+    transition: background-color 150ms var(--jx-ease), color 150ms var(--jx-ease), border-color 150ms var(--jx-ease);
   }
-  .jx-button-sky { background: var(--jx-sky); color: var(--jx-ink); }
-  .jx-button-sky:hover { background: var(--jx-sky-hover); }
+  .jx-button-sky { background: #FFFFFF; color: var(--jx-ink); }
+  .jx-button-sky:hover { background: #E9EEF6; }
   .jx-button-brand { background: var(--jx-sky-deep); color: #FFFFFF; }
   .jx-button-brand:hover { background: var(--jx-sky-deep-hover); }
   .jx-button-pearl { background: var(--jx-pearl); color: var(--jx-ink); }
   .jx-button-pearl:hover { background: #FFFFFF; }
-  .jx-button-ink { background: var(--jx-paper-ink); color: var(--jx-paper); }
-  .jx-button-ink:hover { background: #222B3B; }
-  .jx-button-outline { border: 1px solid var(--jx-paper-line-strong); color: var(--jx-paper-ink); }
-  .jx-button-outline:hover { border-color: var(--jx-paper-ink); background: rgb(14 20 32 / .05); }
-  .jx-button-line { border: 1px solid rgb(236 233 226 / .5); color: var(--jx-pearl); }
-  .jx-button-line:hover { border-color: var(--jx-pearl); background: rgb(236 233 226 / .06); }
+  .jx-button-ink { background: #000000; color: #F9FBFD; }
+  .jx-button-ink:hover { background: #1B2330; }
+  .jx-button-outline { border: 1px solid var(--jx-paper-line-strong); background: #FFFFFF; color: var(--jx-paper-ink); }
+  .jx-button-outline:hover { border-color: rgb(15 23 42 / .28); }
+  .jx-button-line { border: 1px solid rgb(244 246 250 / .5); color: var(--jx-pearl); }
+  .jx-button-line:hover { border-color: var(--jx-pearl); background: rgb(244 246 250 / .08); }
 }
 
-/* Crop marks: four dots on the corners of a block. */
-.jx-crop {
-  position: relative;
-  background-image:
-    radial-gradient(circle, var(--jx-crop-color, rgb(14 20 32 / .42)) 1.6px, transparent 2px),
-    radial-gradient(circle, var(--jx-crop-color, rgb(14 20 32 / .42)) 1.6px, transparent 2px),
-    radial-gradient(circle, var(--jx-crop-color, rgb(14 20 32 / .42)) 1.6px, transparent 2px),
-    radial-gradient(circle, var(--jx-crop-color, rgb(14 20 32 / .42)) 1.6px, transparent 2px);
-  background-repeat: no-repeat;
-  background-size: 8px 8px;
-  background-position: -4px -4px, calc(100% + 4px) -4px, -4px calc(100% + 4px), calc(100% + 4px) calc(100% + 4px);
-}
+/* A framed block: the workspace's card corners. The name stays from the earlier crop marks. */
+.jx-crop { position: relative; border-radius: 12px; overflow: hidden; }
 
-/* Media that fills its scene. */
+/* Media that fills its frame. */
 .jx-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-/* A painting with layers placed on it: a plate sized and placed like object-fit: cover inside its
-   size container ([container-type:size]), so a layer at a percentage stays on the same spot of the
-   painting at any aspect. --ar is the painting's width over height; --px and --py its position. */
-.jx-plate {
-  --pw: max(100cqw, calc(100cqh * var(--ar)));
-  --ph: max(100cqh, calc(100cqw / var(--ar)));
-  position: absolute;
-  width: var(--pw);
-  height: var(--ph);
-  left: calc((100cqw - var(--pw)) * var(--px, 0.5));
-  top: calc((100cqh - var(--ph)) * var(--py, 0.5));
+/* The sky's halftone, as on the workspace's Início. */
+.jx-dither {
+  background-image: radial-gradient(circle, currentColor .75px, transparent .75px);
+  background-size: 4px 4px;
 }
-
-/* Film grain over the paintings. */
-.jx-grain::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: .14;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-
-/* A painted cloud bank with a soft leading edge. */
-.jx-clouds { mask-image: linear-gradient(to bottom, transparent 0, #000 22%); }
-
-/* Outlined giant words that fill when their stage is on. */
-.jx-outline {
-  color: transparent;
-  -webkit-text-stroke: 1.2px rgb(14 20 32 / .32);
-  transition: color 500ms var(--jx-ease), -webkit-text-stroke-color 500ms var(--jx-ease);
-}
-.jx-outline[data-active="true"] { color: var(--jx-paper-ink); -webkit-text-stroke-color: var(--jx-paper-ink); }
-.jx-dark .jx-outline { -webkit-text-stroke: 1px var(--jx-line-strong); }
-.jx-dark .jx-outline[data-active="true"] { color: var(--jx-pearl); -webkit-text-stroke-color: var(--jx-pearl); }
-
-/* The curtain: pure CSS, so a slow script never holds the page. Once per tab session (boot script). */
-.jx-curtain {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  background: var(--jx-paper);
-  color: var(--jx-paper-ink);
-  animation: jx-curtain-out 800ms cubic-bezier(.76, 0, .24, 1) 1100ms forwards;
-}
-.jx-curtain [data-mark] { animation: jx-mark 900ms var(--jx-ease) both; }
-.jx-curtain [data-word] { animation: jx-word 900ms var(--jx-ease) 250ms both; }
-html[data-jx-seen] .jx-curtain { display: none; }
-
-@keyframes jx-curtain-out {
-  0% { clip-path: inset(0 0 0 0); }
-  99% { clip-path: inset(0 0 100% 0); }
-  100% { clip-path: inset(0 0 100% 0); visibility: hidden; }
-}
-@keyframes jx-mark {
-  from { opacity: 0; transform: translateY(10px) scale(.94); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
-}
-@keyframes jx-word {
-  from { letter-spacing: .9em; opacity: 0; filter: blur(6px); }
-  to { letter-spacing: .32em; opacity: 1; filter: blur(0); }
-}
-
-/* The hero's headline: letters gather from wide tracking as the curtain lifts. */
-.jx-kinetic { animation: jx-kinetic 1400ms var(--jx-ease) var(--jx-delay, 1250ms) both; }
-.jx-rise { animation: jx-rise 1000ms var(--jx-ease) var(--jx-delay, 1550ms) both; }
-html[data-jx-seen] .jx-kinetic,
-html[data-jx-seen] .jx-rise { --jx-delay: 0ms !important; animation-duration: 900ms; }
-
-@keyframes jx-kinetic {
-  from { letter-spacing: .32em; opacity: 0; }
-  35% { opacity: 1; }
-  to { letter-spacing: -.045em; opacity: 1; }
-}
-@keyframes jx-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* A painting that breathes: a very slow push and drift. */
-@media (prefers-reduced-motion: no-preference) {
-  .jx-breathe { animation: jx-breathe 40s ease-in-out infinite alternate; }
-  .jx-sway { animation: jx-sway 28s ease-in-out infinite alternate; }
-}
-@keyframes jx-breathe {
-  from { transform: scale(1.03) translate3d(0, 0, 0); }
-  to { transform: scale(1.1) translate3d(-1.2%, -.8%, 0); }
-}
-@keyframes jx-sway {
-  from { transform: scale(1.08) translate3d(-2%, 0, 0); }
-  to { transform: scale(1.08) translate3d(2%, -1%, 0); }
-}
-
-/* Reduced motion: no curtain, every word in place. The global rule already stops the animations. */
-@media (prefers-reduced-motion: reduce) {
-  .jx-curtain { display: none; }
-}
-
-/* Lenis, when it drives the scroll. */
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: clip; }

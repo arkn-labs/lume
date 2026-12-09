@@ -6,7 +6,7 @@ import { AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
 
 // The access frame is the landing's daylight paper, and so is the browser's bar.
-export const viewport = { themeColor: '#F4F4F0' };
+export const viewport = { themeColor: '#F6F7FA' };
 export const metadata = { title: 'Convite', robots: { index: false, follow: false }, referrer: 'no-referrer' as const };
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

@@ -18,16 +18,16 @@ import { cn } from "@/lib/utils";
 /** The access card in the landing's daylight language: a frosted paper glass panel with crop marks, square fields and an ink button. */
 const look = {
   frame: "jx-crop w-full max-w-[460px] border border-[var(--jx-paper-line-strong)] bg-[rgb(255_255_255/0.88)] p-6 text-left text-foreground shadow-[0_24px_64px_-24px_rgb(14_20_32/0.22)] backdrop-blur-xl sm:p-7",
-  field: "h-11 rounded-none border border-[var(--jx-paper-line-strong)] bg-[rgb(244_244_240/0.55)] px-3.5 text-[14.5px] text-foreground placeholder:text-subtle-foreground focus-visible:border-[var(--jx-sky-deep)] focus-visible:ring-[var(--jx-sky-deep)]/20 md:text-[14.5px]",
+  field: "h-11 rounded-lg border border-[var(--jx-paper-line-strong)] bg-[rgb(246_247_250/0.55)] px-3.5 text-[14.5px] text-foreground placeholder:text-subtle-foreground focus-visible:border-[var(--jx-sky-deep)] focus-visible:ring-[var(--jx-sky-deep)]/20 md:text-[14.5px]",
   label: "jx-label px-0.5 text-muted-foreground",
   muted: "text-muted-foreground",
   quiet: "text-muted-foreground hover:text-foreground",
   link: "underline underline-offset-4 transition-colors duration-150 ease-(--ease) hover:text-foreground",
   strong: "text-foreground",
   error: "font-medium text-destructive",
-  chosen: "border border-[var(--jx-paper-line-strong)] bg-[rgb(244_244_240/0.7)]",
-  reveal: "rounded-none text-muted-foreground hover:bg-accent hover:text-foreground",
-  button: "h-11 rounded-none bg-[var(--jx-paper-ink)] text-[var(--jx-paper)] hover:bg-[#222B3B]",
+  chosen: "border border-[var(--jx-paper-line-strong)] bg-[rgb(246_247_250/0.7)]",
+  reveal: "rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground",
+  button: "h-11 rounded-lg bg-black text-[#F9FBFD] hover:bg-[#1B2330]",
 };
 const noop = () => () => {};
 /** In the sign-up, the four fields pair up in two columns; everything else spans both. */

@@ -18,11 +18,11 @@ import { cn } from "@/lib/utils";
 const noop = () => () => {};
 
 const look = {
-  field: "h-11 rounded-none border border-[var(--jx-paper-line-strong)] bg-[rgb(244_244_240/0.55)] px-3.5 text-[14.5px] text-foreground placeholder:text-subtle-foreground focus-visible:border-[var(--jx-sky-deep)] focus-visible:ring-[var(--jx-sky-deep)]/20 md:text-[14.5px]",
+  field: "h-11 rounded-lg border border-[var(--jx-paper-line-strong)] bg-[rgb(246_247_250/0.55)] px-3.5 text-[14.5px] text-foreground placeholder:text-subtle-foreground focus-visible:border-[var(--jx-sky-deep)] focus-visible:ring-[var(--jx-sky-deep)]/20 md:text-[14.5px]",
   label: "jx-label px-0.5 text-muted-foreground",
   error: "text-xs font-medium text-destructive",
-  reveal: "rounded-none text-muted-foreground hover:bg-accent hover:text-foreground",
-  button: "h-11 rounded-none bg-[var(--jx-paper-ink)] text-[var(--jx-paper)] hover:bg-[#222B3B]",
+  reveal: "rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground",
+  button: "h-11 rounded-lg bg-black text-[#F9FBFD] hover:bg-[#1B2330]",
   link: "underline decoration-[var(--jx-paper-line-strong)] underline-offset-4 transition-colors duration-150 ease-(--ease) hover:text-foreground hover:decoration-foreground",
 };
 

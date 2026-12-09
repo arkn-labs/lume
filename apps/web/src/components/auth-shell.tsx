@@ -115,9 +115,9 @@ export function AuthShell({
           alt={art.alt}
           fetchPriority="high"
           decoding="async"
-          className={cn("jx-cover jx-breathe", art.position)}
+          className={cn("jx-cover", art.position)}
         />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(244_244_240/0.14)_0%,rgb(244_244_240/0)_42%,rgb(244_244_240/0.82)_86%,rgb(244_244_240/0.94)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(246_247_250/0.14)_0%,rgb(246_247_250/0)_42%,rgb(246_247_250/0.82)_86%,rgb(246_247_250/0.94)_100%)]" />
         <div className="relative flex h-full flex-col justify-end p-10 xl:p-14">
           <div className="jx-crop max-w-[460px] border border-[var(--jx-paper-line-strong)] bg-[rgb(255_255_255/0.86)] p-6 backdrop-blur-xl">
             <p className="font-serif text-[22px] leading-[1.22] tracking-[-0.01em] text-[var(--jx-paper-ink)] italic">

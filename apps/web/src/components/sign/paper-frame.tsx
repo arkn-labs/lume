@@ -10,7 +10,7 @@ export function PaperFrame({ officeName, narrow = false, children }: { officeNam
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:border focus:bg-card focus:px-4 focus:py-2">
         Ir para o conteúdo
       </a>
-      <header className="sticky top-0 z-40 border-b border-[var(--jx-paper-line)] bg-[rgb(244_244_240/0.88)] pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--jx-paper-line)] bg-[rgb(246_247_250/0.88)] pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className={cn('mx-auto flex h-16 w-full items-center justify-between gap-3 px-[var(--jx-gutter)]', narrow ? 'max-w-3xl' : 'max-w-6xl')}>
           <Link prefetch={false} href="/" className="inline-flex min-h-11 items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em] text-[var(--jx-paper-ink)]">
             <LumeLogo className="h-6" />
