@@ -77,9 +77,10 @@ export function SignedScreen({ title, state, signedAt, downloads, emailNote, hea
     </div>}
     {emailNote && !sealed && <p className="max-w-[56ch] text-[15px] leading-relaxed text-muted-foreground">Quando o PDF estiver selado, você recebe por e-mail o link para baixar o documento e o certificado.</p>}
     {children}
-    <Link href="/verify" className="inline-flex min-h-11 w-fit items-center gap-2 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-      <ShieldCheckIcon className="size-4" />Conferir um PDF assinado
-    </Link>
+    {/* Before the seal there is no PDF to check, and a lone link here reads as the way to the document. */}
+    {sealed && <Link href="/verify" className="inline-flex min-h-11 w-fit items-center gap-2 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+      <ShieldCheckIcon className="size-4" />Verificar a autenticidade de um PDF
+    </Link>}
   </div>;
 }
 

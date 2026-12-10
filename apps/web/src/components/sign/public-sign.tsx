@@ -40,7 +40,7 @@ const actionResult = z.object({ id: z.string(), status: z.string(), signerStatus
 
 type Phase =
   | { kind: 'boot' } | { kind: 'missing' } | { kind: 'loading' } | { kind: 'failed'; message: string }
-  | { kind: 'envelope'; envelope: PublicEnvelope } | { kind: 'done'; result: SignActionResult; title: string };
+  | { kind: 'envelope'; envelope: PublicEnvelope } | { kind: 'done'; result: SignActionResult; title: string; signedAt: string };
 
 function readToken() {
   const fragment = window.location.hash.slice(1);
@@ -207,15 +207,34 @@ export function PublicSign({ siteKey }: { siteKey?: string }) {
   }, [reread]);
 
   useEffect(() => { if (phase.kind === 'done') heading.current?.focus(); }, [phase.kind]);
+  // The seal finishes on the server a little after the last signature; the page follows it for ten minutes.
+  const sealing = phase.kind === 'done' && phase.result.status === 'finalizing';
+  useEffect(() => {
+    if (!sealing) return;
+    let ticks = 0;
+    const timer = window.setInterval(() => {
+      ticks += 1;
+      if (ticks > 60) { window.clearInterval(timer); return; }
+      if (document.visibilityState !== 'visible') return;
+      void call('/api/sign/public').then(body => {
+        const { status } = publicEnvelope.parse(body);
+        if (status === 'finalizing') return;
+        setPhase(current => current.kind === 'done' ? { ...current, result: { ...current.result, status } } : current);
+      }).catch(() => undefined);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [sealing, call]);
 
   if (phase.kind === 'boot' || (phase.kind === 'loading')) return <PaperFrame><SignLoading /></PaperFrame>;
   if (phase.kind === 'missing') return <PaperFrame><ClosedScreen kind="missing-link" /></PaperFrame>;
   if (phase.kind === 'failed') return <PaperFrame>{phase.message === 'not-found' ? <ClosedScreen kind="not-found" />
     : <SignFailure message={phase.message} onRetry={reread} />}</PaperFrame>;
   if (phase.kind === 'done') {
-    const { result, title } = phase;
+    const { result, title, signedAt } = phase;
     return <PaperFrame>{result.signerStatus === 'declined' ? <ClosedScreen kind="declined" title={title} headingRef={heading} />
-      : <SignedScreen title={title} state={signedState(result.status)} signedAt={new Date().toISOString()} emailNote headingRef={heading} />}</PaperFrame>;
+      : <SignedScreen title={title} state={signedState(result.status)} signedAt={signedAt} emailNote headingRef={heading}>
+        {result.status === 'completed' && <p className="max-w-[56ch] text-[15px] leading-relaxed text-muted-foreground">Enviamos por e-mail o link para baixar o PDF assinado e o certificado.</p>}
+      </SignedScreen>}</PaperFrame>;
   }
 
   const { envelope } = phase;
@@ -233,6 +252,6 @@ export function PublicSign({ siteKey }: { siteKey?: string }) {
   return <PaperFrame officeName={envelope.officeName}>
     <SigningRoom title={envelope.title ?? 'Documento'} eyebrow={envelope.officeName} signerName={envelope.signerName ?? ''} fields={envelope.fields ?? []} consent={envelope.consent ?? ''}
       expiresAt={envelope.expiresAt ?? null} loadSource={loadSource} act={act} onRefusal={onRefusal} draft={draft}
-      onResult={result => setPhase({ kind: 'done', result, title: envelope.title ?? 'Documento' })} />
+      onResult={result => setPhase({ kind: 'done', result, title: envelope.title ?? 'Documento', signedAt: new Date().toISOString() })} />
   </PaperFrame>;
 }

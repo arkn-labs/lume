@@ -29,7 +29,7 @@ const actionResult = z.object({ id: z.string(), status: z.string(), signerStatus
 
 /**
  * An envelope sent to this portal client: the signing room while it is their turn, then the record.
- * It reads again when the tab comes back and, while the PDF is being sealed, every 15 seconds.
+ * It reads again when the tab comes back and, while the PDF is being sealed, every 8 seconds.
  */
 export function EnvelopeView({ base, item, reload, headingRef }: { base: string; item: Envelope; reload: () => void; headingRef: React.Ref<HTMLHeadingElement> }) {
   const url = `${base}/envelopes/${encodeURIComponent(item.id)}`;
@@ -67,7 +67,7 @@ export function EnvelopeView({ base, item, reload, headingRef }: { base: string;
   useEffect(() => {
     if (!sealing) return;
     let ticks = 0;
-    const timer = window.setInterval(() => { ticks += 1; if (ticks > 40) window.clearInterval(timer); else if (document.visibilityState === 'visible') refresh(); }, 15_000);
+    const timer = window.setInterval(() => { ticks += 1; if (ticks > 75) window.clearInterval(timer); else if (document.visibilityState === 'visible') refresh(); }, 8_000);
     return () => window.clearInterval(timer);
   }, [sealing, refresh]);
   useEffect(() => { if (justSigned) doneHeading.current?.focus(); }, [justSigned]);
