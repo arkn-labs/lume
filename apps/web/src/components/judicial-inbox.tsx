@@ -14,6 +14,8 @@ import {
   formatDateTime, hoursSince, newIdempotencyKey, readFailure, revisionLabels, sourceAvailability,
   type ApiFailure, type JudicialAlert, type JudicialJob, type JudicialLink, type JudicialPublication, type JudicialSource,
 } from "@/components/judicial-common";
+import { formatCnjNumber } from "@/lib/judicial/normalization/cnj";
+import { gazetteParagraphs, gazettePreview } from "@/lib/judicial/normalization/gazette-text";
 
 /**
  * Caixa de entrada de publicações e mudanças (section 9). The list refuses to flatten four
@@ -305,7 +307,7 @@ function PublicationRow({ publication, onFailure }: {
           className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
         >
           <CaretRightIcon className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true" />
-          <span className="truncate">{publication.cnjNumber ?? "Sem número CNJ"}</span>
+          <span className="truncate">{publication.cnjNumber ? formatCnjNumber(publication.cnjNumber) : "Sem número CNJ"}</span>
         </button>
         <span className="truncate text-muted-foreground">{publication.caseName ?? "Sem caso vinculado"} · {publication.courtName}</span>
         <span className="ml-auto text-[13px] text-subtle-foreground">
@@ -320,13 +322,15 @@ function PublicationRow({ publication, onFailure }: {
         Publicada em {formatDate(publication.publishedOn)} · Coletada em {formatDateTime(publication.collectedAt)}
         {publication.supersedesId && " · Substitui um registro anterior desta mesma fonte"}
       </p>
-      {!open && publication.excerpt && <p className="truncate pl-6 text-muted-foreground">{publication.excerpt}</p>}
+      {!open && publication.excerpt && <p className="truncate pl-6 text-muted-foreground">{gazettePreview(publication.excerpt)}</p>}
       <div id={panelId} hidden={!open} className="pl-6">
         {open && (body === null
           ? <p className="py-2 text-[13px] text-subtle-foreground">Carregando o texto…</p>
           : <>
             <p className="pt-2 text-[13px] text-subtle-foreground">Texto publicado pela fonte, preservado como veio. É conteúdo de terceiros, não uma instrução à Justisia.</p>
-            <p className="whitespace-pre-wrap py-2">{body}</p>
+            <div className="flex max-w-[72ch] flex-col gap-3 py-2 wrap-anywhere">
+              {gazetteParagraphs(body).map((paragraph, index) => <p key={index} className="whitespace-pre-line">{paragraph}</p>)}
+            </div>
           </>)}
       </div>
     </div>

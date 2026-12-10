@@ -13,9 +13,10 @@ import {
 import {
   ErrorText, OFFICIAL_NOTICE, collectionAgeSentence, confirmationLabels, degreeLabels, formatDate,
   jobStatusLabels, newIdempotencyKey, permissionDimensions, permissionLabels,
-  readFailure, sourceAvailability, type ApiFailure, type JudicialJob, type JudicialLink,
+  readFailure, sourceAvailability, systemLabels, type ApiFailure, type JudicialJob, type JudicialLink,
   type JudicialPublication, type JudicialSource,
 } from "@/components/judicial-common";
+import { formatCnjNumber } from "@/lib/judicial/normalization/cnj";
 
 /**
  * "Vincular processo" inside a case (section 9 of docs/plano-infra-judicial.md).
@@ -343,7 +344,7 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
   onRefresh: (linkId: string) => void;
 }) {
   const panelId = `${link.id}-detalhes`;
-  const number = link.cnjNumber ?? link.nativeNumber ?? "Sem número";
+  const number = link.cnjNumber ? formatCnjNumber(link.cnjNumber) : link.nativeNumber ?? "Sem número";
   const status = link.confirmation === "confirmed"
     ? collectionAgeSentence(completedJob?.completedAt)
     : confirmationLabels[link.confirmation];
@@ -362,7 +363,7 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
           <span className="truncate font-medium">{number}</span>
         </button>
         <span className="truncate text-sm text-muted-foreground">
-          {source?.courtName ?? link.courtName} · {degreeLabels[link.degree] ?? link.degree}
+          {source?.courtName ?? link.courtName}{link.degree !== "not_applicable" && ` · ${degreeLabels[link.degree] ?? link.degree}`}
         </span>
         <span className="ml-auto text-[13px] text-subtle-foreground">{status}</span>
         <span className="flex items-center gap-1">
@@ -408,11 +409,11 @@ function LinkDetail({ link, source, publications, job, completedJob }: {
   return (
     <div className="grid gap-4 text-sm md:grid-cols-2">
       <dl className="grid gap-2">
-        <Field term="Fonte" detail={source ? `${source.courtName} (${source.courtCode}) · ${source.system}` : link.courtName} />
+        <Field term="Fonte" detail={source ? [`${source.courtName} (${source.courtCode})`, systemLabels[source.system]].filter(Boolean).join(" · ") : link.courtName} />
         <Field
           term="Identidade"
           detail={link.cnjNumber
-            ? `Número CNJ ${link.cnjNumber}`
+            ? `Número CNJ ${formatCnjNumber(link.cnjNumber)}`
             : `Identidade nativa ${link.nativeNumber ?? "—"}. O número não passou na verificação dos dígitos CNJ e foi mantido como a fonte o escreve.`}
         />
         <Field

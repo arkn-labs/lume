@@ -9,8 +9,10 @@ import {
   type ListChangesRequest,
   type NormalizedPublication,
 } from '../contracts';
+import type { PublicationParty } from '../oab-contracts';
 import { parseSourceDate, nowIso, windowDays } from '../normalization/dates';
 import { parseCnjNumber, stripCnjPunctuation } from '../normalization/cnj';
+import { plainTextFromGazette } from '../normalization/gazette-text';
 import type { Transport } from './transport';
 
 /**
@@ -24,7 +26,7 @@ import type { Transport } from './transport';
  * versions and raw snapshots let a changed response be corrected without querying it again.
  */
 
-export const DJEN_PARSER_VERSION = 'djen-2026-10-detalhes';
+export const DJEN_PARSER_VERSION = 'djen-2026-12-partes';
 
 const COMMUNICATION_PATH = 'api/v1/comunicacao';
 const MAX_PAGE_SIZE = 100;
@@ -54,29 +56,32 @@ function pick(raw: RawCommunication, ...keys: string[]): string | null {
 
 /**
  * Gazette entries arrive as HTML often enough that storing the markup as the body would put
- * unsanitized third-party HTML in front of a reader. The tags are stripped here and the original
- * bytes stay in the snapshot.
+ * unsanitized third-party HTML in front of a reader. The tags become line breaks and the
+ * entities characters here; the original bytes stay in the snapshot.
  */
-export function plainTextFromGazette(value: string): string {
-  return value
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#(\d+);/g, (match, code: string) => {
-      const codePoint = Number(code);
-      return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
-        ? String.fromCodePoint(codePoint)
-        : match;
-    })
-    .replace(/[ \t ]+/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+export { plainTextFromGazette };
+
+const MAX_PARTIES = 20;
+
+/**
+ * The recipients DJEN names ("destinatarios", each with "polo" A or P). They are what tells two
+ * proceedings of the same class apart; the lawyers listed beside them are left out, because a
+ * search by OAB returns the office's own lawyer on every entry.
+ */
+function parties(raw: RawCommunication): PublicationParty[] {
+  const seen = new Set<string>();
+  const result: PublicationParty[] = [];
+  for (const entry of Array.isArray(raw.destinatarios) ? raw.destinatarios : []) {
+    if (!entry || typeof entry !== 'object') continue;
+    const name = text((entry as RawCommunication).nome)?.replace(/\s+/g, ' ').slice(0, 300);
+    const key = name?.toLocaleUpperCase('pt-BR');
+    if (!name || !key || seen.has(key)) continue;
+    seen.add(key);
+    const pole = text((entry as RawCommunication).polo)?.charAt(0).toUpperCase();
+    result.push({ name, pole: pole === 'A' ? 'active' : pole === 'P' ? 'passive' : null });
+    if (result.length === MAX_PARTIES) break;
+  }
+  return result;
 }
 
 /**
@@ -119,6 +124,7 @@ function toPublication(raw: RawCommunication): NormalizedPublication | null {
     className: pick(raw, 'nomeClasse', 'nome_classe'),
     communicationKind: pick(raw, 'tipoComunicacao', 'tipo_comunicacao'),
     documentKind: pick(raw, 'tipoDocumento', 'tipo_documento'),
+    parties: parties(raw),
   };
 }
 

@@ -18,6 +18,7 @@ import { listNotifications, resolveNotificationDestination } from '../src/lib/no
 import { listJudicialPublications, getJudicialPublication } from '../src/lib/application/judicial-service';
 import { ingestPublications } from '../src/lib/judicial/repositories/evidence';
 import { createCaseLink } from '../src/lib/judicial/repositories/links';
+import { linkOabPublicationToCase } from '../src/lib/judicial/oab-case-link';
 
 const sourceId='djen-public-oab-v1';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -156,4 +157,80 @@ test('terminal watch coverage failure keeps its watermark and projects an action
   const notifications=await listNotifications(context,{unreadOnly:false,limit:20},testDb);
   assert.equal(notifications.notifications[0]?.eventType,'judicial.collection.failed');
   assert.equal(await resolveNotificationDestination(context,notifications.notifications[0].id,testDb),'/app/publications');
+});
+
+async function searchedPublication(context:WorkspaceContext) {
+  const queued=await search(context);
+  await testDb.exec('DELETE FROM judicial_rate_budget');
+  stub(today(),today(),[{id:`case-link-${randomUUID()}`,texto:'Publicação a vincular.'}]);
+  assert.equal((await processNextJudicialJob())?.status,'completed');
+  const [publication]=(await getOabSearch(context,queued.job.id)).publications;
+  assert.ok(publication);
+  return {jobId:queued.job.id,publication};
+}
+async function vaultCase(officeId:string,userId:string,name:string,deleted=false) {
+  const id=randomUUID();
+  await testDb.prepare(`INSERT INTO vault_case(id,office_id,name,created_by,deleted_at) VALUES(?,?,?,?,${deleted?'CURRENT_TIMESTAMP':'NULL'})`).run(id,officeId,name,userId);
+  return id;
+}
+const officeLinks=async(officeId:string)=>(await testDb.prepare('SELECT count(*) AS n FROM judicial_case_link WHERE office_id=?').get<{n:number}>(officeId))?.n;
+const officeCases=async(officeId:string)=>(await testDb.prepare('SELECT count(*) AS n FROM vault_case WHERE office_id=?').get<{n:number}>(officeId))?.n;
+
+test('a publication links to a case of the office only, confirmed, and the list names that case',async()=>{
+  const context=await seed(),other=await seed();
+  const {jobId,publication}=await searchedPublication(context);
+  assert.equal(publication.caseId,null);
+  const caseId=await vaultCase(context.officeId,context.userId,'Caso Silva');
+  const foreign=await vaultCase(other.officeId,other.userId,'Caso de outro escritório');
+  const deleted=await vaultCase(context.officeId,context.userId,'Caso excluído',true);
+  await assert.rejects(linkOabPublicationToCase(context,publication.id,{kind:'existing',caseId:foreign}),{code:'NOT_FOUND'});
+  await assert.rejects(linkOabPublicationToCase(context,publication.id,{kind:'existing',caseId:deleted}),{code:'NOT_FOUND'});
+  await assert.rejects(linkOabPublicationToCase(other,publication.id,{kind:'existing',caseId:foreign}),{code:'NOT_FOUND'});
+  await assert.rejects(linkOabPublicationToCase(other,publication.id,{kind:'new',name:'Caso intruso'}),{code:'NOT_FOUND'});
+  assert.equal(await officeLinks(context.officeId),0);
+  assert.equal(await officeLinks(other.officeId),0);
+  assert.equal(await officeCases(other.officeId),1);
+
+  assert.deepEqual(await linkOabPublicationToCase(context,publication.id,{kind:'existing',caseId}),{caseId,caseName:'Caso Silva',createdCase:false,createdLink:true});
+  const link=await testDb.prepare('SELECT id,case_id,installation_id,cnj_number,confirmation,status,confirmed_by FROM judicial_case_link WHERE office_id=?')
+    .get<{id:string;case_id:string;installation_id:string;cnj_number:string;confirmation:string;status:string;confirmed_by:string}>(context.officeId);
+  assert.ok(link);
+  const {id:linkId,...row}=link;
+  assert.deepEqual(row,{case_id:caseId,installation_id:sourceId,cnj_number:'00000010520258260100',confirmation:'confirmed',status:'active',confirmed_by:context.userId});
+  assert.equal((await testDb.prepare('SELECT link_id FROM judicial_publication WHERE id=?').get<{link_id:string}>(publication.id))?.link_id,linkId);
+  const [listed]=(await getOabSearch(context,jobId)).publications;
+  assert.deepEqual([listed?.caseId,listed?.caseName],[caseId,'Caso Silva']);
+  assert.equal((await listJudicialPublications(context,{caseId})).publications.length,1);
+  // No standing collection comes with the link.
+  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM judicial_subscription WHERE office_id=?').get<{n:number}>(context.officeId))?.n,0);
+
+  // Linking again is the same link; another case, existing or new, is refused without leaving a case behind.
+  assert.deepEqual(await linkOabPublicationToCase(context,publication.id,{kind:'existing',caseId}),{caseId,caseName:'Caso Silva',createdCase:false,createdLink:false});
+  const second=await vaultCase(context.officeId,context.userId,'Outro caso');
+  await assert.rejects(linkOabPublicationToCase(context,publication.id,{kind:'existing',caseId:second}),{code:'CONFLICT'});
+  const cases=await officeCases(context.officeId);
+  await assert.rejects(linkOabPublicationToCase(context,publication.id,{kind:'new',name:'Caso novo recusado'}),{code:'CONFLICT'});
+  assert.equal(await officeCases(context.officeId),cases);
+  assert.equal(await officeLinks(context.officeId),1);
+});
+
+test('creating a case from a publication names it as asked and settles an earlier proposal',async()=>{
+  const context=await seed();
+  const {jobId,publication}=await searchedPublication(context);
+  const created=await linkOabPublicationToCase(context,publication.id,{kind:'new',name:'  Maria da Silva x Banco do Brasil S/A '});
+  assert.equal(created.caseName,'Maria da Silva x Banco do Brasil S/A');
+  assert.deepEqual([created.createdCase,created.createdLink],[true,true]);
+  assert.equal((await testDb.prepare('SELECT office_id FROM vault_case WHERE id=? AND deleted_at IS NULL').get<{office_id:string}>(created.caseId))?.office_id,context.officeId);
+  assert.equal((await getOabSearch(context,jobId)).publications[0]?.caseId,created.caseId);
+
+  // A proposal from the case screen is not a link yet, so the card offers the action; choosing that case confirms it.
+  const fresh=await seed();
+  const found=await searchedPublication(fresh);
+  const caseId=await vaultCase(fresh.officeId,fresh.userId,'Caso proposto');
+  await createCaseLink({officeId:fresh.officeId,userId:fresh.userId,caseId,installationId:sourceId,cnjNumber:'00000010520258260100',nativeNumber:null,degree:'first',confirmed:false});
+  assert.equal((await getOabSearch(fresh,found.jobId)).publications[0]?.caseId,null);
+  assert.deepEqual(await linkOabPublicationToCase(fresh,found.publication.id,{kind:'existing',caseId}),{caseId,caseName:'Caso proposto',createdCase:false,createdLink:false});
+  assert.equal((await testDb.prepare('SELECT confirmation FROM judicial_case_link WHERE office_id=? AND case_id=?').get<{confirmation:string}>(fresh.officeId,caseId))?.confirmation,'confirmed');
+  assert.equal(await officeLinks(fresh.officeId),1);
+  assert.equal((await getOabSearch(fresh,found.jobId)).publications[0]?.caseName,'Caso proposto');
 });

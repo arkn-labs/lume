@@ -12,8 +12,8 @@ import { enqueuePublicationTriage } from './repositories/triage';
 import { publicationFingerprint, alertDedupeKey } from './normalization/fingerprint';
 import { overlappingWindow } from './normalization/dates';
 import { oabAlertSummary } from './publication-display';
-import { oabIdentitySchema, oabRequestSchema, oabSearchInputSchema, oabWatchChangeSchema, oabWatchInputSchema,
-  type OabRequest, type OabSearchInput, type OabWatchInput, type OabWatchChange, type OabWatch,
+import { oabIdentitySchema, oabRequestSchema, oabSearchInputSchema, oabWatchChangeSchema, oabWatchInputSchema, publicationPartySchema,
+  type PublicationParty, type OabRequest, type OabSearchInput, type OabWatchInput, type OabWatchChange, type OabWatch,
   type OabJob, type OabState, type OabPublicationPage, type OabPublication, type OabSourceAvailability } from './oab-contracts';
 
 type WatchRow = { id: string; office_id: string; installation_id: string; subscription_id: string; oab_number: string; oab_uf: string;
@@ -22,7 +22,7 @@ type WatchRow = { id: string; office_id: string; installation_id: string; subscr
 const watchSelect = `SELECT w.*,s.status,s.suspended_reason,s.last_success_at,s.next_run_at,s.authorized_by
   FROM judicial_oab_watch w JOIN judicial_subscription s ON s.id=w.subscription_id AND s.office_id=w.office_id`;
 
-async function checkContext(context: WorkspaceContext, db: Transaction = database) {
+export async function checkContext(context: WorkspaceContext, db: Transaction = database) {
   if (context.caseScope) throw new CapabilityError('FORBIDDEN', 'Esta consulta exige acesso ao escritório.');
   await assertCapabilityAllowed(context, 'k5_judicial_list_sources', db);
 }
@@ -271,6 +271,21 @@ export async function commitOabCollection(job: SyncJob, leaseOwner:string, reque
   });
 }
 
+/** The parties column as stored; anything unreadable reads as no parties, so the title falls back to the class. */
+function storedParties(value:string|null):PublicationParty[]|null {
+  if (!value) return null;
+  try {
+    const parsed=z.array(publicationPartySchema).safeParse(JSON.parse(value));
+    return parsed.success&&parsed.data.length?parsed.data:null;
+  } catch { return null; }
+}
+
+/** The case of a proceeding: the office's newest confirmed, active link that `match`es, to a case not deleted. */
+export const linkedCase=(office:string,match:string,order='')=>`SELECT l.id AS link_id,l.case_id,c.name AS case_name FROM judicial_case_link l
+  JOIN vault_case c ON c.id=l.case_id AND c.office_id=l.office_id AND c.deleted_at IS NULL
+  WHERE l.office_id=${office} AND l.status='active' AND l.confirmation='confirmed' AND ${match}
+  ORDER BY ${order}l.created_at DESC,l.id LIMIT 1`;
+
 const cursorSchema=z.object({date:z.string().max(32),id:z.string().max(128)});
 async function publicationPage(officeId:string,target:{kind:'job'|'watch';id:string},cursor:string|undefined,limit=20):Promise<OabPublicationPage> {
   const size=Math.max(1,Math.min(limit,50));
@@ -280,20 +295,23 @@ async function publicationPage(officeId:string,target:{kind:'job'|'watch';id:str
     catch { throw new CapabilityError('INVALID','Página de publicações inválida.'); }
   }
   const rows=await database.prepare(`SELECT DISTINCT p.id,p.cnj_number,i.court_name,p.body,p.made_available_on,p.published_on,s.collected_at,p.revision_kind,
-    p.court_acronym,p.organ_name,p.class_name,p.communication_kind,p.document_kind,
+    p.court_acronym,p.organ_name,p.class_name,p.communication_kind,p.document_kind,p.parties,k.case_id,k.case_name,
     COALESCE(p.made_available_on,p.published_on,'') AS sort_date FROM judicial_oab_match m
     JOIN judicial_publication p ON p.id=m.publication_id AND p.office_id=m.office_id
     JOIN judicial_source_installation i ON i.id=p.installation_id JOIN judicial_snapshot s ON s.id=p.snapshot_id
+    LEFT JOIN LATERAL (${linkedCase('p.office_id','(l.id=p.link_id OR l.cnj_number=p.cnj_number)','(l.id=p.link_id) IS TRUE DESC,')}) k ON TRUE
     WHERE m.office_id=? AND ${target.kind==='job'?'m.job_id':'m.watch_id'}=?
     ${after?"AND (COALESCE(p.made_available_on,p.published_on,''),p.id)<(?,?)":''}
     ORDER BY sort_date DESC,p.id DESC LIMIT ?`).all<{id:string;cnj_number:string|null;court_name:string;body:string;made_available_on:string|null;
       published_on:string|null;collected_at:string;revision_kind:OabPublication['revisionKind'];sort_date:string;
-      court_acronym:string|null;organ_name:string|null;class_name:string|null;communication_kind:string|null;document_kind:string|null}>(
+      court_acronym:string|null;organ_name:string|null;class_name:string|null;communication_kind:string|null;document_kind:string|null;
+      parties:string|null;case_id:string|null;case_name:string|null}>(
         officeId,target.id,...(after?[after.date,after.id]:[]),size+1);
   const selected=rows.slice(0,size),last=selected.at(-1);
   return {publications:selected.map(row=>({id:row.id,cnjNumber:row.cnj_number,courtName:row.court_name,body:row.body,
     madeAvailableOn:row.made_available_on,publishedOn:row.published_on,collectedAt:row.collected_at,revisionKind:row.revision_kind,
-    courtAcronym:row.court_acronym,organName:row.organ_name,className:row.class_name,communicationKind:row.communication_kind,documentKind:row.document_kind})),
+    courtAcronym:row.court_acronym,organName:row.organ_name,className:row.class_name,communicationKind:row.communication_kind,documentKind:row.document_kind,
+    parties:storedParties(row.parties),caseId:row.case_id,caseName:row.case_name})),
     nextCursor:rows.length>size&&last?Buffer.from(JSON.stringify({date:last.sort_date,id:last.id})).toString('base64url'):null};
 }
 

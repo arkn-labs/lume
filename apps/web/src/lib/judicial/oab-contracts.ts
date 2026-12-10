@@ -42,14 +42,28 @@ export const oabWatchSchema = oabIdentitySchema.extend({
 export type OabWatch = z.infer<typeof oabWatchSchema>;
 export const oabStateSchema = z.object({ source: oabSourceAvailabilitySchema, watches: z.array(oabWatchSchema) });
 export type OabState = z.infer<typeof oabStateSchema>;
+/** A party the communication is addressed to, with its side when the source states one. */
+export const publicationPartySchema = z.object({ name: z.string().min(1).max(300), pole: z.enum(['active', 'passive']).nullable() });
+export type PublicationParty = z.infer<typeof publicationPartySchema>;
 export const oabPublicationSchema = z.object({
   id: z.string(), cnjNumber: z.string().nullable(), courtName: z.string(), body: z.string(),
   madeAvailableOn: z.string().nullable(), publishedOn: z.string().nullable(), collectedAt: z.string(),
   revisionKind: z.enum(['original', 'republication', 'errata']),
   courtAcronym: z.string().nullable(), organName: z.string().nullable(), className: z.string().nullable(),
   communicationKind: z.string().nullable(), documentKind: z.string().nullable(),
+  parties: z.array(publicationPartySchema).nullable().optional(),
+  /** The case of the office this proceeding is linked to, by a confirmed active link. */
+  caseId: z.string().nullable().optional(), caseName: z.string().nullable().optional(),
 });
 export type OabPublication = z.infer<typeof oabPublicationSchema>;
+/** "Vincular a um caso" from a publication: a case of the office, or a new one under the given name. */
+export const oabCaseLinkInputSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('existing'), caseId: z.string().trim().min(1, 'Escolha um caso.').max(128) }),
+  z.object({ kind: z.literal('new'), name: z.string().trim().min(2, 'Informe um nome de caso entre 2 e 180 caracteres.').max(180, 'Informe um nome de caso entre 2 e 180 caracteres.') }),
+]);
+export type OabCaseLinkInput = z.infer<typeof oabCaseLinkInputSchema>;
+export const oabCaseLinkSchema = z.object({ caseId: z.string(), caseName: z.string(), createdCase: z.boolean(), createdLink: z.boolean() });
+export type OabCaseLink = z.infer<typeof oabCaseLinkSchema>;
 export const oabPublicationPageSchema = z.object({ publications: z.array(oabPublicationSchema), nextCursor: z.string().nullable() });
 export type OabPublicationPage = z.infer<typeof oabPublicationPageSchema>;
 export const oabRequestSchema = z.discriminatedUnion('kind', [

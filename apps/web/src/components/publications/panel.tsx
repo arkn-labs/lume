@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { BellIcon, DotsThreeIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
+import Link from 'next/link';
+import { BellIcon, CaretRightIcon, DotsThreeIcon, FolderSimpleIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
-import { Field, StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
+import { ChoiceGroup, Field, StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
+import { ReferenceSelect } from '@/components/honorarios/fields';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -16,13 +18,16 @@ import { useCanvasActive } from '@/components/lume/canvas-host';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { useQuery } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { invalidateWorkspaceAreas } from '@/lib/query/invalidation';
 import {
-  oabCoverageSchema, oabIdentitySchema, oabJobSchema, oabPublicationPageSchema,
+  oabCaseLinkInputSchema, oabCaseLinkSchema, oabCoverageSchema, oabIdentitySchema, oabJobSchema, oabPublicationPageSchema,
   oabSearchInputSchema, oabStateSchema, oabWatchSchema, ufSchema,
-  type OabJob, type OabPublication, type OabState, type OabWatch,
+  type OabCaseLink, type OabCaseLinkInput, type OabJob, type OabPublication, type OabState, type OabWatch,
 } from '@/lib/judicial/oab-contracts';
-import { actLabel, formatCnj, groupByProcess, processTitle, type ProcessGroup } from '@/lib/judicial/publication-display';
+import { actLabel, formatCnj, groupByProcess, partiesTitle, processTitle, readable, readableName, type ProcessGroup } from '@/lib/judicial/publication-display';
+import { gazetteParagraphs, gazettePreview } from '@/lib/judicial/normalization/gazette-text';
 import { formatDate, formatDateTime } from '@/components/judicial-common';
+import { SearchField } from '@/components/agenda-filters';
 import { localDate } from '@/lib/calendar-days';
 import { cn } from '@/lib/utils';
 import { jsonRequest, publicationCall } from './client';
@@ -119,6 +124,17 @@ function byDay(publications: OabPublication[]) {
   return [...days].map(([day, items]) => ({ day, groups: groupByProcess(items) }));
 }
 
+/** The acts of one proceeding may name different recipients; together they name its parties. */
+const groupFacts = (group: ProcessGroup<OabPublication>) => ({ ...group.publications[0], parties: group.publications.flatMap(publication => publication.parties ?? []) });
+const folded = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+
+/** "Procurar aqui" over what is loaded: the case, the parties, the class, the number, the court and the text of each act. */
+function matches(group: ProcessGroup<OabPublication>, needle: string) {
+  const first = group.publications[0];
+  return folded([processTitle(groupFacts(group)), partiesTitle(groupFacts(group).parties), first.className, group.cnjNumber, formatCnj(group.cnjNumber), first.courtAcronym, first.organName,
+    ...group.publications.flatMap(publication => [actLabel(publication), publication.body])].filter(Boolean).join('\n')).includes(needle);
+}
+
 export function PublicationsPanel() {
   const active = useCanvasActive();
   const params = useSearchParams();
@@ -133,6 +149,7 @@ export function PublicationsPanel() {
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [following, setFollowing] = useState(false);
+  const [query, setQuery] = useState('');
   const etagsRef = useRef<Map<string, string>>(new Map());
   const lastStateRef = useRef<OabState | null>(null);
   const loadedUrlRef = useRef<string | null>(null);
@@ -242,7 +259,7 @@ export function PublicationsPanel() {
     setFollowing(false);
     if (next.kind === selection?.kind && next.id === selection.id) return;
     loadedUrlRef.current = null;
-    setChosen(next); setExpanded(false); setResults(null); setResultError('');
+    setChosen(next); setExpanded(false); setResults(null); setResultError(''); setQuery('');
   }
   async function change(watch: OabWatch, status: 'active' | 'paused' | 'cancelled') {
     setBusy(true); setError('');
@@ -261,10 +278,23 @@ export function PublicationsPanel() {
     } catch (cause) { setResultError(message(cause)); }
     finally { setBusy(false); }
   }
+  /** The card names its case at once, also past "Carregar mais"; the reload then confirms it from the server. */
+  function linked(cnjNumber: string | null, link: OabCaseLink) {
+    setResults(previous => previous && {
+      ...previous,
+      publications: previous.publications.map(publication => publication.cnjNumber === cnjNumber ? { ...publication, caseId: link.caseId, caseName: link.caseName } : publication),
+    });
+    setRevision(value => value + 1);
+    invalidateWorkspaceAreas(['judicial', 'cases']);
+  }
 
   const available = state?.source.kind === 'available';
   const showFollowing = following && watches.length > 0;
   const days = useMemo(() => byDay(results?.publications ?? []), [results]);
+  const needle = folded(query.trim());
+  const shownDays = useMemo(() => needle
+    ? days.map(({ day, groups }) => ({ day, groups: groups.filter(group => matches(group, needle)) })).filter(({ groups }) => groups.length)
+    : days, [days, needle]);
 
   // Arriving from Início with a proceeding in the address: bring it into view once it is listed.
   useEffect(() => {
@@ -287,14 +317,19 @@ export function PublicationsPanel() {
       </DropdownMenu>
     </header>
 
-    {(choices.length > 0 || watches.length > 0) && <div role="group" aria-label="Seções de Processos" className={sectionTabRow}>
-      {choices.map(choice => {
-        const on = !showFollowing && choice.kind === selection?.kind && choice.id === selection.id;
-        return <button key={`${choice.kind}:${choice.id}`} type="button" aria-pressed={on} onClick={() => choose(choice)} className={sectionTab(on)}>
-          {choice.kind === 'search' ? `Consulta ${choice.label}` : choice.label}
-        </button>;
-      })}
-      {watches.length > 0 && <button type="button" aria-pressed={showFollowing} onClick={() => setFollowing(true)} className={sectionTab(showFollowing)}>Acompanhamento</button>}
+    {(choices.length > 0 || watches.length > 0) && <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch max-sm:shadow-none">
+      <div role="group" aria-label="Seções de Processos" className={cn(sectionTabRow, 'min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]')}>
+        {choices.map(choice => {
+          const on = !showFollowing && choice.kind === selection?.kind && choice.id === selection.id;
+          return <button key={`${choice.kind}:${choice.id}`} type="button" aria-pressed={on} onClick={() => choose(choice)} className={sectionTab(on)}>
+            {choice.kind === 'search' ? `Consulta ${choice.label}` : choice.label}
+          </button>;
+        })}
+        {watches.length > 0 && <button type="button" aria-pressed={showFollowing} onClick={() => setFollowing(true)} className={sectionTab(showFollowing)}>Acompanhamento</button>}
+      </div>
+      {selection && !showFollowing && Boolean(results?.publications.length) && <div className="flex shrink-0 items-center justify-end pb-1.5 max-sm:pb-0">
+        <SearchField label="Procurar aqui" value={query} onChange={value => setQuery(value.slice(0, 200))} className="max-sm:w-full md:w-52" />
+      </div>}
     </div>}
 
     {(error || stateError) && <p role="alert" className="flex flex-wrap items-baseline gap-x-2 text-sm text-destructive">{error || stateError}
@@ -310,10 +345,11 @@ export function PublicationsPanel() {
           {resultError && <p role="alert" className="text-sm text-destructive">{resultError}</p>}
           {!results && !resultError && <p role="status" className="text-sm text-muted-foreground">Carregando publicações…</p>}
           {results?.publications.length === 0 && !pending && <p className="text-sm text-muted-foreground">{currentJob?.coverage.complete ? 'Nenhuma publicação encontrada neste período.' : 'Nenhuma publicação coletada ainda para esta OAB.'}</p>}
+          {needle && days.length > 0 && !shownDays.length && <p role="status" className="text-sm text-muted-foreground">Nenhuma publicação carregada corresponde à busca.</p>}
         </div>
-        {days.map(({ day, groups }) => <section key={day} aria-label={dayLabel(day, today)} className="flex flex-col gap-1.5">
-          <h3 className={groupTitle}>{dayLabel(day, today)}</h3>
-          {groups.map(group => <ProcessBlock key={group.key} group={group} open={focus !== null && group.cnjNumber === focus} />)}
+        {shownDays.map(({ day, groups }) => <section key={day} aria-label={dayLabel(day, today)} className="flex flex-col gap-2.5">
+          <h3 className={cn(groupTitle, 'mb-1')}>{dayLabel(day, today)}</h3>
+          {groups.map(group => <ProcessBlock key={group.key} group={group} open={focus !== null && group.cnjNumber === focus} onLinked={link => linked(group.cnjNumber, link)} />)}
         </section>)}
         {results?.nextCursor && <Button variant="outline" disabled={busy} className="self-start" onClick={() => void more()}>Carregar mais publicações</Button>}
       </section>
@@ -325,7 +361,7 @@ export function PublicationsPanel() {
     {showFollowing && <div className="md:mt-2.5"><Following watches={watches} busy={busy} available={available} today={today} onChange={change} /></div>}
 
     {dialog && <SearchDialog mode={dialog} available={available} defaultUf={watches[0]?.uf ?? 'SP'} onClose={() => setDialog(null)}
-      onSearched={(next, page) => { setSearch(next); setChosen(next); setFollowing(false); setExpanded(false); setResultError(''); setResults(page); }}
+      onSearched={(next, page) => { setSearch(next); setChosen(next); setFollowing(false); setExpanded(false); setResultError(''); setResults(page); setQuery(''); }}
       onWatched={async next => { await loadState(); choose(next); }} />}
   </CanvasPage>;
 }
@@ -378,41 +414,118 @@ function JobStatus({ job, pending }: { job: OabJob | null | undefined; pending: 
   return notes.length ? <p className="text-[13.5px]"><StatusText tone="warning">{notes.join(' ')}</StatusText></p> : null;
 }
 
-/** "0001130-82.2026.8.17.0001 no TJPE"; without a number, what the source says of the court. */
-function processDetail(publication: OabPublication, number: string | null) {
-  if (!number) return [publication.courtAcronym, publication.organName].filter(Boolean).join(', ');
-  const court = publication.courtAcronym ? ` no ${publication.courtAcronym}` : publication.organName ? `, ${publication.organName}` : '';
-  return <><span className="font-mono text-[12.5px]">{number}</span>{court}</>;
+/** "Procedimento comum cível, 0001130-82.2026.8.17.0001 no TJPE": the class when the title is not it, then the number and the court. */
+function processDetail(publication: OabPublication, number: string | null, title: string) {
+  const kind = readable(publication.className);
+  const lead = kind && kind !== title ? kind : null;
+  const organ = readableName(publication.organName);
+  if (!number) return [lead, publication.courtAcronym, organ].filter(Boolean).join(', ');
+  const court = publication.courtAcronym ? ` no ${publication.courtAcronym}` : organ ? `, ${organ}` : '';
+  return <>{lead && `${lead}, `}<span className="font-mono text-[12.5px]">{number}</span>{court}</>;
 }
 
-/** One proceeding: its name, number and court, then each act published that day as quiet text that opens what it says. */
-function ProcessBlock({ group, open }: { group: ProcessGroup<OabPublication>; open: boolean }) {
+/** One proceeding as a card: its case, parties or class, number and court, then each act as a row that opens its text, with the first lines while closed. */
+function ProcessBlock({ group, open, onLinked }: { group: ProcessGroup<OabPublication>; open: boolean; onLinked: (link: OabCaseLink) => void }) {
   const first = group.publications[0];
+  const title = processTitle(groupFacts(group));
   const baseId = useId();
+  const [linking, setLinking] = useState(false);
+  const caseLink = useRef<HTMLAnchorElement>(null);
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(open ? group.publications.map(publication => publication.id) : []));
   const toggle = (id: string) => setShown(previous => {
     const next = new Set(previous);
     if (!next.delete(id)) next.add(id);
     return next;
   });
-  return <article id={processAnchor(group.key)} className="flex min-w-0 scroll-mt-6 flex-col">
-    <div className="flex min-h-[54px] flex-col justify-center py-1.5">
-      <h4 className="text-[14.5px] leading-[1.3] font-medium wrap-anywhere">{processTitle(first)}</h4>
-      <p className="text-[13px] leading-[1.35] text-muted-foreground wrap-anywhere">{processDetail(first, formatCnj(group.cnjNumber))}</p>
+  return <article id={processAnchor(group.key)} aria-labelledby={`${baseId}-title`} className="flex min-w-0 scroll-mt-6 flex-col rounded-lg border border-border bg-card px-4 pt-3.5 pb-2 max-md:px-3">
+    <div className="flex items-start gap-3 pb-2 max-sm:flex-col max-sm:gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h4 id={`${baseId}-title`} className="text-[14.5px] leading-[1.3] font-medium text-balance wrap-anywhere">{title}</h4>
+        <p className="text-[13px] leading-[1.35] text-muted-foreground wrap-anywhere">{processDetail(first, formatCnj(group.cnjNumber), title)}</p>
+      </div>
+      {/* The title is the case's name once linked; the number is what links, so a publication without one has no action. */}
+      {first.caseId
+        ? <Button asChild variant="ghost" size="sm" className="-mr-1.5 shrink-0 text-muted-foreground max-sm:-ml-2.5"><Link ref={caseLink} href={`/app/vault/cases/${encodeURIComponent(first.caseId)}`} aria-label={`Abrir o caso ${first.caseName ?? title}`}><FolderSimpleIcon aria-hidden="true" />Abrir caso</Link></Button>
+        : group.cnjNumber && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setLinking(true)}>Vincular a um caso</Button>}
     </div>
-    <div className="flex flex-wrap gap-x-[18px] pt-1 pb-2 max-md:pt-0 max-md:pb-1">{group.publications.map((publication, index) => {
+    <ul className="-mx-2 flex flex-col gap-0.5">{group.publications.map((publication, index) => {
       const on = shown.has(publication.id);
-      const revision = publication.revisionKind === 'errata' ? 'errata' : publication.revisionKind === 'republication' ? 'republicação' : null;
-      return <button key={publication.id} type="button" aria-expanded={on} aria-controls={`${baseId}-${index}`} onClick={() => toggle(publication.id)}
-        className={cn('rounded-sm text-left text-sm outline-ring transition-colors duration-150 ease-(--ease) focus-visible:outline-2 focus-visible:outline-offset-2 max-md:min-h-11', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-        {actLabel(publication)}{revision && `, ${revision}`}<span className="sr-only">, ler o texto</span>
-      </button>;
-    })}</div>
-    {group.publications.map((publication, index) => <div key={publication.id} id={`${baseId}-${index}`} hidden={!shown.has(publication.id)} className="flex flex-col gap-2 pt-1 pb-3">
-      <p className="max-w-[72ch] text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{publication.body}</p>
-      <p className="text-xs text-muted-foreground tabular-nums">{publication.organName ? `${publication.organName}. ` : ''}Disponibilizada em {formatDate(publication.madeAvailableOn)}{publication.publishedOn ? `, publicada em ${formatDate(publication.publishedOn)}` : ''} e coletada em {formatDateTime(publication.collectedAt)}. Fonte: DJEN/CNJ.</p>
-    </div>)}
+      const act = actLabel(publication);
+      const revision = publication.revisionKind === 'errata' ? 'Errata' : publication.revisionKind === 'republication' ? 'Republicação' : null;
+      return <li key={publication.id} className="flex min-w-0 flex-col">
+        <button type="button" aria-expanded={on} aria-controls={`${baseId}-${index}`} onClick={() => toggle(publication.id)}
+          className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-2 text-left outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 max-md:min-h-11">
+          <CaretRightIcon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-(--ease)', on && 'rotate-90')} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-[1.35] font-medium">{act}{revision && <StatusText tone="warning" className="text-[12.5px]">{revision}</StatusText>}</span>
+            {!on && <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground wrap-anywhere">{gazettePreview(publication.body, 320)}</span>}
+          </span>
+          <span className="sr-only">{on ? ', fechar o texto' : ', ler o texto'}</span>
+        </button>
+        <div id={`${baseId}-${index}`} hidden={!on} className="flex flex-col gap-3 pt-1 pr-2 pb-3 pl-8 max-md:pl-2">
+          {on && gazetteParagraphs(publication.body).map((paragraph, key) => <p key={key} className="max-w-[72ch] text-sm leading-relaxed whitespace-pre-line wrap-anywhere">{paragraph}</p>)}
+          <p className="text-xs text-muted-foreground tabular-nums">{publication.organName ? `${readableName(publication.organName)}. ` : ''}Disponibilizada em {formatDate(publication.madeAvailableOn)}{publication.publishedOn ? `, publicada em ${formatDate(publication.publishedOn)}` : ''} e coletada em {formatDateTime(publication.collectedAt)}. Fonte: DJEN/CNJ.</p>
+        </div>
+      </li>;
+    })}</ul>
+    {linking && <LinkCaseDialog publication={first} title={title} number={formatCnj(group.cnjNumber)} onClose={() => setLinking(false)} onLinked={onLinked}
+      // The button that opened it gives way to "Abrir caso", which takes the focus once linked.
+      onCloseAutoFocus={event => { if (caseLink.current) { event.preventDefault(); caseLink.current.focus(); } }} />}
   </article>;
+}
+
+/** The name a new case takes from the proceeding: its parties, or its class and number. */
+function suggestedName(publication: OabPublication, number: string | null) {
+  const name = partiesTitle(publication.parties) ?? [readable(publication.className), number].filter(Boolean).join(' ');
+  return (name || `Processo ${number ?? ''}`.trim()).slice(0, 180);
+}
+
+/** "Vincular a um caso": one of the office's cases, or a new one named after the proceeding. */
+function LinkCaseDialog({ publication, title, number, onClose, onLinked, onCloseAutoFocus }: {
+  publication: OabPublication; title: string; number: string | null; onClose: () => void;
+  onLinked: (link: OabCaseLink) => void; onCloseAutoFocus: (event: Event) => void;
+}) {
+  const id = useId();
+  const [mode, setMode] = useState<OabCaseLinkInput['kind']>('existing');
+  const [caseId, setCaseId] = useState('');
+  const [name, setName] = useState(() => suggestedName(publication, number));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = oabCaseLinkInputSchema.safeParse(mode === 'existing' ? { kind: mode, caseId } : { kind: mode, name });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Confira o caso escolhido.'); return; }
+    setBusy(true); setError('');
+    try {
+      onLinked(await publicationCall(`oab/publications/${encodeURIComponent(publication.id)}/case`, oabCaseLinkSchema, jsonRequest('POST', parsed.data)));
+      onClose();
+    } catch (cause) { setError(message(cause)); }
+    finally { setBusy(false); }
+  }
+
+  return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}><DialogContent showCloseButton={!busy} onCloseAutoFocus={onCloseAutoFocus} className="flex flex-col overflow-hidden">
+    <DialogHeader>
+      <DialogTitle>Vincular a um caso</DialogTitle>
+      <DialogDescription className="wrap-anywhere">{title}{number && <>, <span className="font-mono text-[12px]">{number}</span></>}. As publicações deste processo passam a aparecer no caso.</DialogDescription>
+    </DialogHeader>
+    <form onSubmit={submit} noValidate className="-mx-6 -mb-5 flex min-h-0 flex-col">
+      <fieldset disabled={busy} className="grid min-h-0 min-w-0 gap-4 overflow-y-auto px-6 pt-1 pb-5">
+        <ChoiceGroup label="Vincular a" value={mode} onChange={next => { setMode(next); setError(''); }}
+          options={[{ value: 'existing', label: 'Caso existente' }, { value: 'new', label: 'Novo caso' }]} />
+        {mode === 'existing'
+          ? <ReferenceSelect kind="cases" value={caseId} onChange={value => { setCaseId(value); setError(''); }} />
+          : <Field label="Nome do caso" htmlFor={`${id}-name`}><Input id={`${id}-name`} value={name} maxLength={180} autoComplete="off" className="max-md:h-11" onChange={event => { setName(event.target.value); setError(''); }} required /></Field>}
+      </fieldset>
+      {error && <p role="alert" className="border-t border-border px-6 pt-3 text-[13px] text-destructive">{error}</p>}
+      <DialogFooter className={error ? 'mx-0 mb-0 border-t-0' : 'mx-0 mb-0'}>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
+        <Button type="submit" disabled={busy || (mode === 'existing' ? !caseId : name.trim().length < 2)}>{mode === 'existing'
+          ? busy ? 'Vinculando…' : 'Vincular ao caso'
+          : busy ? 'Criando…' : 'Criar caso com este processo'}</Button>
+      </DialogFooter>
+    </form>
+  </DialogContent></Dialog>;
 }
 
 /** The OAB search or the start of a watch, out of the way of the list until the person asks for them. */

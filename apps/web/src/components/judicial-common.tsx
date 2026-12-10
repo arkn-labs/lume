@@ -34,6 +34,18 @@ export const degreeLabels: Record<string, string> = {
   not_applicable: "Grau não se aplica",
 };
 
+/** The court's electronic system. A source without one (the DJEN is a gazette) shows nothing. */
+export const systemLabels: Record<string, string> = {
+  pje: "PJe",
+  eproc: "eproc",
+  esaj: "e-SAJ",
+  projudi: "Projudi",
+  saj: "SAJ",
+  sei: "SEI",
+  proprietary: "Sistema próprio do tribunal",
+  not_applicable: "",
+};
+
 export const permissionLabels: Record<string, string> = {
   permitido: "Permitido",
   restrito: "Restrito",

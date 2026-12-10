@@ -60,8 +60,8 @@ export function ReferenceSelect({ kind, value, onChange, optional = false, purpo
   const known = !value || selected?.id === value;
   const clients = kind === 'clients';
   const openedAt = useRef(0);
-  const label = clients ? 'Cliente' : purpose === 'filter' ? 'Caso' : 'Caso (opcional)';
-  const emptyLabel = clients ? optional ? 'Todos os clientes' : 'Selecione um cliente' : purpose === 'filter' ? 'Todos os casos' : 'Nenhum caso';
+  const label = clients ? 'Cliente' : purpose === 'filter' || !optional ? 'Caso' : 'Caso (opcional)';
+  const emptyLabel = clients ? optional ? 'Todos os clientes' : 'Selecione um cliente' : purpose === 'filter' ? 'Todos os casos' : optional ? 'Nenhum caso' : 'Selecione um caso';
   // Loads while the list is open, and once for a value that arrived without its name (a filter
   // taken from the address, for example).
   useEffect(() => {

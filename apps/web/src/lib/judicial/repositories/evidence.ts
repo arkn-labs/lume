@@ -242,8 +242,8 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
         cnj_number, edition, page, official_hash, body,
         made_available_on, published_on, source_updated_at,
         version, supersedes_id, revision_kind, fingerprint,
-        court_acronym, organ_name, class_name, communication_kind, document_kind, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())
+        court_acronym, organ_name, class_name, communication_kind, document_kind, parties, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())
       ON CONFLICT(office_id, installation_id, fingerprint) DO NOTHING
     `).bind(
       id, input.officeId, input.installation.id, recordId, resolvedLinkId, snapshotId,
@@ -253,6 +253,7 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
       supersedes ? 2 : 1, supersedes, publication.revisionKind, fingerprint.value,
       publication.courtAcronym ?? null, publication.organName ?? null, publication.className ?? null,
       publication.communicationKind ?? null, publication.documentKind ?? null,
+      publication.parties?.length ? JSON.stringify(publication.parties) : null,
     ), db.prepare(`UPDATE judicial_publication SET link_id=? WHERE office_id=? AND installation_id=? AND fingerprint=?
       AND link_id IS NULL AND ?::text IS NOT NULL`).bind(resolvedLinkId,input.officeId,input.installation.id,fingerprint.value,resolvedLinkId),
     db.prepare(`INSERT INTO judicial_alert(

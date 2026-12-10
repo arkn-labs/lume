@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { OabIdentity } from './oab-contracts';
+import { publicationPartySchema, type OabIdentity } from './oab-contracts';
 
 /**
  * Normalized vocabulary shared by every judicial connector, the services above them and the
@@ -208,6 +208,8 @@ export const normalizedPublicationSchema = z.object({
   className: z.string().nullable().optional(),
   communicationKind: z.string().nullable().optional(),
   documentKind: z.string().nullable().optional(),
+  /** The parties named as recipients ("destinatarios"), in the source's order. */
+  parties: z.array(publicationPartySchema).optional(),
   rawPayloadIndex: z.number().int().nonnegative().optional(),
 });
 export type NormalizedPublication = z.infer<typeof normalizedPublicationSchema>;
