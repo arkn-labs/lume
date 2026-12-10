@@ -362,7 +362,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
               </div>
               <p className="mt-7 flex flex-wrap items-baseline gap-x-3 gap-y-2">
                 <span className="text-[clamp(44px,5vw,64px)] leading-none font-medium tracking-[-0.045em] text-foreground tabular-nums">{money(plan.price)}</span>
-                <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
+                <span className="text-[14px] text-muted-foreground">por mês, por advogado</span>
               </p>
               <p className="mt-3 text-[13.5px] text-muted-foreground">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
               <ul className="mt-7 grid gap-x-8 border-t border-line sm:grid-cols-2">

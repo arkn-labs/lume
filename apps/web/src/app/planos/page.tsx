@@ -12,7 +12,7 @@ import { appNavigation, navIsReleased } from "@/lib/navigation";
 const pageUrl = `${BRAND_SITE_URL}planos`;
 const title = "Planos e preços da Justisia | 14 dias grátis sem cartão";
 const description =
-  "Um plano fixo por escritório, 14 dias grátis sem cadastrar cartão, pagamento mensal no PIX ou cartão e sem fidelidade. Veja o que está incluído no Plano Justisia e nos módulos extras.";
+  "Um plano fixo por advogado, 14 dias grátis sem cadastrar cartão, pagamento mensal no PIX ou cartão e sem fidelidade. Veja o que está incluído no Plano Justisia e nos módulos extras.";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -43,11 +43,11 @@ const hiddenLandingExtras = new Set(["ads", "dataset-review"]);
 const faqs = [
   {
     q: "A Justisia tem teste grátis sem cartão de crédito?",
-    a: `Sim. Todo escritório novo começa com ${TRIAL_DAYS} dias grátis no ${PLAN_NAME}, sem cadastrar cartão de crédito.`,
+    a: `Sim. Toda conta nova começa com ${TRIAL_DAYS} dias grátis no ${PLAN_NAME}, sem cadastrar cartão de crédito.`,
   },
   {
-    q: "A cobrança é por usuário ou por escritório?",
-    a: "O Plano Justisia tem preço fixo mensal por escritório, pensado para advogados autônomos e pequenos escritórios que não querem pagar licenças caras por usuário.",
+    q: "A cobrança é por advogado ou por escritório?",
+    a: "Por advogado. Cada advogado tem a própria conta e a própria assinatura do Plano Justisia, com valor fixo mensal. Colegas e associados se vinculam entre contas e compartilham casos, sem limite de vínculos; cada um mantém o seu plano.",
   },
   {
     q: "Existe fidelidade ou multa de cancelamento?",
@@ -55,7 +55,7 @@ const faqs = [
   },
   {
     q: "Como funcionam os módulos extras?",
-    a: "Módulos opcionais (como Publicações do DJEN por OAB, Modelos de petições e Calculadoras jurídicas) podem ser contratados por um mês, quando o escritório precisar, sem compromisso anual.",
+    a: "Módulos opcionais (como Publicações do DJEN por OAB, Modelos de petições e Calculadoras jurídicas) podem ser contratados por um mês, quando você precisar, sem compromisso anual.",
   },
 ];
 
@@ -118,7 +118,7 @@ export default async function PlanosPage() {
           <div className="lg:col-span-4">
             <p className="jx-label text-[var(--jx-sky-deep)]">Planos e preços transparentes</p>
             <h1 className="jx-display mt-4 text-[clamp(40px,5.6vw,92px)] text-[var(--jx-paper-ink)]">
-              Um plano fixo por escritório, sem fidelidade
+              Um plano fixo por advogado, sem fidelidade
             </h1>
           </div>
           <p className="max-w-[46ch] text-[16.5px] leading-relaxed text-pretty text-muted-foreground lg:col-span-2">
@@ -153,7 +153,7 @@ export default async function PlanosPage() {
               <span className="text-[clamp(52px,5.5vw,84px)] leading-none font-medium tracking-[-0.05em] tabular-nums">
                 {money(plan.price)}
               </span>
-              <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
+              <span className="text-[14px] text-muted-foreground">por mês, por advogado</span>
             </p>
             <p className="mt-3 text-[14.5px] leading-relaxed text-muted-foreground">
               Pague um mês por vez no PIX ou cartão, ou assine a renovação mensal. Cancele quando quiser, sem multa e sem retenção dos seus arquivos.

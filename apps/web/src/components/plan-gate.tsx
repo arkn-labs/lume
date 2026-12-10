@@ -35,7 +35,7 @@ export function PlanGate({ plan, price, configured, subscriptions, pendingUrl }:
           <div className="flex flex-col rounded-[24px] bg-canvas px-5 py-5">
             <span className="text-[13.5px] text-muted-foreground">{PLAN_NAME}</span>
             <span className="text-[34px] leading-[1.1] tracking-[-0.03em] tabular-nums">{planMoney(price)}</span>
-            <span className="text-[13.5px] text-muted-foreground">por mês, por escritório</span>
+            <span className="text-[13.5px] text-muted-foreground">por mês, por advogado</span>
             <ul className="mt-3 grid gap-1 text-[13.5px] text-muted-foreground">{PLAN_INCLUDES.map(item => <li key={item}>{item}</li>)}</ul>
           </div>
           {!configured && <p className="text-[13.5px] text-muted-foreground">Os pagamentos ainda não foram configurados neste ambiente.</p>}

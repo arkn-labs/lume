@@ -84,7 +84,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, modules, p
             <div className="flex flex-col">
               <span className="text-[13.5px] text-muted-foreground">{PLAN_NAME}</span>
               <span className="text-[38px] leading-[1.1] tracking-[-0.03em] tabular-nums">{money(price)}</span>
-              <span className="text-[13.5px] text-muted-foreground">por mês, por escritório</span>
+              <span className="text-[13.5px] text-muted-foreground">por mês, por advogado</span>
             </div>
             {configured && (
               <div className="flex flex-wrap gap-2">
