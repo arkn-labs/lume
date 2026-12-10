@@ -31,8 +31,8 @@ function operationState(status: string) {
 }
 
 /** Selected Drive files stay personal; the picker copies them to this Vault destination. */
-export function DrivePanel({ initialCaseId, initialFolderId, onImported }: {
-  initialCaseId?: string; initialFolderId?: string | null; onImported?: () => void;
+export function DrivePanel({ initialCaseId, initialFolderId, onImported, onClose }: {
+  initialCaseId?: string; initialFolderId?: string | null; onImported?: () => void; onClose?: () => void;
 }) {
   const { run, approvalDialog } = useGoogleAction();
   const [status, setStatus] = useState<GoogleStatus | null>(null);
@@ -53,6 +53,10 @@ export function DrivePanel({ initialCaseId, initialFolderId, onImported }: {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const completedImports = useRef(new Set<string>());
+  // The caller's callback changes identity on its every render; reading it here keeps the load from starting over.
+  const imported = useRef(onImported);
+  const loaded = useRef(false);
+  useEffect(() => { imported.current = onImported; }, [onImported]);
   const selected = files.find(file => file.id === selectedId) ?? null;
   const available = !!status?.connection && status.connection.status === 'active' &&
     !!status.modules.find(module => module.module === 'drive' && module.granted && module.rolledOut && module.enabledByOffice);
@@ -61,15 +65,18 @@ export function DrivePanel({ initialCaseId, initialFolderId, onImported }: {
   const vaultDocs = vaultOptions.documents.filter(doc => doc.status === 'ready' && doc.byteSize <= MAX_UPLOAD_BYTES);
 
   const refresh = useCallback(async () => {
-    const [filePage, imported] = await Promise.all([
+    const [filePage, copies] = await Promise.all([
       googleCall<{ files: DriveFile[] }>('drive-files', { limit: 100, offset: 0 }),
       googleCall<{ imports: Import[] }>('drive-imports', { ...(initialCaseId ? { caseId: initialCaseId, folderId: initialFolderId ?? null } : { scope: 'library' }), limit: 100 }),
     ]);
-    setFiles(filePage.files); setImports(imported.imports);
-    const newlyCompleted = imported.imports.some(item => item.status === 'completed' && !completedImports.current.has(item.id));
-    for (const item of imported.imports) if (item.status === 'completed') completedImports.current.add(item.id);
-    if (newlyCompleted) onImported?.();
-  }, [initialCaseId, initialFolderId, onImported]);
+    setFiles(filePage.files); setImports(copies.imports);
+    // Copies that were already done when the panel opened are not news.
+    const first = !loaded.current;
+    loaded.current = true;
+    const newlyCompleted = copies.imports.some(item => item.status === 'completed' && !completedImports.current.has(item.id));
+    for (const item of copies.imports) if (item.status === 'completed') completedImports.current.add(item.id);
+    if (newlyCompleted && !first) imported.current?.();
+  }, [initialCaseId, initialFolderId]);
   useEffect(() => {
     let active = true;
     (async () => {
@@ -151,7 +158,10 @@ export function DrivePanel({ initialCaseId, initialFolderId, onImported }: {
   return <section className="border-t py-6 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11" aria-label="Arquivos do Google Drive">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-lg tracking-[-0.01em]">Google Drive</h2>
-      {available && <DrivePicker onPicked={picked} disabled={busy} />}
+      <div className="flex flex-wrap items-center gap-2">
+        {available && <DrivePicker onPicked={picked} disabled={busy} />}
+        {onClose && <Button type="button" variant="ghost" onClick={onClose}>Fechar</Button>}
+      </div>
     </div>
     {loading && <p className="mt-4 text-sm text-muted-foreground" role="status">Carregando arquivos…</p>}
     {status && !available && <GoogleConnectionNotice status={status} module="drive" />}

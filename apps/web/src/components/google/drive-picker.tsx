@@ -21,6 +21,8 @@ type GoogleBrowser = Window & {
   gapi?: { load(name: string, callback: () => void): void };
 };
 function browser() { return window as GoogleBrowser; }
+/** Scopes that say who the person is and open no data. Google repeats them in a token's answer when the account already granted them. */
+const identityScopes = new Set(['openid', 'email', 'profile', 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/userinfo.profile']);
 const scriptLoads = new Map<string, Promise<void>>();
 function script(src: string) {
   if (src.includes('/gsi/client') && browser().google?.accounts?.oauth2) return Promise.resolve();
@@ -69,23 +71,26 @@ export function DrivePicker({ onPicked, disabled }: { onPicked: (ids: string[]) 
     const picker = api.picker;
     try {
       // This browser token is intentionally separate from the server's combined OAuth grant.
-      // It lives only in this callback and must contain exactly drive.file.
+      // It lives only in this callback and may open no data beyond drive.file.
       api.accounts.oauth2.initTokenClient({
         client_id: config.clientId, scope: config.scope, hint: config.loginHint, include_granted_scopes: false,
         callback: reply => {
           const scopes = reply.scope?.split(/\s+/).filter(Boolean) ?? [];
-          if (!reply.access_token || scopes.length !== 1 || scopes[0] !== config.scope) {
+          if (!reply.access_token || !scopes.includes(config.scope) || scopes.some(scope => scope !== config.scope && !identityScopes.has(scope))) {
             setError('O Google não concedeu acesso restrito ao Drive. Tente conectar novamente.'); setBusy(false); return;
           }
-          new picker.PickerBuilder().setOAuthToken(reply.access_token).setDeveloperKey(config.developerKey)
-            .setAppId(config.appId).setOrigin(config.origin).setLocale('pt-BR').setMaxItems(20)
-            .addView(picker.ViewId.DOCS).setCallback(data => {
-              if (data.action === picker.Action.PICKED) {
-                const ids = (data.docs ?? []).map(doc => doc.id).filter((id): id is string => !!id);
-                void onPicked(ids).catch(e => setError(e instanceof Error ? e.message : 'Não foi possível registrar os arquivos.'))
-                  .finally(() => setBusy(false));
-              } else if (data.action === picker.Action.CANCEL) setBusy(false);
-            }).build().setVisible(true);
+          // Google calls this later, outside the try below: a picker that fails to open must free the button.
+          try {
+            new picker.PickerBuilder().setOAuthToken(reply.access_token).setDeveloperKey(config.developerKey)
+              .setAppId(config.appId).setOrigin(config.origin).setLocale('pt-BR').setMaxItems(20)
+              .addView(picker.ViewId.DOCS).setCallback(data => {
+                if (data.action === picker.Action.PICKED) {
+                  const ids = (data.docs ?? []).map(doc => doc.id).filter((id): id is string => !!id);
+                  void onPicked(ids).catch(e => setError(e instanceof Error ? e.message : 'Não foi possível registrar os arquivos.'))
+                    .finally(() => setBusy(false));
+                } else if (data.action === picker.Action.CANCEL) setBusy(false);
+              }).build().setVisible(true);
+          } catch { setError('Não foi possível abrir o seletor do Google Drive. Tente novamente.'); setBusy(false); }
         },
         error_callback: failure => {
           setError(failure.type === 'popup_closed'

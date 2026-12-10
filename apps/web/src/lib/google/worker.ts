@@ -30,6 +30,13 @@ export async function runNextGoogleJob(runtime: 'edge' | 'node', handlers: JobHa
     const retry = !(error instanceof CapabilityError && ['FORBIDDEN', 'SCOPE_REQUIRED', 'NOT_FOUND', 'INVALID'].includes(error.code));
     const dead = await failGoogleJob(job, code, db, job.kind === 'operation_reconcile' ? 12 : 6, retry);
     if (dead && !(error instanceof CapabilityError)) captureOperationalError(error, `google.job.${job.kind}`);
+    // The copy's row is what the person watches; a job that will not run again must not leave it "Copiando".
+    if (dead && job.kind === 'drive_import' && job.subject_id) {
+      await db.prepare(`UPDATE google_drive_import SET status='failed',error_code=?,error_message=?
+        WHERE id=? AND job_id=? AND status IN ('queued','running')
+          AND EXISTS(SELECT 1 FROM google_job j WHERE j.id=google_drive_import.job_id AND j.status='dead')`)
+        .run(code.slice(0, 80), error instanceof CapabilityError ? error.message : 'Não foi possível copiar o arquivo. Importe novamente.', job.subject_id, job.id);
+    }
   }
   return true;
 }
@@ -57,6 +64,10 @@ export async function googleMaintenance(db: Database = defaultDatabase) {
       AND NOT EXISTS(SELECT 1 FROM google_job j WHERE j.dedupe_key='reconcile:'||o.id AND j.status IN ('queued','running'))
       AND updated_at>CURRENT_TIMESTAMP - INTERVAL '7 days' LIMIT 50`).all<{ id: string; office_id: string; user_id: string; connection_id: string; action: GoogleAction }>();
   for (const row of stuck) await enqueueReconcile(row, 0, db);
+  // Copies whose job ended without a verdict (dead, cancelled or cleaned away) stop here instead of waiting forever.
+  await db.prepare(`UPDATE google_drive_import i SET status='failed',error_code='job_ended',error_message='Não foi possível copiar o arquivo. Importe novamente.'
+    WHERE i.status IN ('queued','running')
+      AND NOT EXISTS(SELECT 1 FROM google_job j WHERE j.id=i.job_id AND j.status IN ('queued','running'))`).run();
   await db.prepare('DELETE FROM google_oauth_state WHERE expires_at<CURRENT_TIMESTAMP').run();
   await db.prepare(`DELETE FROM google_job WHERE status IN ('succeeded','cancelled') AND updated_at<CURRENT_TIMESTAMP - INTERVAL '7 days'`).run();
   return { removed, reconciling: stuck.length };

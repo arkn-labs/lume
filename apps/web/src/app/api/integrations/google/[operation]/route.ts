@@ -4,6 +4,8 @@ import { capabilities } from '@/lib/capabilities/contracts';
 import { runCapability } from '@/lib/agent-tools';
 import { isTrustedOrigin } from '@/lib/trusted-origins';
 import { googleOperations, type GoogleOperation } from '@/lib/google/routes';
+import { after } from 'next/server';
+import { wakeDocumentStyleProcessor } from '@/lib/style-extraction';
 
 /**
  * Interface entry for the Google capabilities. Personal operations (calendar selection, picked
@@ -21,6 +23,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ ope
     const body = await limitedJson(request, 400_000).catch(() => ({})) as Record<string, unknown>;
     const surface = request.headers.get('x-k5-surface') === 'webmcp' ? { invocation: 'webmcp' as const } : {};
     const result = await runCapability({ ...workspaceContext(workspace), signal: request.signal, ...surface }, name, body);
+    // The copy to the Cofre runs in the documents processor; waking it spares the wait for its next minute.
+    if (operation === 'drive-import' || operation === 'attachment-import') after(() => wakeDocumentStyleProcessor());
     return Response.json(result, { status: write ? 201 : 200, headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     const response = apiError(error);

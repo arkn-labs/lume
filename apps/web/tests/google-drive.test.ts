@@ -8,6 +8,7 @@ import { setGoogleTransport } from '../src/lib/google/transport';
 import { registerFiles, listFiles, refreshFile, importFile, listPermissions, revokePermission, renameFile, shareFile, readDoc, editDoc, uploadVersion } from '../src/lib/google/drive/service';
 import { processDriveImport } from '../src/lib/google/drive/import';
 import { claimGoogleJob, type GoogleJob } from '../src/lib/google/jobs';
+import { googleMaintenance, runNextGoogleJob } from '../src/lib/google/worker';
 import { documentText, editRequests, resolveEdits } from '../src/lib/google/drive/docs';
 import { GOOGLE_EXPORT_LIMIT_BYTES, MAX_IMPORT_BYTES, importFormatFor } from '../src/lib/google/drive/formats';
 import { resetObjectStorageForTests } from '../src/lib/storage';
@@ -538,3 +539,44 @@ for (const staleFinishesFirst of [false, true]) {
     } finally { releaseDownload.release(); releaseWinner.release(); }
   });
 }
+
+test('importação cujo job esgota as tentativas sai de "Copiando" com uma falha legível', async () => {
+  const owner = await googleFixture();
+  const caseId = await caseFor(owner.officeId, owner.userId);
+  fakeDrive();
+  const file = (await registerFiles(owner.context, { googleFileIds: [fileId] })).files[0];
+  const queued = (await importFile(owner.context, { fileId: file.id, caseId, idempotencyKey: 'dead-job' })).import;
+  await testDb.prepare("UPDATE google_drive_import SET status='running' WHERE id=?").run(queued.id);
+  await testDb.prepare('UPDATE google_job SET attempts=5 WHERE subject_id=?').run(queued.id);
+  assert.equal(await runNextGoogleJob('node', { drive_import: async () => { throw new TypeError('rede caiu'); } }, testDb), true);
+  const row = await testDb.prepare('SELECT status,error_message FROM google_drive_import WHERE id=?')
+    .get<{ status: string; error_message: string | null }>(queued.id);
+  assert.equal(row?.status, 'failed');
+  assert.match(row?.error_message ?? '', /Importe novamente/);
+});
+
+test('uma tentativa que ainda será repetida mantém a importação em andamento', async () => {
+  const owner = await googleFixture();
+  const caseId = await caseFor(owner.officeId, owner.userId);
+  fakeDrive();
+  const file = (await registerFiles(owner.context, { googleFileIds: [fileId] })).files[0];
+  const queued = (await importFile(owner.context, { fileId: file.id, caseId, idempotencyKey: 'retry-job' })).import;
+  assert.equal(await runNextGoogleJob('node', { drive_import: async () => { throw new TypeError('rede caiu'); } }, testDb), true);
+  await googleMaintenance(testDb);
+  const row = await testDb.prepare('SELECT status FROM google_drive_import WHERE id=?').get<{ status: string }>(queued.id);
+  assert.equal(row?.status, 'queued');
+});
+
+test('a manutenção encerra a importação cujo job terminou sem veredito', async () => {
+  const owner = await googleFixture();
+  const caseId = await caseFor(owner.officeId, owner.userId);
+  fakeDrive();
+  const file = (await registerFiles(owner.context, { googleFileIds: [fileId] })).files[0];
+  const queued = (await importFile(owner.context, { fileId: file.id, caseId, idempotencyKey: 'ended-job' })).import;
+  await testDb.prepare("UPDATE google_drive_import SET status='running' WHERE id=?").run(queued.id);
+  await testDb.prepare("UPDATE google_job SET status='dead' WHERE subject_id=?").run(queued.id);
+  await googleMaintenance(testDb);
+  const row = await testDb.prepare('SELECT status,error_code FROM google_drive_import WHERE id=?')
+    .get<{ status: string; error_code: string | null }>(queued.id);
+  assert.deepEqual(row, { status: 'failed', error_code: 'job_ended' });
+});
