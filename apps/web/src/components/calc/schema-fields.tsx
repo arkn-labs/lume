@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { z } from 'zod';
 import { Field, controlClass } from '@/components/honorarios/fields';
 import { Input } from '@/components/ui/input';
@@ -56,7 +57,7 @@ export function SchemaFields({ schema, value, onChange, path = '', label = '', e
   }
   if (schema.type === 'object') {
     const current = record(value);
-    return <div className="grid min-w-0 gap-4 sm:grid-cols-2">{Object.entries(schema.properties ?? {}).filter(([key, property]) => key !== 'kind' && typeof property === 'object').map(([key, property]) => {
+    return <div className="grid min-w-0 gap-4 sm:grid-cols-2">{path && error && <div className="sm:col-span-2"><FieldError message={error} /></div>}{Object.entries(schema.properties ?? {}).filter(([key, property]) => key !== 'kind' && typeof property === 'object').map(([key, property]) => {
       if (typeof property !== 'object') return null;
       const childPath = path ? `${path}.${key}` : key;
       const name = labels[key] ?? property.title ?? 'Informação';
@@ -82,8 +83,24 @@ export function SchemaFields({ schema, value, onChange, path = '', label = '', e
   if (schema.enum) return <Field label={label}>{id => <><select id={id} className={controlClass} aria-invalid={Boolean(error)} value={String(value ?? schema.enum?.[0] ?? '')} onChange={event => onChange(event.target.value)}>{schema.enum?.map(option => <option key={String(option)} value={String(option)}>{options[String(option)] ?? String(option)}</option>)}</select><FieldError message={error} /></>}</Field>;
   const money = /Cents$/.test(path);
   const numeric = schema.type === 'number' || schema.type === 'integer';
-  const displayed = money && typeof value === 'number' ? amountInput(value) : typeof value === 'string' || typeof value === 'number' ? value : '';
-  const change = (text: string) => onChange(money ? /^0([,.]0{1,2})?$/.test(text) ? 0 : parseAmount(text) ?? text : numeric ? text === '' ? '' : Number(text) : schema.format === 'date' || schema.format === 'uri' ? text : schema.pattern?.includes('\\d') && !/Month|month/.test(path) ? text.replace(',', '.') : text);
-  return <Field label={label}>{id => <>{(schema.maxLength ?? 0) > 500 ? <Textarea id={id} value={String(displayed)} aria-invalid={Boolean(error)} onChange={event => change(event.target.value)} /> : <Input id={id} className="max-md:h-11" type={schema.format === 'date' ? 'date' : /Month$|\.month$/.test(path) ? 'month' : numeric && !money ? 'number' : 'text'} inputMode={money || numeric || schema.pattern?.includes('\\d') ? 'decimal' : undefined} min={schema.minimum} max={schema.maximum} step={schema.type === 'integer' ? '1' : 'any'} value={displayed} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={event => change(event.target.value)} />}<FieldError id={`${id}-error`} message={error} /></>}</Field>;
+  if (money) return <Field label={label}>{id => <><MoneyInput id={id} value={value} invalid={Boolean(error)} describedBy={error ? `${id}-error` : undefined} onChange={onChange} /><FieldError id={`${id}-error`} message={error} /></>}</Field>;
+  const displayed = typeof value === 'string' || typeof value === 'number' ? value : '';
+  const change = (text: string) => onChange(numeric ? text === '' ? '' : Number(text) : schema.format === 'date' || schema.format === 'uri' ? text : schema.pattern?.includes('\\d') && !/Month|month/.test(path) ? text.replace(',', '.') : text);
+  return <Field label={label}>{id => <>{(schema.maxLength ?? 0) > 500 ? <Textarea id={id} value={String(displayed)} aria-invalid={Boolean(error)} onChange={event => change(event.target.value)} /> : <Input id={id} className="max-md:h-11" type={schema.format === 'date' ? 'date' : /Month$|\.month$/.test(path) ? 'month' : numeric ? 'number' : 'text'} inputMode={numeric || schema.pattern?.includes('\\d') ? 'decimal' : undefined} min={schema.minimum} max={schema.maximum} step={schema.type === 'integer' ? '1' : 'any'} value={displayed} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={event => change(event.target.value)} />}<FieldError id={`${id}-error`} message={error} /></>}</Field>;
+}
+const moneyValue = (text: string): number | string => /^0([,.]0{1,2})?$/.test(text.trim()) ? 0 : parseAmount(text) ?? text;
+const moneyText = (value: unknown) => typeof value === 'number' ? amountInput(value) : typeof value === 'string' ? value : '';
+/**
+ * A value in reais keeps what was typed while it is typed: writing it back from the cents on every
+ * key turned "1" into "1,00" and the next digit into "1,000". It takes the two decimals on leaving the field.
+ */
+function MoneyInput({ id, value, invalid, describedBy, onChange }: { id: string; value: unknown; invalid: boolean; describedBy?: string; onChange: (value: unknown) => void }) {
+  const [text, setText] = useState(() => moneyText(value));
+  const [seen, setSeen] = useState(value);
+  // A value set from outside (a restored draft, a suggestion applied) replaces the text.
+  if (value !== seen) { setSeen(value); if (moneyValue(text) !== value) setText(moneyText(value)); }
+  return <Input id={id} className="max-md:h-11" inputMode="decimal" placeholder="0,00" value={text} aria-invalid={invalid} aria-describedby={describedBy}
+    onChange={event => { setText(event.target.value); onChange(moneyValue(event.target.value)); }}
+    onBlur={() => { if (typeof value === 'number') setText(amountInput(value)); }} />;
 }
 function FieldError({ message, id }: { message?: string; id?: string }) { return message ? <p id={id} role="alert" className="text-xs text-destructive">{message}</p> : null; }

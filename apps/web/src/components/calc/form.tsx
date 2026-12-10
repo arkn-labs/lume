@@ -19,6 +19,8 @@ import { SchemaFields } from './schema-fields';
 import { CalcJourneys } from './journeys';
 import { applySuggestions, type CalcDraft } from '@/lib/calc/journey-contracts';
 import { calcCall, CalcFieldError } from './client';
+import { issueFields, issueSummary } from '@/lib/calc/issue-message';
+import { useRevealInvalid } from './reveal-invalid';
 export { calcCall } from './client';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim();
@@ -66,6 +68,7 @@ export function CalcForm({ kind, seed, initialDraft, saved, back }: { kind: Calc
   const [extra, setExtra] = useState<unknown>(() => restored?.extra ?? extraSchema.parse(initial ?? {}));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement>(null);
+  useRevealInvalid(form, fieldErrors);
   useEffect(() => { if (restored && form.current) for (const [name, value] of Object.entries(restored.fields)) { const element = form.current.elements.namedItem(name); if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) element.value = value; } }, [restored]);
   const running = useRef(false);
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -92,7 +95,7 @@ export function CalcForm({ kind, seed, initialDraft, saved, back }: { kind: Calc
         if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
         saved(await calcCall('save', { ...payload, idempotencyKey: attempt.current.key }, savedCalculation));
       } else { setResult(await calcCall('preview', { input }, calculationResult)); setDirty(true); }
-    } catch (cause) { if (cause instanceof CalcFieldError) setFieldErrors(cause.fields); if (cause instanceof z.ZodError) setFieldErrors(Object.fromEntries(cause.issues.map(issue => [issue.path.join('.'), issue.code === 'custom' ? issue.message : 'Confira este campo.']))); setError(cause instanceof z.ZodError ? 'Confira os campos indicados.' : cause instanceof Error ? cause.message : 'Não foi possível calcular.'); }
+    } catch (cause) { if (cause instanceof CalcFieldError) setFieldErrors(cause.fields); const refused = cause instanceof z.ZodError ? issueFields(cause.issues) : null; if (refused) setFieldErrors(refused.fields); setError(refused ? issueSummary(refused.general, refused.fields) : cause instanceof Error ? cause.message : 'Não foi possível calcular.'); }
     finally { setBusy(false); running.current = false; }
   }
   async function regenerate() {
@@ -106,7 +109,7 @@ export function CalcForm({ kind, seed, initialDraft, saved, back }: { kind: Calc
       setEntries(value.entries.map(entry => ({ key: entry.key, description: entry.description, dueOn: entry.dueOn, interestFrom: entry.interestFrom ?? '', amount: amountInput(entry.amountCents) })));
       setPayments(value.payments.map(payment => ({ installment: payment.installment, paidOn: payment.paidOn, amount: amountInput(payment.amountCents) })));
       setDirty(true); setResult(null);
-    } catch (cause) { if (cause instanceof CalcFieldError) setFieldErrors(cause.fields); if (cause instanceof z.ZodError) setFieldErrors(Object.fromEntries(cause.issues.map(issue => [issue.path.join('.'), issue.code === 'custom' ? issue.message : 'Confira este campo.']))); setError(cause instanceof Error ? cause.message : 'Não foi possível gerar parcelas.'); }
+    } catch (cause) { if (cause instanceof CalcFieldError) setFieldErrors(cause.fields); const refused = cause instanceof z.ZodError ? issueFields(cause.issues) : null; if (refused) setFieldErrors(refused.fields); setError(refused ? issueSummary(refused.general, refused.fields) : cause instanceof Error ? cause.message : 'Não foi possível gerar parcelas.'); }
     finally { setBusy(false); }
   }
   const base = initial && 'entries' in initial ? initial : null;
@@ -135,7 +138,7 @@ export function CalcForm({ kind, seed, initialDraft, saved, back }: { kind: Calc
       setEntries(nextEntries); setPayments(nextPayments); setExtra(nextExtra);
       setReviewIds(current => [...current, reviewId]); setDirty(true); setResult(null);
     }} />
-    <CalcValidation errors={{ ...fieldErrors, ...Object.fromEntries(Object.entries(fieldErrors).map(([path, message]) => [formNames[path] ?? (path === 'title' ? 'título' : path), message])) }}><form ref={form} onSubmit={event => { event.preventDefault(); void submit(false); }} onChange={() => { setDirty(true); setResult(null); }} className="grid gap-6">
+    <CalcValidation errors={{ ...fieldErrors, ...Object.fromEntries(Object.entries(fieldErrors).map(([path, message]) => [formNames[path] ?? (path === 'title' ? 'título' : path === 'notes' ? 'notas' : path), message])) }}><form ref={form} onSubmit={event => { event.preventDefault(); void submit(false); }} onChange={() => { setDirty(true); setResult(null); }} className="grid gap-6">
       <fieldset disabled={busy} className="grid min-w-0 gap-6">
         <Field label="Título do cálculo">{id => <Input id={id} name="título" defaultValue={seed?.title ?? title} minLength={3} maxLength={180} required className="max-md:h-11" />}</Field>
         <div className="grid gap-4 sm:grid-cols-2"><ReferenceSelect kind="clients" optional value={clientId} onChange={value => { setClientId(value); setDirty(true); }} /><ReferenceSelect kind="cases" optional value={caseId} onChange={value => { setCaseId(value); setDirty(true); }} /></div>

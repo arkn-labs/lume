@@ -36,11 +36,11 @@ export function preservePayments(previous: Entry[], next: Entry[], payments: Pay
 }
 
 export function generatePension(value: z.infer<typeof pensionGeneration>): Entry[] {
-  if (value.firstMonth > value.lastMonth) throw new Error('Confira o período da pensão.');
+  if (value.firstMonth > value.lastMonth) throw new Error('generation.lastMonth: A última competência não pode vir antes da primeira.');
   const entries: Entry[] = [];
   for (const month of monthRange(value.firstMonth, value.lastMonth)) {
     const periods = value.periods.filter(period => period.fromMonth <= month && period.untilMonth >= month);
-    if (periods.length !== 1) throw new Error(`Vigência ausente ou sobreposta em ${month}.`);
+    if (periods.length !== 1) throw new Error(`generation.periods: Vigência ausente ou sobreposta em ${month}.`);
     const period = periods[0];
     let amount: number;
     if (period.unemployed) amount = period.unemployedAmountCents;
@@ -48,15 +48,15 @@ export function generatePension(value: z.infer<typeof pensionGeneration>): Entry
     else if (period.base.kind === 'income') amount = cents(new D(period.base.incomeCents).times(period.base.percent).div(100));
     else {
       const wages = value.minimumWages.filter(wage => wage.month === month);
-      if (wages.length !== 1) throw new Error(`Salário mínimo com fonte e edição indisponível em ${month}.`);
+      if (wages.length !== 1) throw new Error(`generation.minimumWages: Salário mínimo com fonte e edição indisponível em ${month}.`);
       amount = cents(new D(wages[0].amountCents).times(period.base.percent).div(100));
     }
     amount = Math.max(amount, period.floorCents);
-    if (amount <= 0) throw new Error(`O título precisa definir um valor positivo em ${month}.`);
+    if (amount <= 0) throw new Error(`generation.periods: O título precisa definir um valor positivo em ${month}.`);
     entries.push({ key: `${month}:regular`, description: `Pensão ${month}`, dueOn: dueOn(month, value.dueDay), amountCents: amount });
     if (value.thirteenth.kind === 'explicit' && Number(month.slice(5)) === value.thirteenth.dueMonth) {
       const amounts = value.thirteenth.amounts.filter(amount => amount.year === Number(month.slice(0, 4)));
-      if (amounts.length !== 1) throw new Error(`Informe expressamente o valor e a base do 13º de ${month.slice(0, 4)}.`);
+      if (amounts.length !== 1) throw new Error(`generation.thirteenth.amounts: Informe expressamente o valor e a base do 13º de ${month.slice(0, 4)}.`);
       entries.push({ key: `${month}:13`, description: `Pensão 13º ${month.slice(0, 4)}`, dueOn: dueOn(month, value.dueDay), amountCents: amounts[0].amountCents });
     }
   }

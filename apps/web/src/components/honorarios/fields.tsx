@@ -11,7 +11,7 @@ import { Chip, colorShift } from '@/components/canvas/canvas-controls';
 import { cn } from '@/lib/utils';
 import { honorariosCall } from './client';
 
-export const controlClass = 'h-11 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:h-9 md:text-[13.5px]';
+export const controlClass = 'h-11 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-invalid:border-destructive md:h-9 md:text-[13.5px]';
 export const dialogClass = 'sm:max-w-[600px]';
 
 export function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
