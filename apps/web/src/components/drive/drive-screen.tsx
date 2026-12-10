@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { CaretRightIcon, CircleNotchIcon, FileTextIcon, FolderPlusIcon, FolderSimpleIcon, FolderUserIcon, ArrowSquareInIcon, MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon, BriefcaseIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { CaretRightIcon, CircleNotchIcon, FilePlusIcon, FileTextIcon, FolderPlusIcon, FolderSimpleIcon, FolderUserIcon, ArrowSquareInIcon, MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon, BriefcaseIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -20,6 +20,7 @@ import { DriveCard, DriveRow } from "@/components/casos/drive-items";
 import { FILE_ICONS } from "@/components/casos/file-thumbnail";
 import { ItemMenu } from "@/components/casos/item-card";
 import { DrivePanel } from "@/components/google/drive-panel";
+import { useNewDocument } from "@/components/document/new-document";
 import { useNow } from "@/components/inicio/use-minute";
 import { useUploadPicker } from "@/components/vault-files";
 import { localDate } from "@/lib/calendar-days";
@@ -179,6 +180,8 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     },
   });
 
+  const newDocument = useNewDocument({ folderId: here, onError: setFailure });
+
   async function createFolder(name: string) {
     const error = await driveWrite("/api/drive/folders", "POST", { name, parentId: here });
     if (!error) followToMeuDrive();
@@ -256,6 +259,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
           </section>
           <div className="border-t border-border">
             {[
+              { label: "Novo documento", icon: FilePlusIcon, onClick: () => { void newDocument.create(); } },
               { label: "Importar do Google Drive", icon: ArrowSquareInIcon, onClick: () => setImporting(true) },
               { label: "Criar pasta", icon: FolderPlusIcon, onClick: () => { setFailure(""); setCreatingFolder(true); } },
               { label: "Pedir à Justisia para ler um PDF", icon: FileTextIcon, onClick: () => { void askSig("Leia um PDF do Cofre e me conte o que importa."); } },
@@ -335,6 +339,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
               <Button aria-label="Novo" className="max-md:size-11 max-md:rounded-full max-md:p-0"><PlusIcon aria-hidden="true" className="size-3.5 max-md:size-4" /><span className="max-md:hidden">Novo</span></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={newDocument.busy} onSelect={() => void newDocument.create()}><FilePlusIcon aria-hidden="true" />Novo documento</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { setFailure(""); setCreatingFolder(true); }}><FolderPlusIcon aria-hidden="true" />Nova pasta</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { setFailure(""); setCreatingCase(true); }}><BriefcaseIcon aria-hidden="true" />Novo caso</DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -371,7 +376,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
         </div>
 
         {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
-        {importing && <DrivePanel onImported={() => { invalidateWorkspaceAreas(["documents", "google"]); followToMeuDrive(); }} />}
+        {importing && <DrivePanel onClose={() => setImporting(false)} onImported={() => { invalidateWorkspaceAreas(["documents", "google"]); followToMeuDrive(); }} />}
 
         <div ref={listRef} className="min-w-0">{content}</div>
         {data && listing.hasNextPage && (

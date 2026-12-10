@@ -521,12 +521,16 @@ export const capabilities = {
     description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. Para o PDF: dados das partes e prazos como lista de itens `- **Rótulo:** valor` viram um quadro de dados; uma linha só de underscores (`______________________`) seguida do nome e, na linha de baixo, do cargo ou OAB marca uma assinatura (duas seguidas ficam lado a lado, e `CONTRATANTE: Nome` põe o papel acima da linha). A pessoa o abre ao lado do chat, edita e exporta em PDF ou Word. Use quando pedirem um texto para usar fora da conversa.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
-      content: z.string().trim().min(1).max(200_000).describe('Texto completo em Markdown.'),
+      content: z.string().trim().max(200_000).default('').describe('Texto completo em Markdown.'),
+      // "Novo documento" in the Cofre: an empty document the person writes in the editor. Only the person's own request may ask for it.
+      blank: z.literal(true).optional().describe('Cria o documento em branco, sem content.'),
+      caseId: identifier.optional().describe('Caso do escritório a que o documento pertence.'),
       validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência, quote com o trecho exato a que se refere e, se preciso, details. Você decide quais registrar.'),
       includeOfficeHeader: z.boolean().optional(),
       includeOfficeTemplate: z.boolean().optional(),
       idempotencyKey,
-    }),
+    }).refine(input => input.blank || input.content.length > 0, { message: 'Escreva o texto do documento.', path: ['content'] })
+      .refine(input => !input.blank || !input.content, { message: 'Um documento em branco não leva texto.', path: ['content'] }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
   },
   k5_artifacts_edit: { exposure: 'artifact',

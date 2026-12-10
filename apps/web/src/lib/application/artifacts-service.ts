@@ -1,5 +1,5 @@
 import 'server-only';
-import { artifactPolicy, assertPolicyAccess, exposeContent, type ContentPolicy } from '@/lib/content-policy';
+import { artifactPolicy, assertPolicyAccess, exposeContent, personPolicy, type ContentPolicy } from '@/lib/content-policy';
 import { consumedArtifactResult, createPrivateDocument, updatePrivateDocument, updatePrivateDocumentExportOptions, deletePrivateDocument } from '@/lib/documents/service';
 import { database } from '@/lib/database';
 import { applyEdits, editFailureMessage } from '@/lib/artifact-edits';
@@ -73,10 +73,25 @@ async function checkAgentWrite(context: WorkspaceContext, row: ArtifactRow) {
 type SummaryRow = { id: string; title: string; version: number; kind: 'draft' | 'chronology' | 'document' | 'page'; updatedAt: string; conversationId: string | null };
 const summaryColumns = 'id, title, version, kind, updated_at AS "updatedAt", conversation_id AS "conversationId"';
 
-/** A document written in the conversation. It starts as the agent's, so the agent may keep refining it. */
+/**
+ * A document written in the conversation. It starts as the agent's, so the agent may keep refining it.
+ * A blank one is the person's "Novo documento"; with a case, it belongs to that case of the session's
+ * office the same way the agent's documents do, through a case guard on its content policy.
+ */
 export async function createArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_create'>): Promise<CapabilityOutput<'k5_artifacts_create'>> {
-  const created = await createPrivateDocument(context, { ...input, issues: input.validationIssues });
+  if (input.blank && context.invocation) throw new CapabilityError('INVALID', 'Um documento em branco só é criado pela pessoa, no Cofre.');
+  const sources = input.caseId ? [await caseSource(context, input.caseId)] : undefined;
+  const created = await createPrivateDocument(context, { title: input.title, content: input.content ?? '', sources, issues: input.validationIssues,
+    includeOfficeHeader: input.includeOfficeHeader, includeOfficeTemplate: input.includeOfficeTemplate });
   return { artifact: view(created), ...await checkAgentWrite(context, created) };
+}
+
+async function caseSource(context: WorkspaceContext, caseId: string): Promise<ContentPolicy> {
+  const found = await database.prepare('SELECT 1 FROM vault_case WHERE id=? AND office_id=? AND deleted_at IS NULL')
+    .get(caseId, context.caseScope?.homeOfficeId ?? context.officeId);
+  if (!found) throw new CapabilityError('NOT_FOUND', 'Caso não encontrado.');
+  // The guard keeps the document out of reach once the person loses the case; createPrivateDocument checks it now.
+  return { ...personPolicy('', ''), guards: [{ kind: 'case', id: caseId }] };
 }
 
 /** A page the agent wrote whole: HTML shown in an isolated frame, so its citations are not checked. */

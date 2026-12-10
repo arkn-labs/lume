@@ -46,7 +46,8 @@ export async function PUT(request: Request, context: Context) {
   try {
     const workspace = await apiWorkspace(request, true);
     const { office, user } = workspace;
-    const body = z.object({ title: z.string().trim().min(1).max(200), content: z.string().min(1).max(2_000_000), version: z.number().int().positive(), snapshot: z.boolean().default(true) }).parse(await limitedJson(request, 2_100_000));
+    // The person's own editor: a blank "Novo documento" is renamed, or a text emptied, like a note.
+    const body = z.object({ title: z.string().trim().min(1).max(200), content: z.string().max(2_000_000), version: z.number().int().positive(), snapshot: z.boolean().default(true) }).parse(await limitedJson(request, 2_100_000));
     const owner = { officeId: (office).officeId, userId: user.id };
     const id = (await context.params).id;
     if (!await ownedArtifact(database, owner, id)) throw new ApiError(404, 'Documento não encontrado.');

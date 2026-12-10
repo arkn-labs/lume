@@ -5,6 +5,8 @@ export const documentRefSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('case-page'), caseId: z.string().min(1).max(128), id: z.string().min(1).max(128) }),
 ]);
 export type DocumentRef = z.infer<typeof documentRefSchema>;
+/** The title "Novo documento" starts with; the person renames it in the editor. */
+export const NEW_DOCUMENT_TITLE = 'Documento sem título';
 export function documentKey(ref: DocumentRef) {
   return ref.kind === 'artifact' ? `artifact:${ref.id}` : `case-page:${ref.caseId}:${ref.id}`;
 }

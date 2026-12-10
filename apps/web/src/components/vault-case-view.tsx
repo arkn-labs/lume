@@ -12,7 +12,7 @@ import { useCanvasActive } from "@/components/lume/canvas-host";
 import { clearReads } from "@/components/lume/lume-reads";
 import { useAskSig, useConversationBridge, useConversationList } from "@/components/lume/conversation-bridge";
 import { useShell } from "@/components/shell/shell-context";
-import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, DotsThreeIcon, FileIcon, FileTextIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, ImageIcon, MagnifyingGlassIcon, PencilLineIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, DotsThreeIcon, FileIcon, FilePlusIcon, FileTextIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, ImageIcon, MagnifyingGlassIcon, PencilLineIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -28,6 +28,7 @@ import { CaseDelete } from "@/components/vault-case-delete";
 import { JudicialCaseLinks } from "@/components/judicial-case-links";
 import { useModuleOpen } from "@/components/module-access";
 import { DrivePanel } from "@/components/google/drive-panel";
+import { useNewDocument } from "@/components/document/new-document";
 import { ItemMenu } from "@/components/casos/item-card";
 import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos/drive-items";
 import { StatusText } from "@/components/canvas/canvas-controls";
@@ -43,6 +44,7 @@ import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAcce
 import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
 import type { CaseArtifact } from "@/lib/case-artifacts";
 import type { JudicialLink } from "@/components/judicial-common";
+import { formatCnjNumber } from "@/lib/judicial/normalization/cnj";
 
 export type { CaseSection } from "@/components/casos/case-page-model";
 
@@ -131,6 +133,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   // The Lume's documents belong to the case, not to a folder: they join the case's first page of files.
   const artifacts = useCaseArtifacts(vaultCase.id);
   const artifactMenus = useArtifactMenus(vaultCase.id);
+  const newDocument = useNewDocument({ caseId: vaultCase.id, onError: setFailure });
   const { retry, remove } = documentActions({
     onRetried: (documentId) => setDocuments((current) => current.map((item) => item.id === documentId ? { ...item, status: "queued", progress: 0, errorMessage: null } : item)),
     onDeleted: () => void refresh(),
@@ -238,7 +241,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       <div className="flex gap-2"><Button type="submit" disabled={!folderName.trim() || savingFolder || (folderAccess.visibility === "restricted" && !folderAccess.memberIds.length)}>{savingFolder && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{savingFolder ? "Criando…" : "Criar pasta"}</Button>
         <Button type="button" variant="ghost" onClick={() => setCreatingFolder(false)}>Cancelar</Button></div>
     </form>}
-    {driveOpen && <div className="mb-4"><DrivePanel initialCaseId={vaultCase.id} initialFolderId={folderId} onImported={firstPage} /></div>}
+    {driveOpen && <div className="mb-4"><DrivePanel initialCaseId={vaultCase.id} initialFolderId={folderId} onImported={firstPage} onClose={() => setDriveOpen(false)} /></div>}
     {artifactMenus.notice}
     {artifacts.error && !folderId && <div className="flex flex-wrap items-center gap-3 pb-3"><p role="alert" className="text-sm text-destructive">{artifacts.error}</p></div>}
     {filesLoading ? <p role="status" className="py-4 text-sm text-muted-foreground">Carregando arquivos…</p>
@@ -312,6 +315,10 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
           {!panel && tab !== 'triage' && <div className="flex shrink-0 items-center justify-end gap-0.5 pb-1 max-sm:pb-2">
             {iconAction(searching ? 'Fechar a busca' : searchLabel, <MagnifyingGlassIcon aria-hidden="true" />, toggleSearch, searching)}
             {tab === 'files' && <UploadControl iconOnly scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />}
+            {tab === 'files' && !external && <Hint label={newDocument.busy ? 'Criando o documento…' : 'Novo documento'}>
+              <Button variant="ghost" size="icon-lg" aria-label="Novo documento" disabled={newDocument.busy} onClick={() => void newDocument.create()}>
+                {newDocument.busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <FilePlusIcon aria-hidden="true" />}</Button>
+            </Hint>}
             {tab === 'files' && iconAction('Nova pasta', <FolderPlusIcon aria-hidden="true" />, toggleFolderForm, creatingFolder)}
             {tab === 'notes' && <AddNote compact caseId={vaultCase.id} folderId={folderId} onError={setFailure} />}
             {tab === 'files' && <ViewToggle className="ml-1" view={fileView} onChange={setFileView} />}
@@ -389,7 +396,7 @@ function CaseLine({ caseId, client, processes }: { caseId: string; client: strin
 function ProcessLine({ caseId, lead }: { caseId: string; lead: ReactNode[] }) {
   const links = useCaseData<{ links: JudicialLink[] }>(`/api/judicial/links?caseId=${encodeURIComponent(caseId)}&limit=20`);
   const link = links.data?.links.find((item) => item.status === 'active' && item.confirmation !== 'rejected');
-  const number = link ? link.cnjNumber ?? link.nativeNumber : null;
+  const number = link ? link.cnjNumber ? formatCnjNumber(link.cnjNumber) : link.nativeNumber : null;
   const parts = [...lead];
   if (link && number) parts.push(<span key="process">processo <span className="font-mono text-[12.5px]">{number}</span> no {link.courtName}</span>);
   if (!parts.length) return null;

@@ -64,6 +64,7 @@ import {
   FileImageIcon as PhFileImage,
   FileMagnifyingGlassIcon as PhFileMagnifyingGlass,
   FilePdfIcon as PhFilePdf,
+  FilePlusIcon as PhFilePlus,
   FileTextIcon as PhFileText,
   FileXlsIcon as PhFileXls,
   FilesIcon as PhFiles,
@@ -235,6 +236,7 @@ export const FileIcon = /* @__PURE__ */ officeIcon(PhFile, "FileIcon");
 export const FileImageIcon = /* @__PURE__ */ officeIcon(PhFileImage, "FileImageIcon");
 export const FileMagnifyingGlassIcon = /* @__PURE__ */ officeIcon(PhFileMagnifyingGlass, "FileMagnifyingGlassIcon");
 export const FilePdfIcon = /* @__PURE__ */ officeIcon(PhFilePdf, "FilePdfIcon");
+export const FilePlusIcon = /* @__PURE__ */ officeIcon(PhFilePlus, "FilePlusIcon");
 export const FileTextIcon = /* @__PURE__ */ officeIcon(PhFileText, "FileTextIcon");
 export const FileXlsIcon = /* @__PURE__ */ officeIcon(PhFileXls, "FileXlsIcon");
 export const FilesIcon = /* @__PURE__ */ officeIcon(PhFiles, "FilesIcon");

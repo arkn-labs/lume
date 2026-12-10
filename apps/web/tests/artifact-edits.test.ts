@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { runCapability } from '../src/lib/agent-tools';
 import { createConversation } from '../src/lib/ai-store';
+import { artifactCaseId, caseArtifacts } from '../src/lib/case-artifacts';
 import { publishedCapabilities } from '../src/lib/capabilities/contracts';
 import type { WorkspaceContext } from '../src/lib/application/context';
 
@@ -70,4 +71,36 @@ test('artifact edits: the list puts this conversation first, and the tools stay 
   assert.deepEqual(artifacts.map(item => item.inThisConversation), [true, false]);
   const webmcp = publishedCapabilities('webmcp');
   for (const name of ['k5_artifacts_create', 'k5_artifacts_edit', 'k5_artifacts_list'] as const) assert.ok(!webmcp.includes(name));
+});
+
+test('artifact edits: "Novo documento" creates a blank document only on the person\'s request, in a case of their own office', async () => {
+  const { lawyer, agent, first } = await fixture();
+  assert.ok(!publishedCapabilities('agent').includes('k5_artifacts_create'));
+
+  const blank = await run(lawyer, 'k5_artifacts_create', { title: 'Documento sem título', blank: true });
+  assert.equal(blank.content, '');
+  assert.equal(blank.version, 1);
+  assert.deepEqual(await testDb.prepare('SELECT kind, conversation_id, created_by_agent, drive_folder_id FROM ai_artifact WHERE id=?').get(blank.id),
+    { kind: 'document', conversation_id: null, created_by_agent: false, drive_folder_id: null });
+
+  // Text is still required without the explicit option, a blank one takes none, and the agent never asks for one.
+  await assert.rejects(runCapability(lawyer, 'k5_artifacts_create', { title: 'Vazio', content: '   ' }), { name: 'ZodError' });
+  await assert.rejects(runCapability(lawyer, 'k5_artifacts_create', { title: 'Vazio' }), { name: 'ZodError' });
+  await assert.rejects(runCapability(lawyer, 'k5_artifacts_create', { title: 'Misto', blank: true, content: 'texto' }), { name: 'ZodError' });
+  await assert.rejects(runCapability(agent(first), 'k5_artifacts_create', { title: 'Documento sem título', blank: true }), { code: 'INVALID' });
+
+  const caseId = randomUUID();
+  await testDb.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, lawyer.officeId, 'Despejo', lawyer.userId);
+  const inCase = await run(lawyer, 'k5_artifacts_create', { title: 'Documento sem título', blank: true, caseId });
+  assert.deepEqual((await caseArtifacts(lawyer, caseId)).map(item => [item.id, item.place]), [[inCase.id, 'private']]);
+  assert.deepEqual(await artifactCaseId(lawyer, inCase.id), { caseId, caseName: 'Despejo' });
+  assert.equal(await artifactCaseId(lawyer, blank.id), null);
+
+  // A client-supplied case of another office is not found, and nothing is created.
+  const other = await fixture();
+  const foreignCase = randomUUID();
+  await testDb.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(foreignCase, other.lawyer.officeId, 'Alheio', other.lawyer.userId);
+  const before = (await testDb.prepare('SELECT count(*) AS n FROM ai_artifact WHERE office_id=?').get(lawyer.officeId) as { n: number }).n;
+  await assert.rejects(runCapability(lawyer, 'k5_artifacts_create', { title: 'Documento sem título', blank: true, caseId: foreignCase }), { code: 'NOT_FOUND' });
+  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM ai_artifact WHERE office_id=?').get(lawyer.officeId) as { n: number }).n, before);
 });

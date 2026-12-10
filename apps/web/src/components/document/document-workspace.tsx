@@ -5,7 +5,7 @@ import { useCanvasActive } from '@/components/lume/canvas-host';
 
 import Link from "next/link";
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/document-ref";
+import { NEW_DOCUMENT_TITLE, documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/document-ref";
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import { useAskSignature } from "@/components/sign/ask-signature";
@@ -161,12 +161,12 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const editorRef = useRef<RichEditorHandle>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const artifactEtagRef = useRef<string | null>(null);
-  // A note "Adicionar" just made opens with its title selected, so the person names it first.
+  // A note or document "Novo" just made opens with its title selected, so the person names it first.
   const namedNew = useRef(false);
   useEffect(() => {
-    if (phase !== 'ready' || namedNew.current || !shared || !storedArtifact) return;
+    if (phase !== 'ready' || namedNew.current || !storedArtifact) return;
     namedNew.current = true;
-    if (storedArtifact.title === NEW_NOTE_TITLE && !storedArtifact.content.trim()) { titleRef.current?.focus(); titleRef.current?.select(); }
+    if (storedArtifact.title === (shared ? NEW_NOTE_TITLE : NEW_DOCUMENT_TITLE) && !storedArtifact.content.trim() && !storedArtifact.drafting) { titleRef.current?.focus(); titleRef.current?.select(); }
   }, [phase, shared, storedArtifact]);
 
   const request = useCallback(async (url: string, init?: RequestInit) => {
@@ -608,7 +608,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
               </Button>
             </Hint>
             <span aria-hidden="true" className="h-4 w-px bg-input max-sm:hidden" />
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button ref={menuTriggerRef} type="button" variant="ghost" size="icon-sm" className="rounded-l-none rounded-r-full max-sm:size-11 max-sm:rounded-full md:w-8" aria-label="Mais ações do documento" disabled={exporting !== null}>
                   {exporting ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CaretDownIcon aria-hidden="true" />}
