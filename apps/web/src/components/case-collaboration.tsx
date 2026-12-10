@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { selectStyle } from '@/lib/agenda-client';
 import { caseTaskFields, type CaseTask } from '@/lib/case-tasks/contracts';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 async function call<T>(url: string, input?: unknown, method = 'POST', signal?: AbortSignal): Promise<T> {
   const response = await fetch(url,{ method:input === undefined ? 'GET' : method, signal,
@@ -22,7 +22,10 @@ async function call<T>(url: string, input?: unknown, method = 'POST', signal?: A
   if (!response.ok) throw new Error(result?.error ?? 'Não foi possível concluir. Tente novamente.');
   return result as T;
 }
-const message = (error: unknown) => error instanceof Error ? error.message : 'Não foi possível conectar. Tente novamente.';
+// A refusal of the form's own check is a list of issues, not a sentence: say which field, in plain words.
+const fieldProblems: Record<string,string> = { dueOn:'Confira a data do prazo: use dia, mês e um ano de quatro dígitos.', title:'Escreva um título com 2 a 180 caracteres.', notes:'As observações estão longas demais.' };
+const message = (error: unknown) => error instanceof z.ZodError ? fieldProblems[String(error.issues[0]?.path[0])] ?? 'Confira os campos do formulário.'
+  : error instanceof Error ? error.message : 'Não foi possível conectar. Tente novamente.';
 const states: Record<CaseTask['status'],string> = { pending:'Pendente',in_progress:'Em andamento',completed:'Concluída',cancelled:'Cancelada' };
 const money = (cents: number) => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
@@ -110,11 +113,11 @@ export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChang
     <DialogContent className="sm:max-w-xl">
       <DialogHeader><DialogTitle>{task ? 'Editar tarefa' : dated ? 'Novo prazo' : 'Nova tarefa'}</DialogTitle><DialogDescription>Todos do caso podem colaborar. Conversas com a Justisia ficam particulares.</DialogDescription></DialogHeader>
       <form aria-label={task ? 'Editar tarefa compartilhada' : 'Nova tarefa compartilhada'} onSubmit={save} className="grid gap-4">
-        <div className="grid gap-1.5"><Label htmlFor="case-task-title">Título da tarefa</Label><Input id="case-task-title" autoFocus required minLength={2} maxLength={180} value={draft.title} onChange={event=>setDraft({...draft,title:event.target.value})} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="case-task-title">{dated && !task ? 'Título do prazo' : 'Título da tarefa'}</Label><Input id="case-task-title" autoFocus required minLength={2} maxLength={180} value={draft.title} onChange={event=>setDraft({...draft,title:event.target.value})} /></div>
         <div className="grid gap-1.5"><Label htmlFor="case-task-notes">Descrição da tarefa</Label><Textarea id="case-task-notes" maxLength={4000} value={draft.notes} onChange={event=>setDraft({...draft,notes:event.target.value})} /></div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="grid gap-1.5"><Label htmlFor="case-task-assignee">Responsável</Label><select id="case-task-assignee" className={selectStyle} value={draft.assigneeId ?? ''} onChange={event=>setDraft({...draft,assigneeId:event.target.value || null})}><option value="">Sem responsável</option>{members.map(member=><option key={member.id} value={member.id}>{member.name}</option>)}{draft.assigneeId && !members.some(member=>member.id===draft.assigneeId) && <option value={draft.assigneeId}>Acesso removido</option>}</select></div>
-          <div className="grid gap-1.5"><Label htmlFor="case-task-due">Prazo</Label><Input id="case-task-due" type="date" required={dated && !task} value={draft.dueOn ?? ''} onChange={event=>setDraft({...draft,dueOn:event.target.value || null})} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="case-task-due">Prazo</Label><Input id="case-task-due" type="date" min="1900-01-01" max="2100-12-31" required={dated && !task} value={draft.dueOn ?? ''} onChange={event=>setDraft({...draft,dueOn:event.target.value || null})} /></div>
           <div className="grid gap-1.5"><Label htmlFor="case-task-status">Estado</Label><select id="case-task-status" className={selectStyle} value={draft.status} onChange={event=>setDraft({...draft,status:event.target.value as Draft['status']})}>{Object.entries(states).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
         </div>
         {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
@@ -122,7 +125,7 @@ export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChang
           {task?.agentConversationId ? <Button type="button" variant="ghost" asChild><Link href={`/app/agents?conversationId=${encodeURIComponent(task.agentConversationId)}&caseId=${encodeURIComponent(caseId)}`}>Minha conversa</Link></Button>
             : isOpen && <Button type="button" variant="ghost" disabled={busy} onClick={()=>void delegate()}>Pedir à Justisia</Button>}
           {failure && task && <Button type="button" variant="outline" disabled={busy} onClick={()=>void refreshVersion()}>Atualizar versão e manter rascunho</Button>}
-          <Button type="submit" disabled={busy || draft.title.trim().length<2 || (dated && !task && !draft.dueOn)}>{busy ? 'Salvando…' : 'Salvar tarefa'}</Button>
+          <Button type="submit" disabled={busy || draft.title.trim().length<2 || (dated && !task && !draft.dueOn)}>{busy ? 'Salvando…' : dated && !task ? 'Salvar prazo' : 'Salvar tarefa'}</Button>
         </DialogFooter>
       </form>
     </DialogContent>
