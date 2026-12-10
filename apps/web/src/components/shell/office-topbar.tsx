@@ -109,7 +109,7 @@ function TopbarAccountMenu({
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button
             ref={trigger}
