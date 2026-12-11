@@ -153,11 +153,15 @@ function renderTable(token: Tokens.Table, key: number): ReactNode {
   );
 }
 
+// The office's color on titles and section headings, set for the document being rendered. Rendering is
+// one synchronous pass per call, so a module value does not leak between documents.
+let headingColor: string | undefined;
+
 function blocks(tokens: Token[]): ReactNode[] {
   return tokens.map((token, index): ReactNode => {
     switch (token.type) {
       case 'space': case 'def': return null;
-      case 'heading': return <Heading key={index} level={token.depth <= 1 ? 1 : token.depth === 2 ? 2 : 3} style={{ fontSize: token.depth <= 1 ? 20 : 15 }}>{inline(token.tokens ?? [])}</Heading>;
+      case 'heading': return <Heading key={index} level={token.depth <= 1 ? 1 : token.depth === 2 ? 2 : 3} color={token.depth <= 2 ? headingColor : undefined} style={{ fontSize: token.depth <= 1 ? 20 : 15 }}>{inline(token.tokens ?? [])}</Heading>;
       case 'paragraph': {
         if (isBlankParagraph(token)) return null;
         const lettered = letteredListFromParagraph(token as Tokens.Paragraph);
@@ -221,10 +225,16 @@ export async function renderPdfcnDocument(input: { title: string; content: strin
   const rightLine2 = chrome.address || undefined;
   const logoNode = chrome.logoDataUri
     // eslint-disable-next-line jsx-a11y/alt-text
-    ? <Image src={chrome.logoDataUri} style={{ width: 44, height: 44 }} />
+    ? <Image src={chrome.logoDataUri} style={{ width: chrome.logoWidth, height: chrome.logoHeight }} />
     : undefined;
-  return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Justisia"><Page size="A4" margin={54}>
-    {chrome.header ? (
+  headingColor = chrome.brandColor;
+  const paper = chrome.letterhead;
+  // On the office's own stationery the page already carries its header and footer: only the text and the page count are added.
+  const page = paper
+    ? { margin: { top: paper.top, right: paper.side, bottom: paper.bottom, left: paper.side }, backgroundImage: paper.dataUri, backgroundSize: 'fill' as const }
+    : { margin: 54 };
+  return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Justisia"><Page size="A4" {...page}>
+    {chrome.header && !paper ? (
       <PageHeader
         fixed
         variant={chrome.variant}
@@ -240,7 +250,7 @@ export async function renderPdfcnDocument(input: { title: string; content: strin
         marginBottom={12}
       />
     ) : null}
-    <PageFooter fixed variant="minimal" marginTop={0} leftText={chrome.footerTitle}
+    <PageFooter fixed variant="minimal" marginTop={0} leftText={paper ? '' : chrome.footerTitle}
       rightText={<View style={{ width: 110 }}><PageNumber align="right" format={chrome.pageFormat} /></View>} />
     {planned(planBlocks(marked.lexer(input.content)))}
   </Page></Document>) });

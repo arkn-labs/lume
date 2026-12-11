@@ -52,7 +52,7 @@ export async function artifactVaultFile(
   const pdfBranding = format === 'pdf' && (includeOfficeHeader || includeOfficeTemplate)
     ? await officePdfBranding(owner.officeId)
     : null;
-  const usePdfBranding = Boolean(pdfBranding && (includeOfficeHeader || pdfBranding.logoDataUri || pdfBranding.address || pdfBranding.phone || pdfBranding.email || pdfBranding.subtitle || pdfBranding.footerText));
+  const usePdfBranding = Boolean(pdfBranding && (includeOfficeHeader || pdfBranding.logoDataUri || pdfBranding.letterhead || pdfBranding.address || pdfBranding.phone || pdfBranding.email || pdfBranding.subtitle || pdfBranding.footerText));
   const docxBranding = format === 'docx' && !template && (includeOfficeTemplate || includeOfficeHeader)
     ? await officeDocxBranding(owner.officeId)
     : null;

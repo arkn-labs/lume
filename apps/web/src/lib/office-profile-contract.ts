@@ -42,6 +42,15 @@ export const officeLogoTypes = ['image/png', 'image/jpeg', 'image/webp'] as cons
 export type OfficeLogoType = (typeof officeLogoTypes)[number];
 export const officeLogoMaxBytes = 512 * 1024;
 
+/** The office's own stationery as a full A4 page image; exported PDFs are written over it. */
+export const officeLetterheadTypes = ['image/png', 'image/jpeg'] as const;
+export type OfficeLetterheadType = (typeof officeLetterheadTypes)[number];
+export const officeLetterheadMaxBytes = 2 * 1024 * 1024;
+export const officeLetterheadUrl = (version: string | null) =>
+  version ? `/api/office/letterhead?v=${encodeURIComponent(version)}` : null;
+/** Where the text may go on the stationery, in millimetres from each edge. */
+export const letterheadMargin = { top: { min: 10, max: 110, initial: 42 }, bottom: { min: 10, max: 110, initial: 28 }, side: { min: 10, max: 50, initial: 20 } } as const;
+
 export const officeLogoUrl = (version: string | null) =>
   version ? `/api/office/logo?v=${encodeURIComponent(version)}` : null;
 
@@ -60,6 +69,9 @@ export const officeProfileInput = z.object({
   footerText: optionalText(240).optional(),
   headerVariant: z.enum(HEADER_VARIANTS).optional(),
   brandColor: z.union([z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use uma cor hexadecimal como #1452AE.'), z.literal('')]).optional(),
+  letterheadTop: z.number().int().min(letterheadMargin.top.min).max(letterheadMargin.top.max).optional(),
+  letterheadBottom: z.number().int().min(letterheadMargin.bottom.min).max(letterheadMargin.bottom.max).optional(),
+  letterheadSide: z.number().int().min(letterheadMargin.side.min).max(letterheadMargin.side.max).optional(),
 });
 
 export type OfficeProfileInput = z.infer<typeof officeProfileInput>;
@@ -80,6 +92,11 @@ export type OfficeProfileCard = {
   brandColor: string;
   logoUrl: string | null;
   hasLogo: boolean;
+  letterheadUrl: string | null;
+  hasLetterhead: boolean;
+  letterheadTop: number;
+  letterheadBottom: number;
+  letterheadSide: number;
   hasBranding: boolean;
   updatedAt: string | null;
 };

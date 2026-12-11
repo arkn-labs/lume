@@ -3,6 +3,7 @@ import type { OfficePdfBranding } from './document-pdfcn-model';
 
 export const MAX_PDFCN_CONTENT = 500_000;
 export const MAX_PDFCN_LOGO_DATA_URI = 750_000;
+export const MAX_PDFCN_LETTERHEAD_DATA_URI = 2_900_000;
 
 export type ExportPdfcnInput = {
   title: string;
@@ -18,6 +19,7 @@ export async function exportPdfcn(input: ExportPdfcnInput) {
     || input.title.length > 500
     || (input.officeName?.length ?? 0) > 200
     || (input.branding?.logoDataUri?.length ?? 0) > MAX_PDFCN_LOGO_DATA_URI
+    || (input.branding?.letterhead?.dataUri.length ?? 0) > MAX_PDFCN_LETTERHEAD_DATA_URI
   ) {
     throw new DocumentPdfError(413, 'O documento excede o limite de exportação PDF.');
   }

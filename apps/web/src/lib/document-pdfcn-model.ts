@@ -330,6 +330,10 @@ export type OfficePdfBranding = {
   variant?: 'logo-left' | 'two-column' | 'simple' | 'minimal';
   brandColor?: string;
   logoDataUri?: string;
+  /** Width over height of the logo, so it is drawn in its own proportions. */
+  logoAspect?: number;
+  /** The office's stationery as a page image, with the box the text may use, in points from each edge. */
+  letterhead?: { dataUri: string; top: number; bottom: number; side: number };
 };
 
 export type PdfChrome = {
@@ -341,9 +345,22 @@ export type PdfChrome = {
   variant: 'logo-left' | 'two-column' | 'simple' | 'minimal';
   brandColor?: string;
   logoDataUri?: string;
+  logoWidth: number;
+  logoHeight: number;
+  letterhead?: { dataUri: string; top: number; bottom: number; side: number };
   footerTitle: string;
   pageFormat: string;
 };
+
+const LOGO_MAX_HEIGHT = 42;
+const LOGO_MAX_WIDTH = 150;
+/** The logo in its own proportions, inside the header's box: a wide wordmark is not squeezed into a square. */
+export function logoBox(aspect: number | undefined): { width: number; height: number } {
+  const ratio = aspect && Number.isFinite(aspect) && aspect > 0 ? Math.min(Math.max(aspect, 0.2), 8) : 1;
+  const width = Math.min(LOGO_MAX_WIDTH, LOGO_MAX_HEIGHT * ratio);
+  return { width: Math.round(width), height: Math.round(width / ratio) };
+}
+const clampPoints = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Number.isFinite(value) ? Math.round(value) : min));
 
 /** The running header and footer: the office identity on top, the document name/footer and page count below. */
 export function pdfChrome(input: { title: string; officeName?: string | null; branding?: OfficePdfBranding | null }): PdfChrome {
@@ -365,6 +382,10 @@ export function pdfChrome(input: { title: string; officeName?: string | null; br
     variant,
     brandColor: b?.brandColor && /^#[0-9A-Fa-f]{6}$/.test(b.brandColor) ? b.brandColor : undefined,
     logoDataUri: b?.logoDataUri && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.logoDataUri) ? b.logoDataUri : undefined,
+    ...(() => { const box = logoBox(b?.logoAspect); return { logoWidth: box.width, logoHeight: box.height }; })(),
+    letterhead: b?.letterhead && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(b.letterhead.dataUri)
+      ? { dataUri: b.letterhead.dataUri, top: clampPoints(b.letterhead.top, 28, 320), bottom: clampPoints(b.letterhead.bottom, 28, 320), side: clampPoints(b.letterhead.side, 28, 150) }
+      : undefined,
     footerTitle: truncate(footerSource, MAX_FOOTER_TITLE),
     pageFormat: 'Página {page} de {total}',
   };

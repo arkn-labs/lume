@@ -1,4 +1,4 @@
-import { BookOpenTextIcon, BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
+import { BookOpenTextIcon, ImageIcon, BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
 import { adminNavigation, appNavigation, calendarSections, financeSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
 import { calendarViewOf, currentHref, financeViewOf, officeViewOf } from '@/lib/office-routes';
 import type { CanvasSubject } from './shell-context';
@@ -40,7 +40,7 @@ const modules = {
 };
 
 const viewIcons: Record<(typeof calendarSections)[number]['slug'] | (typeof officeSections)[number]['slug'], PlaceIcon> = {
-  calendar: CalendarBlankIcon, tasks: CheckSquareIcon, clients: UsersIcon, associates: UserPlusIcon, activity: PulseIcon,
+  calendar: CalendarBlankIcon, tasks: CheckSquareIcon, clients: UsersIcon, associates: UserPlusIcon, brand: ImageIcon, activity: PulseIcon,
 };
 
 /** Calendário holds Agenda and Tarefas (and one task); Escritório holds Clientes, Associados and Atividade (and one client). */

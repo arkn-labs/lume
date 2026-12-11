@@ -2,6 +2,7 @@ import { requireWorkspace } from '@/lib/session';
 import { AgendaWorkspace } from '@/components/agenda-workspace';
 import { CollaborationPanel } from '@/components/collaboration-panel';
 import { OfficeActivity } from '@/components/office-activity';
+import { OfficeBrand } from '@/components/office-brand';
 import { officePage } from '@/components/lume/canvas-leaf';
 import { auditCategories, type AuditCategory } from '@/lib/office-audit/catalog';
 import { officeSections } from '@/lib/navigation';
@@ -30,6 +31,7 @@ async function OfficePage({ searchParams }: Params) {
     }} />;
   }
   if (view === 'associates') return <CollaborationPanel />;
+  if (view === 'brand') return <OfficeBrand />;
   return <AgendaWorkspace key={value('action')} initialView="clients" initialAction={value('action')} initialCaseId="" initialClientId="" initialActivityId="" />;
 }
 

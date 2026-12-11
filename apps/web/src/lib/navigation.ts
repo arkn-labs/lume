@@ -62,7 +62,7 @@ export function navIsReleased(item: (typeof appNavigation)[number]): boolean {
 export const calendarSections = [{ slug: 'calendar', label: 'Compromissos' }, { slug: 'tasks', label: 'Tarefas' }] as const;
 
 /** Tabs inside the Escritório module; the invitations received sit inside Associados. */
-export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'activity', label: 'Atividade' }] as const;
+export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'brand', label: 'Marca' }, { slug: 'activity', label: 'Atividade' }] as const;
 
 /** Tabs inside the Financeiro module. */
 export const financeSections = [{ slug: 'overview', label: 'Visão geral' }, { slug: 'entries', label: 'Lançamentos' }, { slug: 'honorarios', label: 'Honorários' }, { slug: 'reports', label: 'Relatórios' }] as const;

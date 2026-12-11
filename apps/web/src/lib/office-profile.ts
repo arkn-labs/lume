@@ -2,15 +2,20 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { database, withTransaction } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import { imageMatchesType } from '@/lib/image-signature';
+import { imageMatchesType, imageSize } from '@/lib/image-signature';
 import type { Owner } from '@/lib/ai-store';
 import type { OfficePdfBranding } from '@/lib/document-pdfcn-model';
 import {
   legalAreas as validLegalAreas,
   legalAreaLabels,
+  letterheadMargin,
+  officeLetterheadMaxBytes,
+  officeLetterheadTypes,
+  officeLetterheadUrl,
   officeLogoMaxBytes,
   officeLogoTypes,
   officeLogoUrl,
+  type OfficeLetterheadType,
   officeProfileInput,
   writingToneMeta,
   type LegalArea,
@@ -35,6 +40,10 @@ type OfficeProfileRow = {
   headerVariant: string | null;
   brandColor: string | null;
   logoVersion: string | null;
+  letterheadVersion: string | null;
+  letterheadTop: number | null;
+  letterheadBottom: number | null;
+  letterheadSide: number | null;
   updatedAt: Date | string | null;
 };
 
@@ -64,7 +73,7 @@ function toCard(row: OfficeProfileRow): OfficeProfileCard {
   const footerText = row.footerText ?? '';
   const logoVersion = row.logoVersion ?? null;
   const hasLogo = Boolean(logoVersion);
-  const hasBranding = hasLogo || Boolean(societyRegistration || address || phone || email || footerText);
+  const hasBranding = hasLogo || Boolean(row.letterheadVersion) || Boolean(societyRegistration || address || phone || email || footerText);
   return {
     officeId: row.officeId,
     officeName: row.officeName,
@@ -81,6 +90,11 @@ function toCard(row: OfficeProfileRow): OfficeProfileCard {
     brandColor: row.brandColor ?? '',
     logoUrl: officeLogoUrl(logoVersion),
     hasLogo,
+    letterheadUrl: officeLetterheadUrl(row.letterheadVersion ?? null),
+    hasLetterhead: Boolean(row.letterheadVersion),
+    letterheadTop: row.letterheadTop ?? letterheadMargin.top.initial,
+    letterheadBottom: row.letterheadBottom ?? letterheadMargin.bottom.initial,
+    letterheadSide: row.letterheadSide ?? letterheadMargin.side.initial,
     hasBranding,
     updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : null,
   };
@@ -91,7 +105,9 @@ const selectCard = `
     p.legal_areas AS "legalAreas", p.practice_summary AS "practiceSummary", p.writing_tone AS "writingTone",
     p.society_registration AS "societyRegistration", p.address, p.phone, p.email, p.website,
     p.footer_text AS "footerText", p.header_variant AS "headerVariant", p.brand_color AS "brandColor",
-    p.logo_version AS "logoVersion", p.updated_at AS "updatedAt"
+    p.logo_version AS "logoVersion", p.letterhead_version AS "letterheadVersion",
+    p.letterhead_top AS "letterheadTop", p.letterhead_bottom AS "letterheadBottom", p.letterhead_side AS "letterheadSide",
+    p.updated_at AS "updatedAt"
   FROM office o
   LEFT JOIN office_profile p ON p.office_id = o.id
   WHERE o.id = ?
@@ -120,6 +136,9 @@ export async function updateOfficeProfile(officeId: string, raw: unknown): Promi
     footerText: input.footerText ?? current.footerText,
     headerVariant: input.headerVariant ?? current.headerVariant,
     brandColor: input.brandColor ?? current.brandColor,
+    letterheadTop: input.letterheadTop ?? current.letterheadTop,
+    letterheadBottom: input.letterheadBottom ?? current.letterheadBottom,
+    letterheadSide: input.letterheadSide ?? current.letterheadSide,
   };
 
   await withTransaction(async tx => {
@@ -129,8 +148,9 @@ export async function updateOfficeProfile(officeId: string, raw: unknown): Promi
     await tx.prepare(`
       INSERT INTO office_profile (
         office_id, legal_areas, practice_summary, writing_tone, society_registration,
-        address, phone, email, website, footer_text, header_variant, brand_color, updated_at
-      ) VALUES (?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        address, phone, email, website, footer_text, header_variant, brand_color,
+        letterhead_top, letterhead_bottom, letterhead_side, updated_at
+      ) VALUES (?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       ON CONFLICT (office_id) DO UPDATE SET
         legal_areas = excluded.legal_areas,
         practice_summary = excluded.practice_summary,
@@ -143,6 +163,9 @@ export async function updateOfficeProfile(officeId: string, raw: unknown): Promi
         footer_text = excluded.footer_text,
         header_variant = excluded.header_variant,
         brand_color = excluded.brand_color,
+        letterhead_top = excluded.letterhead_top,
+        letterhead_bottom = excluded.letterhead_bottom,
+        letterhead_side = excluded.letterhead_side,
         updated_at = CURRENT_TIMESTAMP
     `).run(
       officeId,
@@ -157,6 +180,9 @@ export async function updateOfficeProfile(officeId: string, raw: unknown): Promi
       next.footerText,
       next.headerVariant,
       next.brandColor,
+      next.letterheadTop,
+      next.letterheadBottom,
+      next.letterheadSide,
     );
   });
 
@@ -201,14 +227,45 @@ export async function readOfficeLogo(officeId: string): Promise<{ bytes: Buffer;
   return row ? { bytes: Buffer.from(row.logo), type: row.type } : null;
 }
 
+export async function setOfficeLetterhead(officeId: string, bytes: Buffer, type: string): Promise<OfficeProfileCard> {
+  if (!(officeLetterheadTypes as readonly string[]).includes(type)) throw new CapabilityError('INVALID', 'Envie o papel timbrado como imagem PNG ou JPEG.');
+  if (!bytes.length || bytes.length > officeLetterheadMaxBytes) throw new CapabilityError('INVALID', 'O papel timbrado precisa ter até 2 MB.');
+  if (!imageMatchesType(bytes, type)) throw new CapabilityError('INVALID', 'O arquivo não é uma imagem válida.');
+  const size = imageSize(bytes, type);
+  // An A4 page is 1 : 1.414. Anything far from that would be stretched over the page.
+  if (!size || Math.abs(size.height / size.width - Math.SQRT2) > 0.06) throw new CapabilityError('INVALID', 'Exporte o papel timbrado como uma página A4 em pé (por exemplo, 1240 × 1754 px).');
+  await database.prepare(`
+    INSERT INTO office_profile (office_id, letterhead, letterhead_type, letterhead_version, updated_at)
+    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+    ON CONFLICT (office_id) DO UPDATE SET letterhead = excluded.letterhead, letterhead_type = excluded.letterhead_type,
+      letterhead_version = excluded.letterhead_version, updated_at = CURRENT_TIMESTAMP
+  `).run(officeId, bytes, type, randomUUID());
+  return getOfficeProfile(officeId);
+}
+
+export async function removeOfficeLetterhead(officeId: string): Promise<OfficeProfileCard> {
+  await database.prepare(`UPDATE office_profile SET letterhead = NULL, letterhead_type = NULL, letterhead_version = NULL, updated_at = CURRENT_TIMESTAMP WHERE office_id = ?`).run(officeId);
+  return getOfficeProfile(officeId);
+}
+
+export async function readOfficeLetterhead(officeId: string): Promise<{ bytes: Buffer; type: OfficeLetterheadType } | null> {
+  const row = await database.prepare('SELECT letterhead, letterhead_type AS type FROM office_profile WHERE office_id = ? AND letterhead IS NOT NULL')
+    .get<{ letterhead: Buffer; type: OfficeLetterheadType }>(officeId);
+  return row ? { bytes: Buffer.from(row.letterhead), type: row.type } : null;
+}
+
+const MM = 72 / 25.4;
+
 /** Structured branding payload for PDFcn export (replaces plain-text officeName-only header). */
 export async function officePdfBranding(officeId: string): Promise<OfficePdfBranding | null> {
-  const [profile, logo] = await Promise.all([
+  const [profile, logo, letterhead] = await Promise.all([
     getOfficeProfile(officeId).catch(() => null),
     readOfficeLogo(officeId),
+    readOfficeLetterhead(officeId),
   ]);
   if (!profile) return null;
   const logoDataUri = logo ? `data:${logo.type};base64,${logo.bytes.toString('base64')}` : null;
+  const logoSize = logo ? imageSize(logo.bytes, logo.type) : null;
   const subtitle = [profile.societyRegistration, profile.website].filter(Boolean).join(' · ') || undefined;
   return {
     officeName: profile.officeName,
@@ -220,6 +277,11 @@ export async function officePdfBranding(officeId: string): Promise<OfficePdfBran
     variant: logoDataUri ? 'logo-left' : profile.headerVariant === 'logo-left' ? (profile.address || profile.phone || profile.email ? 'two-column' : 'simple') : profile.headerVariant,
     brandColor: profile.brandColor || undefined,
     logoDataUri: logoDataUri ?? undefined,
+    logoAspect: logoSize ? logoSize.width / logoSize.height : undefined,
+    letterhead: letterhead ? {
+      dataUri: `data:${letterhead.type};base64,${letterhead.bytes.toString('base64')}`,
+      top: Math.round(profile.letterheadTop * MM), bottom: Math.round(profile.letterheadBottom * MM), side: Math.round(profile.letterheadSide * MM),
+    } : undefined,
   };
 }
 
