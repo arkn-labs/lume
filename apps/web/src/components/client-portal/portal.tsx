@@ -1,31 +1,50 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { portalViewDto, type PortalView } from '@/lib/client-portal/contracts';
 import { clientWorkDto, portalThreadDto, type ClientWork } from '@/lib/client-portal/work-contracts';
+import { textAction } from '@/components/canvas/canvas-controls';
+import { viewTitle } from '@/components/canvas/canvas-page';
+import { FileTypeTile } from '@/components/casos/file-thumbnail';
+import { fileKind, type FileKind } from '@/components/inicio/drive-recents';
 import { Button } from '@/components/ui/button';
 import { money } from '@/components/honorarios/editor';
-import { ArrowLeftIcon, CaretDownIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, DownloadSimpleIcon, FileIcon, FilePdfIcon, PencilLineIcon, UploadSimpleIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
-import { sans } from '@/components/landing/fonts';
-import { LumeLogo } from '@/components/lume-logo';
+import { ArrowLeftIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, DownloadSimpleIcon, FilePdfIcon, PencilLineIcon, UploadSimpleIcon, WalletIcon, WarningCircleIcon, type AppIcon } from '@/components/ui/icons';
+import { PaperFrame } from '@/components/sign/paper-frame';
+import { breakable } from '@/components/sign/sign-outcome';
 import { cn } from '@/lib/utils';
-import { dueLabel, parsePortalLink, portalGet, portalLink, portalPost, toneClass, whenLabel, type PortalItem, type Tone } from './client';
+import { dueLabel, itemTitle, parsePortalLink, portalGet, portalLink, portalPost, toneClass, whenLabel, type PortalItem, type Tone } from './client';
 import { PortalSignOut } from './auth-form';
 import { SignatureView } from './portal-signatures';
 import { EnvelopeView } from './portal-envelope';
 import { TaskView, Uploader } from './portal-tasks';
 import { Thread } from './thread';
 
+/*
+ * The client portal in the workspace's frame (`PaperFrame`): a quiet bar with the logo, the
+ * client's account and "Sair", then one column on the paper. The office's name is the page's title.
+ * "Para você" leads with the one thing to do now, in a card with its ink action (sign, send, pay,
+ * read), then the rest of what waits as rows. What the office published, what was signed and what
+ * the client sent follow as lists. An item opens in place under a trail back to the list.
+ */
+
 type Access = { id: string; officeName: string; clientName: string };
 type Envelope = NonNullable<ClientWork['envelopes']>[number];
 type Charge = PortalView['charges'][number];
 type Row = { key: string; open: PortalItem | { href: string }; icon: AppIcon; title: string; label: string; detail: { text: string; tone: Tone }; end?: string; date: string | null; at: string;
+  /** What the client does with it, as the lead card's button says it ("Assinar", "Enviar documento", "Pagar"). */
+  verb?: string;
+  /** A file's type, for its colored tile. */
+  file?: FileKind;
   /** A sealed envelope's files, downloadable from the list without opening it. */
   downloads?: { signed: string; certificate: string } };
 
 const itemKey = (item: PortalItem) => 'id' in item ? `${item.kind}:${item.id}` : item.kind;
-const initials = (name: string) => name.split(/\s+/).filter(word => word.length > 2 || /^[A-Z]/.test(word)).slice(0, 2).map(word => word[0]?.toUpperCase()).join('') || name.slice(0, 1).toUpperCase();
-const sectionTitle = 'text-[20px] font-normal tracking-[-0.015em] outline-none';
+const sectionTitle = 'font-heading text-[20px] leading-tight font-normal tracking-[-0.015em] outline-none';
+const kindOf = (name: string, mimeType: string): FileKind => mimeType === 'application/pdf' ? 'pdf' : mimeType.startsWith('image/') ? 'image' : fileKind(name);
+
+/** A row of a list the client acts on: the workspace's row (`CanvasRow`), no lines between rows, an `accent` hover. */
+const rowClass = '-mx-2 flex min-h-14 w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-[10px] px-2 py-2 text-left outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:-mx-3 md:w-[calc(100%+1.5rem)] md:rounded-md md:px-3';
 
 /** A charge's proof already sent: the client's part is done until the office checks it. */
 const proofOf = (data: PortalView, charge: Charge) => data.files.find(file => file.kind === 'proof' && file.installmentId === charge.id);
@@ -48,25 +67,28 @@ function envelopeSignedDetail(envelope: Envelope): Row['detail'] {
 function todoRows(data: PortalView, work: ClientWork): Row[] {
   const rows: Row[] = [];
   if (work.unreadMessages > 0) rows.push({ key: 'messages', open: { kind: 'messages' }, icon: ChatCircleIcon, title: work.unreadMessages === 1 ? 'Mensagem nova do escritório' : `${work.unreadMessages} mensagens novas`,
-    label: 'Ler e responder', detail: { text: 'Responder', tone: 'pending' }, date: null, at: '' });
+    label: 'Ler e responder', verb: 'Ler e responder', detail: { text: 'Responder', tone: 'pending' }, date: null, at: '' });
   for (const item of work.signatures) if (item.state === 'pending') rows.push({ key: `signature:${item.id}`, open: { kind: 'signature', id: item.id }, icon: PencilLineIcon, title: `Assinar ${item.title}`,
-    label: `Assinar ${item.title}`, detail: { text: item.firstViewedAt ? 'Aberto, falta assinar' : 'Falta assinar', tone: 'pending' }, date: null, at: item.requestedAt });
+    label: `Assinar ${item.title}`, verb: 'Ler e assinar', detail: { text: item.firstViewedAt ? 'Aberto, falta assinar' : 'Falta assinar', tone: 'pending' }, date: null, at: item.requestedAt });
   for (const envelope of work.envelopes ?? []) if (envelopeOpen(envelope)) {
     const day = envelope.expiresAt ? localDate(envelope.expiresAt) : null;
     const due = day ? dueLabel(day) : null;
     rows.push({ key: `signature:${envelope.id}`, open: { kind: 'signature', id: envelope.id }, icon: PencilLineIcon, title: `Assinar ${envelope.title}`,
-      label: `Assinar ${envelope.title}`, detail: due ? { text: due.text, tone: due.tone } : { text: 'Falta assinar', tone: 'pending' }, date: day, at: envelope.sentAt });
+      label: `Assinar ${envelope.title}`, verb: 'Ler e assinar',
+      // A signature waits on this client: amber until its date makes it red, as the office reads an envelope.
+      detail: due ? { text: due.text, tone: due.late ? 'late' : 'pending' } : { text: 'Falta assinar', tone: 'pending' }, date: day, at: envelope.sentAt });
   }
   for (const task of work.tasks) if (task.state === 'open') {
     const due = task.dueOn ? dueLabel(task.dueOn) : null;
     rows.push({ key: `task:${task.id}`, open: { kind: 'task', id: task.id }, icon: task.wantsFile ? UploadSimpleIcon : CheckCircleIcon, title: task.title, label: task.title,
+      verb: task.wantsFile ? 'Enviar documento' : 'Abrir pedido',
       detail: task.reviewState === 'returned' ? { text: 'O escritório pediu de novo', tone: 'late' }
-        : due ? { text: due.text, tone: task.overdue ? 'late' : due.tone } : { text: task.wantsFile ? 'Falta enviar' : 'Falta fazer', tone: 'pending' }, date: task.dueOn, at: task.createdAt });
+        : due ? { text: due.text, tone: task.overdue ? 'late' : due.tone } : { text: task.wantsFile ? 'Falta enviar' : 'Falta fazer', tone: 'quiet' }, date: task.dueOn, at: task.createdAt });
   }
   for (const charge of data.charges) if (chargeOpen(charge) && !proofOf(data, charge)) {
     const due = dueLabel(charge.dueOn, 'Vence');
     rows.push({ key: `charge:${charge.id}`, open: { kind: 'charge', id: charge.id }, icon: WalletIcon, title: `Parcela ${charge.number} · ${charge.title}`, label: `Pagar parcela ${charge.number} de ${charge.title}`,
-      detail: due, end: money(charge.pendingCents), date: charge.dueOn, at: charge.dueOn });
+      verb: 'Ver como pagar', detail: due, end: money(charge.pendingCents), date: charge.dueOn, at: charge.dueOn });
   }
   return rows.sort((a, b) => a.date && b.date ? a.date.localeCompare(b.date) : a.date ? -1 : b.date ? 1 : a.at.localeCompare(b.at));
 }
@@ -75,7 +97,7 @@ function todoRows(data: PortalView, work: ClientWork): Row[] {
 function officeRows(data: PortalView, work: ClientWork): Row[] {
   const signing = new Set(work.signatures.map(item => item.fileId));
   const rows: Row[] = data.files.filter(file => file.kind === 'published' && !signing.has(file.id)).map(file => ({
-    key: `file:${file.id}`, open: { href: file.url }, icon: file.mimeType === 'application/pdf' ? FilePdfIcon : FileIcon, title: file.name, label: `Baixar ${file.name}`,
+    key: `file:${file.id}`, open: { href: file.url }, icon: FilePdfIcon, file: kindOf(file.name, file.mimeType), title: file.name, label: `Baixar ${file.name}`,
     detail: { text: whenLabel(file.createdAt), tone: 'quiet' }, date: null, at: file.createdAt }));
   // Envelopes that closed without this client's signature stay findable here.
   for (const envelope of work.envelopes ?? []) if (!envelopeOpen(envelope) && !envelopeSigned(envelope)) {
@@ -93,18 +115,58 @@ function officeRows(data: PortalView, work: ClientWork): Row[] {
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** A file row: the link downloads it. */
-function RowLink({ row }: { row: Row & { open: { href: string } } }) {
+/** The lead of a row: a file's type on its colored tile, or the kind of item as a line glyph. */
+function RowLead({ row }: { row: Row }) {
+  if (row.file) return <FileTypeTile kind={row.file} />;
   const Icon = row.icon;
-  return <a href={row.open.href} data-row={row.key} aria-label={`${row.label}, ${row.detail.text}`}
-    className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] min-w-0 items-start gap-3 rounded-xl px-2 py-3 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-    <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-    <span className="grid min-w-0 flex-1 gap-0.5">
-      <span className="break-all text-[15.5px] leading-snug">{row.title}</span>
-      <span className={cn('text-[13px]', toneClass[row.detail.tone])}>{row.detail.text}</span>
-    </span>
-    <DownloadSimpleIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+  return <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center"><Icon className="size-4 text-muted-foreground" /></span>;
+}
+
+function RowText({ row }: { row: Row }) {
+  return <span className="grid min-w-0 flex-1 gap-0.5">
+    <span className="min-w-0 text-[14.5px] leading-snug font-medium [overflow-wrap:anywhere]">{breakable(row.title)}</span>
+    <span className={cn('text-[13px]', toneClass[row.detail.tone])}>{row.detail.text}</span>
+  </span>;
+}
+
+/** A file row: the link downloads it, and its end says so. */
+function RowLink({ row }: { row: Row & { open: { href: string } } }) {
+  return <a href={row.open.href} data-row={row.key} aria-label={`${row.label}, ${row.detail.text}`} className={rowClass}>
+    <RowLead row={row} />
+    <RowText row={row} />
+    <DownloadSimpleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
   </a>;
+}
+
+/** A row that opens an item in place; its href is the item's own link. */
+function ItemLink({ row, accessId }: { row: Row; accessId: string }) {
+  const item = row.open as PortalItem;
+  return <a href={portalLink(accessId, item)} data-row={row.key} data-item={JSON.stringify(item)} aria-label={`${row.label}, ${row.detail.text}${row.end ? `, ${row.end}` : ''}`} className={rowClass}>
+    <RowLead row={row} />
+    <RowText row={row} />
+    {row.end && <span className="shrink-0 text-[14px] tabular-nums">{row.end}</span>}
+    <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+  </a>;
+}
+
+/**
+ * The one thing to do now, first in "Para você": the item's state in its color, its name, its value
+ * when it has one, and its ink action. The rest of what waits follows as rows.
+ */
+function Lead({ row, accessId, onOpen }: { row: Row; accessId: string; onOpen: (item: PortalItem, event: React.MouseEvent) => void }) {
+  const item = row.open as PortalItem;
+  const id = useId();
+  return <div className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-4 md:p-5">
+    <div className="grid min-w-0 gap-1">
+      <p className={cn('text-[13px]', toneClass[row.detail.tone])}>{row.detail.text}</p>
+      <p id={id} className="min-w-0 text-[17px] leading-snug font-medium tracking-[-0.01em] [overflow-wrap:anywhere]">{breakable(row.title)}</p>
+      {row.end && <p className="text-[17px] tabular-nums">{row.end}</p>}
+    </div>
+    {/* `data-row`: closing the item brings the focus back to this button. */}
+    <Button asChild size="lg" className="w-full sm:w-fit">
+      <a href={portalLink(accessId, item)} data-row={row.key} aria-describedby={id} onClick={event => onOpen(item, event)}>{row.verb ?? 'Abrir'}<CaretRightIcon aria-hidden="true" className="size-4" /></a>
+    </Button>
+  </div>;
 }
 
 export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link?: string }) {
@@ -161,6 +223,11 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
     window.history.replaceState(null, '', portalLink(accessId, null));
     setItem(null);
   }, [accessId]);
+  /** A plain click opens the item on the page; a modified click keeps the browser's own (a new tab). */
+  const openFromLink = useCallback((next: PortalItem, event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault(); open(next);
+  }, [open]);
 
   const base = `/api/client-portal/${encodeURIComponent(accessId)}`;
   const loadThread = useCallback((signal: AbortSignal) => portalGet(`${base}/messages`, portalThreadDto, signal), [base]);
@@ -195,146 +262,142 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
   const todo = ready ? todoRows(data, work) : [];
   const office = ready ? officeRows(data, work) : [];
   const signed: Row[] = ready ? [
-    ...(work.envelopes ?? []).filter(envelopeSigned).map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
+    ...(work.envelopes ?? []).filter(envelopeSigned).map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, file: 'pdf', title: row.title,
       label: row.title, detail: envelopeSignedDetail(row), date: null, at: row.completedAt ?? row.sentAt,
       downloads: row.status === 'completed' ? {
         signed: `${base}/envelopes/${encodeURIComponent(row.id)}/downloads/signed`,
         certificate: `${base}/envelopes/${encodeURIComponent(row.id)}/downloads/recipient-certificate`,
       } : undefined })),
-    ...work.signatures.filter(row => row.state === 'signed').map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
+    ...work.signatures.filter(row => row.state === 'signed').map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, file: 'pdf', title: row.title,
       label: row.title, detail: { text: `Assinado ${row.signedAt ? whenLabel(row.signedAt) : ''}`.trim(), tone: 'done' }, date: null, at: row.signedAt ?? '' })),
   ].sort((a, b) => b.at.localeCompare(a.at)) : [];
-  const mine: Row[] = ready ? data.files.filter(file => file.kind !== 'published').map(file => ({ key: `file:${file.id}`, open: { href: file.url }, icon: file.mimeType === 'application/pdf' ? FilePdfIcon : FileIcon,
+  const mine: Row[] = ready ? data.files.filter(file => file.kind !== 'published').map(file => ({ key: `file:${file.id}`, open: { href: file.url }, icon: FilePdfIcon, file: kindOf(file.name, file.mimeType),
     title: file.name, label: `Baixar ${file.name}`, detail: { text: `${file.kind === 'proof' ? 'Comprovante' : 'Enviado'} ${whenLabel(file.createdAt)}`, tone: 'quiet' }, date: null, at: file.createdAt })) : [];
 
   // Rows that open an item are links to its URL, so a long press or a new tab works too; a plain click stays on the page.
   const rowList = (id: string, rows: Row[], limit: number) => {
     const shown = showAll[id] ? rows : rows.slice(0, limit);
-    return <>
-      <ul className="grid" onClick={event => {
+    return <div className="grid min-w-0 gap-2">
+      <ul className="grid min-w-0" onClick={event => {
         const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-item]');
-        if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        event.preventDefault(); open(JSON.parse(anchor.dataset.item!) as PortalItem);
+        if (anchor) openFromLink(JSON.parse(anchor.dataset.item!) as PortalItem, event);
       }}>
-        {shown.map(row => <li key={row.key} className="border-b last:border-b-0">
+        {shown.map(row => <li key={row.key} className="min-w-0">
           {'href' in row.open ? <RowLink row={row as Row & { open: { href: string } }} /> : <ItemLink row={row} accessId={accessId} />}
-          {row.downloads && <div className="flex flex-wrap gap-2 pb-3 pl-8">
-            <Button asChild variant="outline" size="sm" className="rounded-full max-md:h-11"><a href={row.downloads.signed} download aria-label={`Baixar o PDF assinado de ${row.title}`}><DownloadSimpleIcon className="size-4" />PDF assinado</a></Button>
-            <Button asChild variant="outline" size="sm" className="rounded-full max-md:h-11"><a href={row.downloads.certificate} download aria-label={`Baixar o certificado de ${row.title}`}><DownloadSimpleIcon className="size-4" />Certificado</a></Button>
+          {/* Under the row's name (its 32px lead and 12px gap), the sealed files to download. */}
+          {row.downloads && <div className="flex flex-wrap gap-2 pt-1 pb-3 pl-11">
+            <Button asChild variant="outline" size="sm"><a href={row.downloads.signed} download aria-label={`Baixar o PDF assinado de ${row.title}`}><DownloadSimpleIcon aria-hidden="true" className="size-4" />PDF assinado</a></Button>
+            <Button asChild variant="outline" size="sm"><a href={row.downloads.certificate} download aria-label={`Baixar o certificado de ${row.title}`}><DownloadSimpleIcon aria-hidden="true" className="size-4" />Certificado</a></Button>
           </div>}
         </li>)}
       </ul>
-      {rows.length > limit && !showAll[id] && <Button variant="outline" className="mt-1 min-h-11 rounded-full" onClick={() => setShowAll(state => ({ ...state, [id]: true }))}>Mostrar todos ({rows.length})</Button>}
-    </>;
+      {rows.length > limit && !showAll[id] && <button type="button" className={cn(textAction, 'w-fit')} onClick={() => setShowAll(state => ({ ...state, [id]: true }))}>Mostrar todos ({rows.length})</button>}
+    </div>;
   };
 
+  const section = (id: string, title: string, rows: Row[], limit: number) => rows.length > 0 && <section aria-labelledby={id} className="grid min-w-0 gap-3">
+    <h2 id={id} className={sectionTitle}>{title}</h2>
+    {rowList(id, rows, limit)}
+  </section>;
+
+  const crumb = !view ? '' : view.kind === 'messages' ? 'Mensagens' : view.kind === 'upload' ? 'Enviar ao escritório'
+    : view.kind === 'charge' ? `Parcela ${(found as Charge).number}` : (found as { title: string }).title;
   const wide = view?.kind === 'signature';
-  return <div className={cn(sans.className, 'min-h-dvh bg-canvas text-foreground')}>
-    <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:bg-background focus:px-4 focus:py-2">Ir para o conteúdo</a>
-    <header className="relative isolate overflow-hidden bg-day-sky text-white">
-      <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-full w-[min(100%,720px)]" />
-      <div className={cn('mx-auto w-full px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-14 md:px-10 md:pb-16', wide ? 'max-w-6xl' : 'max-w-3xl')}>
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/client" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-white">
-            <LumeLogo className="h-5" />Justisia
-          </Link>
-          <div className="flex items-center gap-1">
-            <Link href="/client/conta" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white">Sua conta</Link>
-            <PortalSignOut className="text-white hover:bg-white/10 hover:text-white" />
-          </div>
-        </div>
-        {officeName && <div className="mt-6 flex min-w-0 items-center gap-4 md:mt-8">
-          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-[17px] font-medium tracking-[-0.01em] text-day-sky">{initials(officeName)}</span>
-          <div className="grid min-w-0 gap-0.5">
-            {accesses.length > 1 ? <label className="relative inline-flex min-h-11 w-fit max-w-full min-w-0 items-center gap-2 rounded-lg focus-within:ring-2 focus-within:ring-white">
-              <span className="sr-only">Trocar de escritório</span>
-              <span className="truncate text-[24px] leading-tight tracking-[-0.02em] md:text-[28px]" aria-hidden="true">{officeName}</span>
-              <CaretDownIcon className="size-5 shrink-0" />
-              <select className="absolute inset-0 cursor-pointer opacity-0" value={accessId} onChange={event => {
-                const next = event.target.value;
-                setData(null); setWork(null); setLoadError(''); setItem(null); setShowAll({}); pushed.current = false;
-                window.history.replaceState(null, '', portalLink(next, null)); setAccessId(next);
-              }}>{accesses.map(row => <option key={row.id} value={row.id}>{row.officeName} · {row.clientName}</option>)}</select>
-            </label> : <p className="truncate text-[24px] leading-tight tracking-[-0.02em] md:text-[28px]">{officeName}</p>}
-            <p className="truncate text-[15px] text-white/80">{clientName}</p>
-          </div>
-        </div>}
-      </div>
-    </header>
+  const [lead, ...waiting] = todo;
 
-    <main id="conteudo" tabIndex={-1} className={cn('relative mx-auto -mt-8 w-full min-w-0 px-3 pb-[calc(3rem+env(safe-area-inset-bottom))] outline-none md:px-6', wide ? 'max-w-6xl' : 'max-w-3xl')}>
-      <div className="min-w-0 rounded-[24px] bg-card px-5 py-7 shadow-(--shadow-float) md:px-10 md:py-10">
-        {!accesses.length ? <div className="grid gap-2">
-          <h1 className="text-[22px] font-normal tracking-[-0.015em]">Nenhum acesso ativo</h1>
-          <p className="max-w-[52ch] text-[15px] text-muted-foreground">Seu acesso foi desativado ou o convite não foi aceito. Peça um novo link ao escritório.</p>
+  return <PaperFrame width={wide ? 'wide' : 'narrow'} home="/client" title={view || !accesses.length ? (officeName || 'Portal do cliente') : undefined}
+    actions={<>
+      <Button asChild variant="ghost"><Link href="/client/conta">Sua conta</Link></Button>
+      <PortalSignOut />
+    </>}>
+    {!accesses.length ? <div className="grid gap-2">
+      <h2 className={sectionTitle}>Nenhum acesso ativo</h2>
+      <p className="max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">Seu acesso foi desativado ou o convite não foi aceito. Peça um novo link ao escritório.</p>
+    </div>
+    : view && ready ? <div className="grid min-w-0 gap-6">
+      {/* The way back to the list, as the workspace's trail over a page opened from a module. */}
+      <nav aria-label="Trilha" className="-mt-2 flex min-w-0 items-center gap-1.5 text-[13px]">
+        <button type="button" onClick={close} className="-ml-2 flex h-11 shrink-0 items-center gap-1.5 rounded-[7px] px-2 text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground md:h-8">
+          <ArrowLeftIcon aria-hidden="true" className="size-3.5" />Para você
+        </button>
+        <span aria-hidden="true" className="text-subtle-foreground">/</span>
+        <span aria-current="page" className="min-w-0 truncate font-medium">{crumb}</span>
+      </nav>
+      {view.kind === 'signature' && (isEnvelopeId(view.id)
+        ? <EnvelopeView key={view.id} base={base} item={found as Envelope} reload={reload} headingRef={heading} />
+        : <SignatureView key={view.id} base={base} item={found as ClientWork['signatures'][number]} reload={reload} headingRef={heading} />)}
+      {view.kind === 'task' && <TaskView key={view.id} base={base} task={found as ClientWork['tasks'][number]} reload={reload} headingRef={heading} />}
+      {view.kind === 'charge' && <ChargeView key={view.id} base={base} data={data} charge={found as Charge} reload={reload} headingRef={heading} />}
+      {view.kind === 'messages' && <section aria-labelledby="portal-messages" className="grid gap-5">
+        <h2 id="portal-messages" ref={heading} tabIndex={-1} className={itemTitle}>Mensagens</h2>
+        <Thread mine="client" otherName={data.officeName} load={loadThread} url={`${base}/messages`} send={send} markRead={markRead} onUnread={clearUnread} />
+      </section>}
+      {view.kind === 'upload' && <section aria-labelledby="portal-upload" className="grid gap-5">
+        <h2 id="portal-upload" ref={heading} tabIndex={-1} className={itemTitle}>Enviar ao escritório</h2>
+        <Uploader base={base} onSent={count => { reload(); return count > 1 ? `${count} arquivos enviados ao escritório.` : 'Arquivo enviado ao escritório.'; }} />
+      </section>}
+    </div>
+    : <div className="grid min-w-0 gap-10 md:gap-14">
+      <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 md:gap-1.5">
+          {clientName && <p className="truncate text-[13px] text-muted-foreground">{clientName}</p>}
+          <h1 className={cn(viewTitle, '[overflow-wrap:anywhere]')}>{officeName || 'Portal do cliente'}</h1>
         </div>
-        : loadError ? <div role="alert" className="grid justify-items-start gap-4 py-6">
-          <p className="text-[16px]">Não foi possível carregar o portal.</p>
-          <p className="text-[14px] text-muted-foreground">{loadError}</p>
-          <Button variant="outline" className="min-h-11 rounded-full" onClick={reload}>Tentar novamente</Button>
-        </div>
-        : !ready ? <Loading />
-        : view ? <div className="grid min-w-0 gap-6">
-          <Button variant="ghost" className="-ml-3 min-h-11 w-fit rounded-full text-muted-foreground" onClick={close}><ArrowLeftIcon className="size-4" />Para você</Button>
-          {view.kind === 'signature' && (isEnvelopeId(view.id)
-            ? <EnvelopeView key={view.id} base={base} item={found as Envelope} reload={reload} headingRef={heading} />
-            : <SignatureView key={view.id} base={base} item={found as ClientWork['signatures'][number]} reload={reload} headingRef={heading} />)}
-          {view.kind === 'task' && <TaskView key={view.id} base={base} task={found as ClientWork['tasks'][number]} reload={reload} headingRef={heading} />}
-          {view.kind === 'charge' && <ChargeView key={view.id} base={base} data={data} charge={found as Charge} reload={reload} headingRef={heading} />}
-          {view.kind === 'messages' && <section aria-labelledby="portal-messages" className="grid gap-5">
-            <h2 id="portal-messages" ref={heading} tabIndex={-1} className="text-[26px] font-normal tracking-[-0.02em] outline-none">Mensagens</h2>
-            <Thread mine="client" otherName={data.officeName} load={loadThread} url={`${base}/messages`} send={send} markRead={markRead} onUnread={clearUnread} />
-          </section>}
-          {view.kind === 'upload' && <section aria-labelledby="portal-upload" className="grid gap-5">
-            <h2 id="portal-upload" ref={heading} tabIndex={-1} className="text-[26px] font-normal tracking-[-0.02em] outline-none">Enviar ao escritório</h2>
-            <Uploader base={base} onSent={count => { reload(); return count > 1 ? `${count} arquivos enviados ao escritório.` : 'Arquivo enviado ao escritório.'; }} />
-          </section>}
-        </div>
-        : <div className="grid min-w-0 gap-12">
-          <section aria-labelledby="para-voce" className="grid gap-3">
+        {accesses.length > 1 && <label className="grid min-w-0 gap-1.5">
+          <span className="text-xs text-muted-foreground">Trocar de escritório</span>
+          <select className="h-9 w-full max-w-72 min-w-0 truncate border bg-card text-[13.5px] text-foreground max-md:h-11 max-md:text-[16px]" value={accessId} onChange={event => {
+            const next = event.target.value;
+            setData(null); setWork(null); setLoadError(''); setItem(null); setShowAll({}); pushed.current = false;
+            window.history.replaceState(null, '', portalLink(next, null)); setAccessId(next);
+          }}>{accesses.map(row => <option key={row.id} value={row.id}>{row.officeName} · {row.clientName}</option>)}</select>
+        </label>}
+      </header>
+
+      {loadError ? <div role="alert" className="grid justify-items-start gap-3">
+        <p className="flex items-start gap-2 text-[16px]"><WarningCircleIcon aria-hidden="true" className="mt-1 size-4 shrink-0 text-destructive" />Não foi possível carregar o portal.</p>
+        <p className="text-[14px] text-muted-foreground">{loadError}</p>
+        <Button variant="outline" onClick={reload}>Tentar novamente</Button>
+      </div>
+      : !ready ? <Loading />
+      : <>
+        <section aria-labelledby="para-voce" className="grid min-w-0 gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 id="para-voce" ref={listHeading} tabIndex={-1} className={sectionTitle}>Para você</h2>
-            {todo.length ? rowList('todo', todo, 50)
-              : <div className="flex items-center gap-3 py-4"><CheckCircleIcon className="size-6 text-success" weight="fill" /><p className="text-[16px]">Nada pendente com o escritório agora.</p></div>}
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Button variant="outline" className="min-h-11 rounded-full" onClick={() => open({ kind: 'messages' })}><ChatCircleIcon className="size-4" />Mensagens</Button>
-              <Button variant="outline" className="min-h-11 rounded-full" onClick={() => open({ kind: 'upload' })}><UploadSimpleIcon className="size-4" />Enviar arquivo</Button>
-            </div>
-          </section>
-          {office.length > 0 && <section aria-labelledby="do-escritorio" className="grid gap-3"><h2 id="do-escritorio" className={sectionTitle}>Do escritório</h2>{rowList('office', office, 5)}</section>}
-          {signed.length > 0 && <section aria-labelledby="assinados" className="grid gap-3"><h2 id="assinados" className={sectionTitle}>Assinados</h2>{rowList('signed', signed, 5)}</section>}
-          {mine.length > 0 && <section aria-labelledby="enviados" className="grid gap-3"><h2 id="enviados" className={sectionTitle}>Enviados por você</h2>{rowList('mine', mine, 3)}</section>}
-          {!todo.length && !office.length && !signed.length && !mine.length && <p className="-mt-6 text-[15px] text-muted-foreground">Quando o escritório enviar algo, aparece aqui.</p>}
-        </div>}
-      </div>
-    </main>
-  </div>;
-}
-
-/** A row that opens an item in place; its href is the item's own link. */
-function ItemLink({ row, accessId }: { row: Row; accessId: string }) {
-  const item = row.open as PortalItem;
-  const Icon = row.icon;
-  return <a href={portalLink(accessId, item)} data-row={row.key} data-item={JSON.stringify(item)} aria-label={`${row.label}, ${row.detail.text}${row.end ? `, ${row.end}` : ''}`}
-    className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] min-w-0 items-start gap-3 rounded-xl px-2 py-3 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-    <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-    <span className="grid min-w-0 flex-1 gap-0.5">
-      <span className="break-words text-[15.5px] leading-snug">{row.title}</span>
-      <span className={cn('text-[13px]', toneClass[row.detail.tone])}>{row.detail.text}</span>
-    </span>
-    {row.end && <span className="shrink-0 pt-0.5 text-[15px] tabular-nums">{row.end}</span>}
-    <CaretRightIcon className="mt-1 size-4 shrink-0 text-muted-foreground" />
-  </a>;
+            {todo.length > 0 && <p className="text-[13px] text-muted-foreground tabular-nums">{todo.length === 1 ? '1 pendência' : `${todo.length} pendências`}</p>}
+          </div>
+          {lead ? <Lead row={lead} accessId={accessId} onOpen={openFromLink} />
+            : <p className="flex items-center gap-2.5 py-2 text-[15px]"><CheckCircleIcon aria-hidden="true" className="size-5 shrink-0 text-success" weight="fill" />Nada pendente com o escritório agora.</p>}
+          {waiting.length > 0 && rowList('todo', waiting, 50)}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button variant="outline" onClick={() => open({ kind: 'messages' })}><ChatCircleIcon aria-hidden="true" className="size-4" />Mensagens</Button>
+            <Button variant="outline" onClick={() => open({ kind: 'upload' })}><UploadSimpleIcon aria-hidden="true" className="size-4" />Enviar arquivo</Button>
+          </div>
+        </section>
+        {section('assinados', 'Assinados', signed, 5)}
+        {section('do-escritorio', 'Do escritório', office, 5)}
+        {section('enviados', 'Enviados por você', mine, 3)}
+        {!todo.length && !office.length && !signed.length && !mine.length && <p className="-mt-4 max-w-[52ch] text-[15px] text-muted-foreground md:-mt-8">Quando o escritório enviar algo, aparece aqui.</p>}
+      </>}
+    </div>}
+  </PaperFrame>;
 }
 
 function Loading() {
-  return <div role="status" aria-label="Carregando o portal" className="grid gap-12">
-    {[3, 2].map((count, section) => <div key={section} className="grid gap-4" aria-hidden="true">
+  return <div role="status" aria-label="Carregando o portal" className="grid gap-10">
+    <div className="grid gap-4" aria-hidden="true">
       <div className="h-6 w-32 rounded-md bg-muted" />
-      {Array.from({ length: count }, (_, index) => <div key={index} className="flex items-start gap-3 py-2">
-        <div className="size-5 shrink-0 rounded-md bg-muted" />
+      <div className="grid gap-4 rounded-lg border border-border bg-card p-4 md:p-5">
+        <div className="flex items-start gap-3"><div className="size-9 shrink-0 rounded-[9px] bg-muted" /><div className="grid flex-1 gap-2"><div className="h-3 w-24 rounded-md bg-muted" /><div className="h-5 w-3/4 rounded-md bg-muted" /></div></div>
+        <div className="h-11 w-full rounded-[7px] bg-muted sm:w-40" />
+      </div>
+    </div>
+    <div className="grid gap-3" aria-hidden="true">
+      <div className="h-6 w-28 rounded-md bg-muted" />
+      {[0, 1].map(index => <div key={index} className="flex items-center gap-3 py-2">
+        <div className="size-8 shrink-0 rounded-[7px] bg-muted" />
         <div className="grid flex-1 gap-2"><div className="h-4 w-3/4 rounded-md bg-muted" /><div className="h-3 w-24 rounded-md bg-muted" /></div>
       </div>)}
-    </div>)}
+    </div>
   </div>;
 }
 
@@ -346,18 +409,19 @@ function ChargeView({ base, data, charge, reload, headingRef }: { base: string; 
     : proof ? { text: `Comprovante enviado ${whenLabel(proof.createdAt)}`, tone: 'done' as const } : due;
   return <article className="grid min-w-0 gap-6" aria-labelledby={`charge-${charge.id}`}>
     <header className="grid gap-2">
-      <h2 id={`charge-${charge.id}`} ref={headingRef} tabIndex={-1} className="break-words text-[26px] leading-tight font-normal tracking-[-0.02em] outline-none md:text-[30px]">Parcela {charge.number} · {charge.title}</h2>
+      <h2 id={`charge-${charge.id}`} ref={headingRef} tabIndex={-1} className={itemTitle}>Parcela {charge.number} · {charge.title}</h2>
       <p className={cn('text-[13.5px]', toneClass[state.tone])}>{state.text}</p>
     </header>
     {chargeOpen(charge) && <p className="text-[36px] leading-none tracking-[-0.02em] tabular-nums">{money(charge.pendingCents)}</p>}
     {charge.message && <p className="max-w-[60ch] break-words whitespace-pre-wrap text-[15px] leading-relaxed text-muted-foreground">{charge.message}</p>}
     {(charge.boletoUrl || charge.pdfUrl) && <div className="flex flex-wrap gap-3">
-      {charge.boletoUrl && <Button asChild className="min-h-11 rounded-full"><a href={charge.boletoUrl}><DownloadSimpleIcon className="size-4" />Baixar boleto</a></Button>}
-      {charge.pdfUrl && <Button asChild variant="outline" className="min-h-11 rounded-full"><a href={charge.pdfUrl}><FilePdfIcon className="size-4" />Cobrança em PDF</a></Button>}
+      {charge.boletoUrl && <Button asChild size="lg"><a href={charge.boletoUrl}><DownloadSimpleIcon aria-hidden="true" className="size-4" />Baixar boleto</a></Button>}
+      {/* The PDF leads only when there is no boleto to pay with. */}
+      {charge.pdfUrl && <Button asChild size="lg" variant={charge.boletoUrl ? 'outline' : 'default'}><a href={charge.pdfUrl}><FilePdfIcon aria-hidden="true" className="size-4" />Cobrança em PDF</a></Button>}
     </div>}
-    {chargeOpen(charge) && charge.pdfUrl && <section aria-labelledby={`proof-${charge.id}`} className="grid gap-3 border-t pt-6">
-      <h3 id={`proof-${charge.id}`} className="text-[17px] font-normal">{proof ? 'Enviar outro comprovante' : 'Já pagou? Envie o comprovante'}</h3>
-      <Uploader base={base} installmentId={charge.id} multiple={false} label="Escolher comprovante" onSent={() => { reload(); return 'Comprovante enviado. O escritório vai conferir.'; }} />
+    {chargeOpen(charge) && charge.pdfUrl && <section aria-labelledby={`proof-${charge.id}`} className="grid gap-3 border-t border-border pt-6">
+      <h3 id={`proof-${charge.id}`} className="text-[17px] font-normal tracking-[-0.01em]">{proof ? 'Enviar outro comprovante' : 'Já pagou? Envie o comprovante'}</h3>
+      <Uploader base={base} installmentId={charge.id} multiple={false} lead={false} label="Escolher comprovante" onSent={() => { reload(); return 'Comprovante enviado. O escritório vai conferir.'; }} />
     </section>}
   </article>;
 }

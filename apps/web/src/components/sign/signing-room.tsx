@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { SegmentedBar } from '@/components/canvas/canvas-controls';
+import { SegmentedBar, textAction } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
 import { ArrowDownIcon, ArrowSquareOutIcon, CheckIcon, PencilLineIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,7 @@ import {
 import { script } from './fonts';
 import { loadPdfjs } from './pdfjs';
 import { sha256Hex, SignRequestError } from './sign-api';
+import { breakable } from './sign-outcome';
 
 /*
  * Reading, filling and signing an envelope on one page, for the portal and for `/sign`. pdf.js
@@ -307,11 +308,15 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
   const blob = viewer.state === 'pages' || viewer.state === 'frame' ? viewer.blob : null;
   const editingAnswer = editing ? answers.get(editing.id) : undefined;
 
-  return <article className="grid min-w-0 gap-8 pb-24 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10 lg:pb-0" aria-labelledby="sign-room-title">
+  // A long name ("FG_Associados_Modelo_Peca_Processual (2)") steps down a size, so the 320px column holds it in two or three lines.
+  const longTitle = title.length > 36;
+  // `minmax(0, 1fr)` on a phone too: no field label, consent or name can push the column past the screen.
+  return <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 pb-24 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10 lg:pb-0" aria-labelledby="sign-room-title">
     <p className="sr-only" aria-live="polite">{progressText}</p>
-    <header className="grid min-w-0 gap-3 lg:col-start-2 lg:row-start-1">
+    <header className="grid min-w-0 gap-2 lg:col-start-2 lg:row-start-1">
       {eyebrow && <p className="truncate text-[13px] text-muted-foreground">{eyebrow}</p>}
-      <h2 id="sign-room-title" ref={headingRef} tabIndex={-1} className="[overflow-wrap:anywhere] text-[26px] leading-tight font-normal tracking-[-0.02em] text-balance outline-none md:text-[30px]">{title}</h2>
+      <h2 id="sign-room-title" ref={headingRef} tabIndex={-1} className={cn('min-w-0 leading-[1.2] font-normal text-balance outline-none [overflow-wrap:anywhere]',
+        longTitle ? 'text-[22px] tracking-[-0.015em] md:text-[24px]' : 'text-[26px] tracking-[-0.02em] md:text-[30px]')}>{breakable(title)}</h2>
       {deadline && <p className={cn('text-[13.5px]', deadline.tone)}>{deadline.text}</p>}
       {!noSignature && <div className="mt-2 grid gap-2 lg:hidden">{progress}</div>}
     </header>
@@ -322,7 +327,7 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
           <div aria-hidden="true" className="aspect-[1/1.414] w-full rounded-md bg-card" /></div>}
         {viewer.state === 'error' && <div role="alert" className="grid justify-items-start gap-3 px-3 py-10">
           <p className="flex items-start gap-2 text-[15px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />{viewer.message}</p>
-          <Button variant="outline" className="min-h-11 rounded-full" onClick={() => { setViewer({ state: 'loading' }); setAttempt(value => value + 1); }}>Tentar novamente</Button>
+          <Button variant="outline" onClick={() => { setViewer({ state: 'loading' }); setAttempt(value => value + 1); }}>Tentar novamente</Button>
         </div>}
         {viewer.state === 'frame' && <iframe src={viewer.blob} title={title} className="h-[75dvh] w-full rounded-md border-0 bg-white" />}
         {viewer.state === 'pages' && <div className="grid gap-3">
@@ -336,19 +341,19 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
           <div ref={end} aria-hidden="true" className="h-px" />
         </div>}
       </div>
-      {blob && <a href={blob} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 w-fit items-center gap-2 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-        <ArrowSquareOutIcon className="size-4" />Abrir em tela cheia<span className="sr-only"> (nova aba)</span>
+      {blob && <a href={blob} target="_blank" rel="noopener noreferrer" className={cn(textAction, 'mt-3 w-fit gap-2 md:min-h-9')}>
+        <ArrowSquareOutIcon aria-hidden="true" className="size-4" />Abrir em tela cheia<span className="sr-only"> (nova aba)</span>
       </a>}
       {viewer.state === 'frame' && ordered.length > 0 && <section aria-labelledby="sign-fields" className="mt-6 grid gap-2">
         <h3 id="sign-fields" className="text-[17px] font-normal">Seus campos</h3>
         <ul className="grid">
           {ordered.map((field, index) => {
             const state = fieldState(field, answers.get(field.id));
-            return <li key={field.id} className="border-b last:border-b-0">
+            return <li key={field.id}>
               <button type="button" data-field={field.id} onClick={() => open(field)} aria-label={`${fieldLabel[field.type]}, campo ${index + 1} de ${ordered.length}, página ${field.page}, ${state.text}`}
-                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-                <PencilLineIcon className="size-5 shrink-0 text-muted-foreground" />
-                <span className="grid flex-1 gap-0.5"><span className="text-[15px]">{fieldLabel[field.type]}</span><span className="text-[13px] text-muted-foreground">Página {field.page}</span></span>
+                className="-mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-[10px] px-2 py-2 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:-mx-3 md:w-[calc(100%+1.5rem)] md:rounded-md md:px-3">
+                <PencilLineIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="grid min-w-0 flex-1 gap-0.5"><span className="text-[14.5px] font-medium">{fieldLabel[field.type]}</span><span className="text-[13px] text-muted-foreground">Página {field.page}</span></span>
                 <span className={cn('text-[13px]', state.done ? 'font-medium text-success-ink' : state.needed ? 'font-medium text-brand-ink' : 'text-muted-foreground')}>{state.done ? 'Preenchido' : state.needed ? 'Falta' : 'Opcional'}</span>
               </button>
             </li>;
@@ -360,7 +365,7 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
     <form ref={form} id="assinar" onSubmit={sign} noValidate className="grid min-w-0 scroll-mt-6 gap-5 lg:sticky lg:top-6 lg:col-start-2 lg:row-start-2">
       {!noSignature && <div className="hidden gap-3 border-b pb-5 lg:grid">
         {progress}
-        <Button type="button" variant="outline" className="min-h-11 w-fit rounded-full" onClick={next}>
+        <Button type="button" variant="outline" className="w-fit" onClick={next}>
           <ArrowDownIcon className="size-4" />{missing.length ? 'Próximo campo' : 'Ir para assinar'}
         </Button>
       </div>}
@@ -368,20 +373,22 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
         <input type="checkbox" className="mt-1 size-5 shrink-0 accent-foreground" checked={agree} onChange={event => { setAgree(event.target.checked); setError(''); }} />
         <span>{consent}</span>
       </label>
-      <Button type="submit" className="min-h-12 w-full rounded-full text-[16px]" disabled={!ready || Boolean(pending)} aria-describedby={hint ? 'sign-hint' : undefined}>
+      <Button type="submit" size="lg" className="w-full text-[15px]" disabled={!ready || Boolean(pending)} aria-describedby={hint ? 'sign-hint' : undefined}>
         {pending === 'sign' ? 'Assinando…' : 'Assinar'}
       </Button>
       {hint && <p id="sign-hint" className={cn('text-[13px]', noSignature ? 'text-destructive' : 'text-muted-foreground')} aria-live="polite">{hint}</p>}
       {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />{error}</p>}
       <p className="text-[12.5px] leading-relaxed text-muted-foreground">Fica registrado: data e hora, IP, navegador e o SHA-256 do documento. Ao fim, a Justisia sela o PDF.</p>
-      <Button type="button" variant="ghost" className="-ml-3 min-h-11 w-fit rounded-full text-muted-foreground hover:text-destructive" disabled={Boolean(pending)} onClick={() => setDeclining(true)}>Recusar assinatura</Button>
+      {/* An action of its own, so it has its edge at rest; the dialog asks for the reason before anything ends. */}
+      <Button type="button" variant="outline" className="w-fit" disabled={Boolean(pending)} onClick={() => setDeclining(true)}>Recusar assinatura</Button>
     </form>
 
     {/* On a phone the way through the fields stays under the thumb. */}
     {!noSignature && viewer.state !== 'error' && <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3">
-        <span className={cn('flex-1 text-[14px]', missing.length ? 'text-muted-foreground' : 'font-medium text-success-ink')}>{progressText}</span>
-        <Button type="button" className="min-h-11 rounded-full" onClick={next}>
+        <span className={cn('min-w-0 flex-1 text-[14px]', missing.length ? 'text-muted-foreground' : 'font-medium text-success-ink')}>{progressText}</span>
+        {/* Ink while fields are missing; once they are filled, "Assinar" in the form is the one ink action. */}
+        <Button type="button" variant={missing.length ? 'default' : 'outline'} onClick={next}>
           <ArrowDownIcon className="size-4" />{missing.length ? 'Próximo campo' : 'Ir para assinar'}
         </Button>
       </div>

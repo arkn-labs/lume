@@ -109,7 +109,14 @@ export const toneClass: Record<Tone, string> = {
 
 const DAY = 86_400_000;
 const localDay = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-/** A due date as the client reads it: "Venceu ontem", "Vence hoje", "Até amanhã", "Até 22/11". */
+/** An item's title in the portal, the `h2` under the page's `h1`: the workspace's title type, a step down from the view title. */
+export const itemTitle = 'font-heading text-[26px] leading-[1.2] font-normal tracking-[-0.02em] text-balance outline-none [overflow-wrap:anywhere] md:text-[30px]';
+
+/**
+ * A due date as the client reads it: "Venceu ontem", "Vence hoje", "Até amanhã", "Até 22/11". Its
+ * color follows the office's `dueTone` (DESIGN.md, "Meaningful color"): late in red, today and
+ * tomorrow in amber, a later date plain.
+ */
 export function dueLabel(dueOn: string, verb: 'Até' | 'Vence' = 'Até'): { text: string; tone: Tone; late: boolean } {
   const [year, month, day] = dueOn.split('-').map(Number);
   const days = Math.round((Date.UTC(year, month - 1, day) - localDay(new Date())) / DAY);
@@ -118,7 +125,7 @@ export function dueLabel(dueOn: string, verb: 'Até' | 'Vence' = 'Até'): { text
   if (days === -1) return { text: 'Venceu ontem', tone: 'late', late: true };
   if (days === 0) return { text: 'Vence hoje', tone: 'pending', late: false };
   if (days === 1) return { text: `${verb} amanhã`, tone: 'pending', late: false };
-  return { text: `${verb} ${short}`, tone: 'pending', late: false };
+  return { text: `${verb} ${short}`, tone: 'quiet', late: false };
 }
 
 /** An instant relative to today: "hoje às 14:32", "ontem", "12/11". */

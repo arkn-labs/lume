@@ -4,8 +4,9 @@ import { type PortalTask } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
 import { Failure } from '@/components/honorarios/fields';
 import { CameraIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, FileIcon, UploadSimpleIcon } from '@/components/ui/icons';
+import { textAction } from '@/components/canvas/canvas-controls';
 import { cn } from '@/lib/utils';
-import { MAX_UPLOAD_BYTES, UPLOAD_ACCEPT, dueLabel, portalCall, portalPost, toneClass, useAction, whenLabel } from './client';
+import { MAX_UPLOAD_BYTES, UPLOAD_ACCEPT, dueLabel, itemTitle, portalCall, portalPost, toneClass, useAction, whenLabel } from './client';
 
 const extensions: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'application/pdf': '.pdf' };
 /** A camera photo may come without an extension; the server reads the type from the name. */
@@ -19,11 +20,16 @@ function named(file: File) {
  * the files. Each file keeps its own idempotency key until it is accepted, so a retry after a
  * failure sends only what is missing and never twice. `onSent` runs once everything arrived.
  */
-export function Uploader({ base, taskId, itemId, installmentId, multiple = true, disabled, onSent, label = 'Escolher arquivo', target }: {
+export function Uploader({ base, taskId, itemId, installmentId, multiple = true, disabled, onSent, label = 'Escolher arquivo', target, lead = true }: {
   base: string; taskId?: string; itemId?: string; installmentId?: string; multiple?: boolean; disabled?: boolean;
   onSent: (count: number) => Promise<string | void> | string | void; label?: string;
   /** What the files are for, in the buttons' accessible names when there are several uploaders ("RG"). */
   target?: string;
+  /**
+   * Whether sending is the view's one ink action: "Tirar foto" on a phone, "Escolher arquivo" on a
+   * computer. Off where something else leads (the boleto of a charge, an earlier item of a checklist).
+   */
+  lead?: boolean;
 }) {
   const [queue, setQueue] = useState<{ file: File; key: string; sent: boolean }[]>([]);
   const [progress, setProgress] = useState('');
@@ -68,18 +74,19 @@ export function Uploader({ base, taskId, itemId, installmentId, multiple = true,
       {/* `capture` opens the rear camera on a phone; a computer shows its file dialog. JPEG keeps iOS from sending HEIC. */}
       <input ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => choose(event.target.files, event.target)} />
       <input ref={picker} type="file" accept={UPLOAD_ACCEPT} multiple={multiple} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => choose(event.target.files, event.target)} />
-      <Button type="button" className="min-h-11 rounded-full sm:hidden" disabled={busy} aria-describedby={hint} aria-label={target ? `Tirar foto: ${target}` : undefined} onClick={() => camera.current?.click()}>
-        <CameraIcon className="size-4" />Tirar foto
+      <Button type="button" variant={lead ? 'default' : 'outline'} className="max-sm:flex-1 sm:hidden" disabled={busy} aria-describedby={hint} aria-label={target ? `Tirar foto: ${target}` : undefined} onClick={() => camera.current?.click()}>
+        <CameraIcon aria-hidden="true" className="size-4" />Tirar foto
       </Button>
-      <Button type="button" variant="outline" className="min-h-11 rounded-full max-sm:flex-1 sm:bg-primary sm:text-primary-foreground sm:hover:bg-primary/90" disabled={busy} aria-describedby={hint} aria-label={target ? `${label}: ${target}` : undefined} onClick={() => picker.current?.click()}>
-        <UploadSimpleIcon className="size-4" />{label}
+      {/* On a phone the camera leads and the files are the second way; on a computer the files lead. */}
+      <Button type="button" variant="outline" className={cn('max-sm:flex-1', lead && 'sm:border-transparent sm:bg-primary sm:text-primary-foreground sm:hover:bg-primary/85 sm:active:bg-primary/75')} disabled={busy} aria-describedby={hint} aria-label={target ? `${label}: ${target}` : undefined} onClick={() => picker.current?.click()}>
+        <UploadSimpleIcon aria-hidden="true" className="size-4" />{label}
       </Button>
     </div>
     <p id={hint} className="text-[13px] text-muted-foreground">PDF, DOCX, PNG ou JPG, até 20 MB{multiple ? '. Pode escolher vários.' : '.'}</p>
-    {progress && <p role="status" className="flex items-center gap-2 text-[14px]"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" />{progress}</p>}
+    {progress && <p role="status" className="flex items-center gap-2 text-[14px]"><CircleNotchIcon aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />{progress}</p>}
     <Failure message={action.error} />
     {action.error && left.length > 0 && <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" variant="outline" className="min-h-11 rounded-full" disabled={busy} onClick={() => void send(queue)}>Tentar de novo</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => void send(queue)}>Tentar de novo</Button>
       <span className="text-[13px] text-muted-foreground">{left.length === queue.length ? 'Nada foi enviado ainda.' : `Falta enviar ${left.length} de ${queue.length}.`}</span>
     </div>}
     {action.notice && <p role="status" className="flex items-center gap-2 text-[14px] text-success-ink"><CheckCircleIcon className="size-4" />{action.notice}</p>}
@@ -87,6 +94,13 @@ export function Uploader({ base, taskId, itemId, installmentId, multiple = true,
 }
 
 type Item = PortalTask['items'][number];
+
+/** A file the client sent: its name as a text action that downloads it. */
+function FileLink({ file }: { file: { url: string; name: string } }) {
+  return <a href={file.url} className={cn(textAction, 'min-h-11 max-w-full gap-2 text-[14.5px] font-normal md:min-h-9')}>
+    <FileIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" /><span className="min-w-0 [overflow-wrap:anywhere]">{file.name}</span>
+  </a>;
+}
 
 /** An item as the client reads it, in its color. */
 function itemState(item: Item, open: boolean): { text: string; tone: keyof typeof toneClass } {
@@ -109,6 +123,7 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
   const done = justDone || task.state === 'done';
   const open = task.state === 'open';
   const current = task.files.filter(file => file.currentSubmission);
+  const firstSendable = open ? task.items.find(item => item.state === 'pending' || item.state === 'returned') : undefined;
   const returnedItems = task.items.filter(item => item.state === 'returned').length;
   const returned = open && task.reviewState === 'returned'
     ? task.returnReason ? `O escritório pediu de novo: ${task.returnReason}`
@@ -141,7 +156,7 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
 
   return <article className="grid min-w-0 gap-6" aria-labelledby={`task-${task.id}`}>
     <header className="grid gap-2">
-      <h2 id={`task-${task.id}`} ref={headingRef} tabIndex={-1} className="break-words text-[26px] leading-tight font-normal tracking-[-0.02em] outline-none md:text-[30px]">{task.title}</h2>
+      <h2 id={`task-${task.id}`} ref={headingRef} tabIndex={-1} className={itemTitle}>{task.title}</h2>
       {returned ? <p className={cn('max-w-[60ch] break-words text-[15px]', toneClass.late)}>{returned}</p>
         : done ? <p className={cn('text-[13.5px]', toneClass.done)}>{task.reviewState === 'accepted' ? 'Conferido pelo escritório' : `Feito${task.doneAt ? ` ${whenLabel(task.doneAt)}` : ''}`}</p>
         : due ? <p className={cn('text-[13.5px]', toneClass[due.tone])}>{due.text}</p> : null}
@@ -153,6 +168,8 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
       {task.items.map(item => {
         const state = itemState(item, open);
         const sendable = open && (item.state === 'pending' || item.state === 'returned');
+        // Only the first item still to send leads with ink; the others wait their turn in outline.
+        const first = sendable && item.id === firstSendable?.id;
         const Mark = item.state === 'submitted' || item.state === 'accepted' ? CheckCircleIcon : CircleIcon;
         return <li key={item.id} className="grid min-w-0 gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -164,14 +181,14 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
             </div>
           </div>
           {item.files.some(file => file.currentSubmission) && <ul className="grid gap-1 pl-8" aria-label={`Arquivos de ${item.title}`}>
-            {item.files.filter(file => file.currentSubmission).map(file => <li key={file.id}><a href={file.url} className="inline-flex min-h-11 items-center gap-2 break-all text-[15px] underline-offset-4 hover:underline"><FileIcon className="size-4 shrink-0 text-muted-foreground" />{file.name}</a></li>)}
+            {item.files.filter(file => file.currentSubmission).map(file => <li key={file.id}><FileLink file={file} /></li>)}
           </ul>}
-          {sendable && <div className="pl-8"><Uploader base={base} taskId={task.id} itemId={item.id} target={item.title} onSent={() => { sentItem.current = item.id; reload(); return 'Enviado.'; }} /></div>}
+          {sendable && <div className="pl-8"><Uploader base={base} taskId={task.id} itemId={item.id} target={item.title} lead={first} onSent={() => { sentItem.current = item.id; reload(); return 'Enviado.'; }} /></div>}
         </li>;
       })}
     </ol>
     : current.length > 0 && <ul className="grid gap-1" aria-label="Arquivos enviados">
-      {current.map(file => <li key={file.id}><a href={file.url} className="inline-flex min-h-11 items-center gap-2 break-all text-[15px] underline-offset-4 hover:underline"><FileIcon className="size-4 shrink-0 text-muted-foreground" />{file.name}</a></li>)}
+      {current.map(file => <li key={file.id}><FileLink file={file} /></li>)}
     </ul>}
 
     {done ? <p ref={doneRef} tabIndex={-1} role="status" className="flex items-center gap-2 text-[17px] text-success-ink outline-none"><CheckCircleIcon className="size-5" weight="fill" />{task.reviewState === 'accepted' ? 'O escritório conferiu.' : 'Enviado. O escritório vai conferir.'}</p>
@@ -180,20 +197,21 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
         <Uploader base={base} taskId={task.id} onSent={afterUpload} />
         {/* Files sent before (or a completion that failed): one button finishes the request. */}
         {current.length > 0 && <div className="grid gap-3">
-          <Button variant="outline" className="min-h-11 w-fit rounded-full" disabled={action.pending}
+          <Button variant="outline" className="w-fit" disabled={action.pending}
             onClick={() => void action.run(async () => { await complete(); setJustDone(true); reload(); })}>{action.pending ? 'Concluindo…' : 'Concluir com estes arquivos'}</Button>
           <Failure message={action.error} />
         </div>}
       </div>
       : <div className="grid gap-5">
         <div className="flex flex-wrap items-center gap-3">
-          <Button className="min-h-11 rounded-full" disabled={action.pending}
+          <Button size="lg" disabled={action.pending}
             onClick={() => void action.run(async () => { await complete(); setJustDone(true); reload(); })}>{action.pending ? 'Salvando…' : 'Já fiz'}</Button>
         </div>
         <Failure message={action.error} />
         <details className="group text-[14px]">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-muted-foreground underline-offset-4 hover:underline">Anexar um arquivo</summary>
-          <div className="pt-3"><Uploader base={base} taskId={task.id} onSent={afterUpload} /></div>
+          <summary className={cn(textAction, 'w-fit cursor-pointer list-none text-[14px] md:min-h-9 [&::-webkit-details-marker]:hidden')}>Anexar um arquivo</summary>
+          {/* "Já fiz" leads here; the files are a second way. */}
+          <div className="pt-3"><Uploader base={base} taskId={task.id} lead={false} onSent={afterUpload} /></div>
         </details>
       </div>}
   </article>;

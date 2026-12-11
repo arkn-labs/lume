@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
-export const viewport: Viewport = { themeColor: '#F4F4F0' };
+// The paper of the frame (`landing-day` `--background`), so the browser's bar meets the page.
+export const viewport: Viewport = { themeColor: '#FCFDFE' };
 
 export default async function SignPage() {
   // The Turnstile key is read per request, as the deployment sets it.

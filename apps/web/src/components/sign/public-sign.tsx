@@ -8,7 +8,7 @@ import { EnvelopeSimpleIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import type { FieldAnswer, SignActionResult, SignerAction } from './fields';
 import { PaperFrame } from './paper-frame';
-import { ClosedScreen, SignedScreen, SignFailure, SignLoading, signedState, type ClosedKind } from './sign-outcome';
+import { breakable, ClosedScreen, SignedScreen, SignFailure, SignLoading, signedState, type ClosedKind } from './sign-outcome';
 import { jsonInit, signJsonCall, SignRequestError, signSourceCall } from './sign-api';
 import { deadlineLabel, SigningRoom } from './signing-room';
 
@@ -23,6 +23,8 @@ import { deadlineLabel, SigningRoom } from './signing-room';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const STORAGE_KEY = 'signum:sign-token';
 const RESEND_SECONDS = 60;
+/** The page's `h1`; each screen's own heading (the document, the verdict) follows as `h2`. */
+const PAGE_TITLE = 'Assinar documento';
 
 const fieldDto = z.object({
   id: z.string(), type: z.enum(['signature', 'initials', 'date', 'text', 'number', 'dropdown', 'checkbox', 'radio', 'name', 'cpf_cnpj', 'oab']),
@@ -122,12 +124,12 @@ function CodeStep({ envelope, call, siteKey, notice, onVerified }: {
     footer={<p className="flex items-start gap-2 text-[14px]"><EnvelopeSimpleIcon className="mt-0.5 size-4 shrink-0" />O código vai para o e-mail que recebeu este link.</p>}>
     <div className="grid gap-5">
       <div className="grid gap-1.5">
-        <p className="[overflow-wrap:anywhere] text-[18px] leading-snug tracking-[-0.01em]">{envelope.title}</p>
+        <p className="[overflow-wrap:anywhere] text-[18px] leading-snug tracking-[-0.01em]">{breakable(envelope.title ?? '')}</p>
         {deadline && <p className={cn('text-[13.5px]', deadline.tone)}>{deadline.text}</p>}
       </div>
       {!sent ? <div className="grid gap-4">
         {siteKey && <TurnstileWidget siteKey={siteKey} action="sign-code" resetKey={resetKey} onToken={setChallenge} onError={setError} />}
-        <Button size="lg" className="min-h-11 w-full rounded-full" onClick={() => void send()} disabled={Boolean(pending) || (Boolean(siteKey) && !challenge)}>
+        <Button size="lg" className="w-full" onClick={() => void send()} disabled={Boolean(pending) || (Boolean(siteKey) && !challenge)}>
           {pending === 'send' ? 'Enviando…' : siteKey && !challenge ? 'Verificando…' : 'Enviar código'}
         </Button>
       </div>
@@ -142,9 +144,9 @@ function CodeStep({ envelope, call, siteKey, notice, onVerified }: {
               setCode(value); setError('');
               if (value.length === 6) void verify(value);
             }} />
-          <Button type="submit" size="lg" className="min-h-11 w-full rounded-full" disabled={code.length !== 6 || Boolean(pending)}>{pending === 'verify' ? 'Conferindo…' : 'Continuar'}</Button>
+          <Button type="submit" size="lg" className="w-full" disabled={code.length !== 6 || Boolean(pending)}>{pending === 'verify' ? 'Conferindo…' : 'Continuar'}</Button>
           {siteKey && cooldown <= 0 && <TurnstileWidget siteKey={siteKey} action="sign-code" resetKey={resetKey} onToken={setChallenge} onError={setError} />}
-          <Button type="button" variant="outline" className="min-h-11 w-fit justify-self-center rounded-full" onClick={() => void send()}
+          <Button type="button" variant="outline" size="lg" className="w-fit justify-self-center" onClick={() => void send()}
             disabled={cooldown > 0 || Boolean(pending) || (Boolean(siteKey) && !challenge)}>
             {cooldown > 0 ? <span className="tabular-nums">Reenviar em 0:{String(cooldown).padStart(2, '0')}</span> : pending === 'send' ? 'Enviando…' : 'Reenviar código'}
           </Button>
@@ -225,13 +227,13 @@ export function PublicSign({ siteKey }: { siteKey?: string }) {
     return () => window.clearInterval(timer);
   }, [sealing, call]);
 
-  if (phase.kind === 'boot' || (phase.kind === 'loading')) return <PaperFrame><SignLoading /></PaperFrame>;
-  if (phase.kind === 'missing') return <PaperFrame><ClosedScreen kind="missing-link" /></PaperFrame>;
-  if (phase.kind === 'failed') return <PaperFrame>{phase.message === 'not-found' ? <ClosedScreen kind="not-found" />
+  if (phase.kind === 'boot' || (phase.kind === 'loading')) return <PaperFrame title={PAGE_TITLE}><SignLoading /></PaperFrame>;
+  if (phase.kind === 'missing') return <PaperFrame title={PAGE_TITLE}><ClosedScreen kind="missing-link" /></PaperFrame>;
+  if (phase.kind === 'failed') return <PaperFrame title={PAGE_TITLE}>{phase.message === 'not-found' ? <ClosedScreen kind="not-found" />
     : <SignFailure message={phase.message} onRetry={reread} />}</PaperFrame>;
   if (phase.kind === 'done') {
     const { result, title, signedAt } = phase;
-    return <PaperFrame>{result.signerStatus === 'declined' ? <ClosedScreen kind="declined" title={title} headingRef={heading} />
+    return <PaperFrame title={PAGE_TITLE}>{result.signerStatus === 'declined' ? <ClosedScreen kind="declined" title={title} headingRef={heading} />
       : <SignedScreen title={title} state={signedState(result.status)} signedAt={signedAt} emailNote headingRef={heading}>
         {result.status === 'completed' && <p className="max-w-[56ch] text-[15px] leading-relaxed text-muted-foreground">Enviamos por e-mail o link para baixar o PDF assinado e o certificado.</p>}
       </SignedScreen>}</PaperFrame>;
@@ -239,17 +241,18 @@ export function PublicSign({ siteKey }: { siteKey?: string }) {
 
   const { envelope } = phase;
   const closed = closedKind(envelope);
-  if (closed === 'signed') return <PaperFrame officeName={envelope.officeName}>
+  if (closed === 'signed') return <PaperFrame title={PAGE_TITLE} officeName={envelope.officeName}>
     <SignedScreen title={envelope.title ?? 'Documento'} state={envelope.status === 'completed' ? 'sealed' : envelope.status === 'finalizing' ? 'sealing' : 'waiting-others'} emailNote={envelope.status !== 'completed'}>
       {envelope.status === 'completed' && <p className="max-w-[56ch] text-[15px] leading-relaxed text-muted-foreground">O link para baixar o PDF assinado e o certificado chegou por e-mail.</p>}
     </SignedScreen>
   </PaperFrame>;
-  if (closed) return <PaperFrame officeName={envelope.officeName}><ClosedScreen kind={closed} title={envelope.title} /></PaperFrame>;
+  if (closed) return <PaperFrame title={PAGE_TITLE} officeName={envelope.officeName}><ClosedScreen kind={closed} title={envelope.title} /></PaperFrame>;
 
   if (!envelope.verified) return <CodeStep envelope={envelope} call={call} siteKey={siteKey} notice={notice}
     onVerified={() => { setNotice(''); reread(); }} />;
 
-  return <PaperFrame officeName={envelope.officeName}>
+  // The office's name leads the room's own header, so the bar does not repeat it.
+  return <PaperFrame title={PAGE_TITLE}>
     <SigningRoom title={envelope.title ?? 'Documento'} eyebrow={envelope.officeName} signerName={envelope.signerName ?? ''} fields={envelope.fields ?? []} consent={envelope.consent ?? ''}
       expiresAt={envelope.expiresAt ?? null} loadSource={loadSource} act={act} onRefusal={onRefusal} draft={draft}
       onResult={result => setPhase({ kind: 'done', result, title: envelope.title ?? 'Documento', signedAt: new Date().toISOString() })} />

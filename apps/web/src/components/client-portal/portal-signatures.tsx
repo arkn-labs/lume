@@ -8,7 +8,9 @@ import { Failure, Field } from '@/components/honorarios/fields';
 import { ArrowSquareOutIcon, CheckCircleIcon, DownloadSimpleIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
 import { loadPdfjs } from '@/components/sign/pdfjs';
-import { dateTime, portalBytes, portalPost, toneClass, useAction, whenLabel } from './client';
+import { textAction } from '@/components/canvas/canvas-controls';
+import { breakable, Verdict, VerdictSubject } from '@/components/sign/sign-outcome';
+import { dateTime, itemTitle, portalBytes, portalPost, toneClass, useAction, whenLabel } from './client';
 
 /*
  * Reading and signing on one screen. The page fetches the document's bytes from the same URL the
@@ -65,15 +67,15 @@ function PdfDocument({ url, title, onBytes }: { url: string; title: string; onBy
         <div aria-hidden="true" className="aspect-[1/1.414] w-full rounded-md bg-card" /></div>}
       {viewer.state === 'error' && <div role="alert" className="grid justify-items-start gap-3 px-3 py-10">
         <p className="text-[15px] text-destructive">{viewer.message}</p>
-        <Button variant="outline" className="min-h-11 rounded-full" onClick={() => { setViewer({ state: 'loading' }); setAttempt(value => value + 1); }}>Tentar novamente</Button>
+        <Button variant="outline" onClick={() => { setViewer({ state: 'loading' }); setAttempt(value => value + 1); }}>Tentar novamente</Button>
       </div>}
       {viewer.state === 'frame' && <iframe src={viewer.blob} title={title} className="h-[75dvh] w-full rounded-md border-0 bg-white" />}
       {viewer.state === 'pages' && <div className="grid gap-3">
         {Array.from({ length: viewer.doc.numPages }, (_, index) => <PdfPage key={index} doc={viewer.doc} number={index + 1} total={viewer.doc.numPages} width={width - (width >= 600 ? 32 : 16)} />)}
       </div>}
     </div>
-    {(viewer.state === 'pages' || viewer.state === 'frame') && <a href={`${url}?inline=1`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2 text-[14px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-      <ArrowSquareOutIcon className="size-4" />Abrir em tela cheia<span className="sr-only"> (nova aba)</span>
+    {(viewer.state === 'pages' || viewer.state === 'frame') && <a href={`${url}?inline=1`} target="_blank" rel="noopener noreferrer" className={cn(textAction, 'w-fit gap-2 md:min-h-9')}>
+      <ArrowSquareOutIcon aria-hidden="true" className="size-4" />Abrir em tela cheia<span className="sr-only"> (nova aba)</span>
     </a>}
   </div>;
 }
@@ -136,23 +138,24 @@ function Steps({ item, viewed }: { item: ClientSignature; viewed: boolean }) {
 
 /** The record of a signed document: what was kept, and the document to download. */
 function Signed({ item, record, headingRef }: { item: ClientSignature; record: { signedAt: string; signerName: string; sha256: string }; headingRef: React.Ref<HTMLHeadingElement> }) {
+  const fact = 'grid gap-1 border-b border-line py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6';
   return <div className="grid min-w-0 gap-8">
-    <div className="grid gap-3">
-      <CheckCircleIcon className="size-10 text-success" weight="fill" />
-      <h2 ref={headingRef} tabIndex={-1} className="text-[30px] leading-tight font-normal tracking-[-0.02em] text-success-ink outline-none md:text-[36px]">Documento assinado</h2>
-      <p className="break-words text-[17px]">{item.title}</p>
+    <Verdict tone="success" icon={CheckCircleIcon} filled title="Documento assinado" headingRef={headingRef}>
+      <VerdictSubject>{item.title}</VerdictSubject>
+    </Verdict>
+    <div className="grid min-w-0 gap-8 md:pl-11">
+      <Steps item={{ ...item, state: 'signed' }} viewed />
+      <dl className="grid border-t border-line text-[15px]">
+        <div className={fact}><dt className="text-[14px] text-muted-foreground">Assinado por</dt><dd className="min-w-0 break-words">{record.signerName}</dd></div>
+        <div className={fact}><dt className="text-[14px] text-muted-foreground">Quando</dt><dd className="tabular-nums">{dateTime(record.signedAt)} <span className="text-muted-foreground">({whenLabel(record.signedAt)})</span></dd></div>
+        <div className={fact}><dt className="text-[14px] text-muted-foreground">Também guardado</dt><dd>Seu IP e o navegador</dd></div>
+        <div className={fact}><dt className="text-[14px] text-muted-foreground">SHA-256</dt><dd className="min-w-0 font-mono text-[12.5px] [overflow-wrap:anywhere]">{record.sha256}</dd></div>
+      </dl>
+      <p className="max-w-[60ch] text-[13px] leading-relaxed text-muted-foreground">Aceite eletrônico simples, sem certificado ICP-Brasil. O escritório já foi avisado.</p>
+      <Button asChild size="lg" className="w-full sm:w-fit">
+        <a href={item.documentUrl} download><DownloadSimpleIcon aria-hidden="true" className="size-4" />Baixar documento</a>
+      </Button>
     </div>
-    <Steps item={{ ...item, state: 'signed' }} viewed />
-    <dl className="grid gap-4 text-[15px] sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-6">
-      <dt className="text-muted-foreground">Assinado por</dt><dd className="-mt-3 break-words sm:mt-0">{record.signerName}</dd>
-      <dt className="text-muted-foreground">Quando</dt><dd className="-mt-3 tabular-nums sm:mt-0">{dateTime(record.signedAt)} <span className="text-muted-foreground">({whenLabel(record.signedAt)})</span></dd>
-      <dt className="text-muted-foreground">Também guardado</dt><dd className="-mt-3 sm:mt-0">Seu IP e o navegador</dd>
-      <dt className="text-muted-foreground">SHA-256</dt><dd className="-mt-3 font-mono text-[12.5px] break-all sm:mt-0">{record.sha256}</dd>
-    </dl>
-    <p className="max-w-[60ch] text-[13px] leading-relaxed text-muted-foreground">Aceite eletrônico simples, sem certificado ICP-Brasil. O escritório já foi avisado.</p>
-    <Button asChild className="min-h-11 w-full rounded-full sm:w-fit">
-      <a href={item.documentUrl} download><DownloadSimpleIcon className="size-4" />Baixar documento</a>
-    </Button>
   </div>;
 }
 
@@ -183,15 +186,15 @@ export function SignatureView({ base, item, reload, headingRef }: { base: string
     });
   }
 
-  return <article className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" aria-labelledby={`sign-${item.id}`}>
+  return <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" aria-labelledby={`sign-${item.id}`}>
     <div className="grid min-w-0 gap-5 lg:order-2">
       <header className="grid gap-2">
-        <h2 id={`sign-${item.id}`} ref={headingRef} tabIndex={-1} className="break-words text-[26px] leading-tight font-normal tracking-[-0.02em] outline-none md:text-[30px]">{item.title}</h2>
+        <h2 id={`sign-${item.id}`} ref={headingRef} tabIndex={-1} className={cn(itemTitle, item.title.length > 36 && 'text-[22px] md:text-[24px]')}>{breakable(item.title)}</h2>
         <p className={cn('text-[13.5px]', toneClass.pending)}>{viewed ? 'Falta assinar' : 'Leia para assinar'}</p>
       </header>
       {item.message && <p className="break-words whitespace-pre-wrap text-[15px] leading-relaxed">{item.message}</p>}
       <Steps item={item} viewed={viewed} />
-      <a href="#assinar" className="inline-flex min-h-11 w-fit items-center text-[14px] underline-offset-4 hover:underline lg:hidden">Ir para a assinatura</a>
+      <a href="#assinar" className={cn(textAction, 'w-fit text-[14px] lg:hidden')}>Ir para a assinatura</a>
     </div>
     <div className="min-w-0 lg:order-1 lg:row-span-2">
       <PdfDocument url={item.documentUrl} title={item.title} onBytes={() => { setViewed(true); if (!item.firstViewedAt) reload(); }} />
@@ -199,12 +202,12 @@ export function SignatureView({ base, item, reload, headingRef }: { base: string
     <form id="assinar" onSubmit={event => void sign(event)} className="grid min-w-0 scroll-mt-6 gap-5 lg:order-3 lg:sticky lg:top-6 lg:col-start-2" noValidate>
       <fieldset className="grid min-w-0 gap-5" disabled={action.pending}>
         <legend className="sr-only">Assinar {item.title}</legend>
-        <Field label="Seu nome completo">{id => <Input id={id} className="min-h-11 text-[16px]" name="fullName" autoComplete="name" autoCapitalize="words" required minLength={5} maxLength={160} value={name} onChange={event => setName(event.target.value)} />}</Field>
+        <Field label="Seu nome completo">{id => <Input id={id} className="text-[16px]" name="fullName" autoComplete="name" autoCapitalize="words" required minLength={5} maxLength={160} value={name} onChange={event => setName(event.target.value)} />}</Field>
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[14px] leading-relaxed">
           <input type="checkbox" className="mt-1 size-5 shrink-0 accent-foreground" checked={agree} onChange={event => setAgree(event.target.checked)} />
           <span><strong className="font-medium">Li e concordo.</strong> {SIGNATURE_ACCEPTANCE_TEXT}</span>
         </label>
-        <Button type="submit" className="min-h-12 w-full rounded-full text-[16px]" disabled={!viewed || words < 2 || !agree}>{action.pending ? 'Assinando…' : 'Assinar'}</Button>
+        <Button type="submit" size="lg" className="w-full text-[15px]" disabled={!viewed || words < 2 || !agree}>{action.pending ? 'Assinando…' : 'Assinar'}</Button>
         {!viewed ? <p className="text-[13px] text-muted-foreground">O botão libera quando o documento abrir.</p>
           : words < 2 && name.trim() ? <p className="text-[13px] text-muted-foreground">Digite nome e sobrenome.</p> : null}
         <p className="text-[12.5px] leading-relaxed text-muted-foreground">Fica registrado: data e hora, IP, navegador e o SHA-256 do documento. Aceite eletrônico simples, sem certificado ICP-Brasil.</p>

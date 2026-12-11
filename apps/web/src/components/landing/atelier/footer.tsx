@@ -42,6 +42,8 @@ export function AtelierFooter({
           <Link prefetch={false} href="/sign-up" className={link}>Criar conta</Link>
           <Link prefetch={false} href="/planos" className={link}>Planos</Link>
           <Link prefetch={false} href="/client" className={link}>Portal do cliente</Link>
+          {/* Public: whoever received a signed PDF checks it here without an account. */}
+          <Link prefetch={false} href="/verify" className={link}>Conferir PDF assinado</Link>
           <InstallApp label="Instalar a Justisia" className="mt-3 h-11 self-start rounded-lg border border-border-strong bg-card px-3 text-[13px] text-foreground hover:bg-accent hover:text-foreground md:h-9" />
         </nav>
         <nav aria-label="Comparativos" className="flex flex-col">
