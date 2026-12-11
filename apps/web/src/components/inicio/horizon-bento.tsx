@@ -454,7 +454,9 @@ export function HorizonBento({
       case 'working': {
         const isWorking = shell?.activity.state === 'working';
         const isAttention = shell?.activity.state === 'attention';
-        const recentConvos = conversations.slice(0, 4);
+        // Only conversations with a turn still running; finished ones are in Recentes and the history.
+        const running = conversations.filter((item) => item.running);
+        const recentConvos = running.slice(0, 4);
         return (
           <BentoCard
             key="working"
@@ -467,9 +469,9 @@ export function HorizonBento({
                   <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
                   Ativa
                 </span>
-              ) : conversations.length > 0 ? (
+              ) : running.length > 0 ? (
                 <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums">
-                  {conversations.length}
+                  {running.length}
                 </span>
               ) : null
             }
@@ -548,7 +550,7 @@ export function HorizonBento({
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : isWorking || isAttention ? null : (
               <p className="py-2 text-[13px] text-muted-foreground">
                 Nenhuma conversa em andamento. Peça algo à Justisia acima para começar.
               </p>

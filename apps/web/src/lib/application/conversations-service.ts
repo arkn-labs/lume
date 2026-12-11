@@ -11,12 +11,15 @@ import type { WorkspaceContext } from './context';
 export async function listConversations(context: WorkspaceContext, input: CapabilityInput<'k5_conversations_list'>): Promise<CapabilityOutput<'k5_conversations_list'>> {
   const limit = input.limit ?? 50;
   // hasDocument: the conversation produced a document the same person owns in the same office.
+  // running: a turn holds its lease now (chat-lease.ts); a finished turn sets busy_until back to 0.
   const rows = await database.prepare(
     `SELECT c.id, c.title, c.updated_at AS updatedAt,
-      EXISTS (SELECT 1 FROM ai_artifact a WHERE a.conversation_id=c.id AND a.office_id=? AND a.user_id=?) AS hasDocument
+      EXISTS (SELECT 1 FROM ai_artifact a WHERE a.conversation_id=c.id AND a.office_id=? AND a.user_id=?) AS hasDocument,
+      c.busy_until > (extract(epoch FROM clock_timestamp()) * 1000)::bigint AS running
     FROM ai_conversation c WHERE c.office_id=? AND c.user_id=? ORDER BY c.updated_at DESC LIMIT ?`
-  ).all(context.officeId, context.userId, context.officeId, context.userId, limit) as Array<{ id: string; title: string; updatedAt: string; hasDocument: unknown }>;
-  return { conversations: rows.map(row => ({ ...row, hasDocument: row.hasDocument === true || row.hasDocument === 1 || row.hasDocument === 't' })) };
+  ).all(context.officeId, context.userId, context.officeId, context.userId, limit) as Array<{ id: string; title: string; updatedAt: string; hasDocument: unknown; running: unknown }>;
+  const yes = (value: unknown) => value === true || value === 1 || value === 't';
+  return { conversations: rows.map(row => ({ ...row, hasDocument: yes(row.hasDocument), running: yes(row.running) })) };
 }
 
 export async function getConversation(context: WorkspaceContext, input: CapabilityInput<'k5_conversations_get'>): Promise<CapabilityOutput<'k5_conversations_get'>> {

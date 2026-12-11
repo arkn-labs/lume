@@ -1,4 +1,4 @@
-import { splitMarks, type MarkTone } from '@/lib/playbooks/screens';
+import { splitMarks, type MarkTone } from '@/lib/citations/marks';
 import { cn } from '@/lib/utils';
 
 const MARK: Record<MarkTone, string> = { success: 'text-success-ink', warning: 'text-warning-ink', muted: 'text-muted-foreground' };

@@ -4,6 +4,8 @@ import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } 
 import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { type Token, type Tokens } from "marked";
 import { blockKey, lexMarkdown, lexMarkdownIncremental, tableToTsv, trimStreamingMarkers, type MarkdownLexCache } from "@/lib/markdown-blocks";
+import { dropPartialMark, hasMarks } from "@/lib/citations/marks";
+import { MarkedText } from "@/components/playbooks/marked-text";
 
 /**
  * The model answers in Markdown. Rendering it as plain text is what puts `## Título` and `**negrito**`
@@ -14,10 +16,13 @@ import { blockKey, lexMarkdown, lexMarkdownIncremental, tableToTsv, trimStreamin
  * printed as text for the same reason.
  */
 
+/** Plain text, with the answer's verification marks ("[conferido dez/2026]", "[verificar]") as colored words. */
+const plain = (text: string, key: string) => <Fragment key={key}>{hasMarks(text) ? <MarkedText text={text} /> : text}</Fragment>;
+
 const inlineRenderers: Record<string, (token: Token, key: string) => ReactNode> = {
   text: (token, key) => {
     const value = token as Tokens.Text;
-    return value.tokens?.length ? <Fragment key={key}>{renderInline(value.tokens)}</Fragment> : <Fragment key={key}>{value.text}</Fragment>;
+    return value.tokens?.length ? <Fragment key={key}>{renderInline(value.tokens)}</Fragment> : plain(value.text, key);
   },
   escape: (token, key) => <Fragment key={key}>{(token as Tokens.Escape).text}</Fragment>,
   html: (token, key) => <Fragment key={key}>{(token as Tokens.HTML).raw}</Fragment>,
@@ -147,7 +152,7 @@ function renderBlock(token: Token, tight = false): ReactNode {
     }
     case "text": {
       const value = token as Tokens.Text;
-      return <>{value.tokens?.length ? renderInline(value.tokens) : value.text}</>;
+      return <>{value.tokens?.length ? renderInline(value.tokens) : plain(value.text, "text")}</>;
     }
     case "list": {
       const value = token as Tokens.List;
@@ -190,7 +195,7 @@ const Block = memo(function Block({ token, tight = false }: { token: Token; tigh
 /** Markdown answer body. While streaming, only the last block re-renders per chunk. */
 export const Markdown = memo(function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const [cache, setCache] = useState<MarkdownLexCache | null>(null);
-  const prepared = streaming ? trimStreamingMarkers(text) : text;
+  const prepared = streaming ? trimStreamingMarkers(dropPartialMark(text)) : text;
   // The finished answer is always lexed whole, so the reused prefix can never change how it reads.
   const finalTokens = useMemo(() => {
     if (streaming) return null;

@@ -108,9 +108,9 @@ export async function searchKnowledgeEngine(
         researchCoverage: coverage(selected) }, selected.map(source => researchPolicies.get(source.researchReferenceId!)!),
         Object.fromEntries(selected.map(source => [source.sourceId, researchPolicies.get(source.researchReferenceId!)!])));
     }
-    throw new CapabilityError('SCOPE_REQUIRED', input.documentIds?.length
-      ? 'Informe ao menos um documento autorizado no escopo.'
-      : 'Não há documentos processados no Cofre deste escritório.');
+    // A case or Cofre with no processed document is an answer, not a failure: there is nothing to search yet.
+    await assertCapabilityAllowed(context, 'k5_knowledge_search');
+    return exposeContent({ sources: [], degraded: false, emptyScope: input.caseId ? 'case' as const : 'office' as const }, [], {});
   }
 
   const unique = [...new Set(scopedDocumentIds)];

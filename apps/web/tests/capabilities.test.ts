@@ -18,7 +18,7 @@ import { vectorIndex } from "../src/lib/knowledge/vector-index";
 import * as platformService from "../src/lib/application/platform-service";
 import { grantPlatformAdmin } from "../src/lib/platform-core";
 import { createSecretRef } from "../src/lib/application/secrets-service";
-import { runCapability } from "../src/lib/agent-tools";
+import { runCapability, toolSummary } from "../src/lib/agent-tools";
 import { createConversation } from "../src/lib/ai-store";
 import { recordProvenance } from "../src/lib/case-pages/provenance";
 import { decideAgentApproval } from "../src/lib/application/agent-approvals";
@@ -267,6 +267,28 @@ test("conversations service: lifecycle and processing locking", async () => {
   (await testDb.prepare("UPDATE ai_conversation SET busy_until=0 WHERE id=?").run(created.conversation.id));
   const deleted = await conversationsService.deleteConversation(context, { conversationId: created.conversation.id });
   assert.equal(deleted.success, true);
+});
+
+test("conversations service: the list says which conversations have a turn running now", async () => {
+  const { userLawyer, officeA } = (await seedFixture());
+  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
+  const [running, finished, expired] = await Promise.all(["Em curso", "Terminada", "Lease vencido"]
+    .map(async title => (await conversationsService.createNewConversation(context, { title })).conversation.id));
+  await testDb.prepare("UPDATE ai_conversation SET busy_until=? WHERE id=?").run(Date.now() + 60_000, running);
+  await testDb.prepare("UPDATE ai_conversation SET busy_until=? WHERE id=?").run(Date.now() - 60_000, expired);
+  const { conversations } = await conversationsService.listConversations(context, { limit: 10 });
+  const flag = (id: string) => conversations.find(item => item.id === id)?.running;
+  assert.deepEqual([flag(running), flag(finished), flag(expired)], [true, false, false]);
+});
+
+test("knowledge engine: a case without processed documents is an empty search, not a failure", async () => {
+  const { userLawyer, officeA } = (await seedFixture());
+  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
+  const { case: emptyCase } = await vaultService.createCase(context, { name: `Sem documentos ${randomUUID()}` });
+  const result = await knowledgeService.searchKnowledge(context, { query: "prazo de contestação", caseId: emptyCase.id, limit: 8 });
+  assert.deepEqual(result.sources, []);
+  assert.equal(result.emptyScope, "case");
+  assert.equal(toolSummary("k5_knowledge_search", result, false), "Buscou trechos nos documentos: nenhum documento no caso");
 });
 
 test("webmcp: registration adapter handles mock browser modelContext", () => {

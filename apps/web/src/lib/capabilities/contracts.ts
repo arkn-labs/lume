@@ -121,7 +121,7 @@ const conversationTitleSchema = z.string()
   .refine(title => title.length <= 120, 'O título da conversa deve ter no máximo 120 caracteres.');
 export const conversationDto = z.object({ id: z.string(), title: z.string(), updatedAt: z.string() });
 /** A row of the conversation list; hasDocument says the conversation produced a document. */
-export const conversationListItemDto = conversationDto.extend({ hasDocument: z.boolean() });
+export const conversationListItemDto = conversationDto.extend({ hasDocument: z.boolean(), running: z.boolean().optional().describe('A Justisia está trabalhando nesta conversa agora.') });
 export const citationCandidateDto = z.object({ id: z.string(), documentId: z.string().optional(), sourceLabel: z.string(), text: z.string(),
   sourceType: z.enum(['vault', 'research']).optional(), researchReferenceId: z.string().optional(),
   materialVersionId: z.string().optional(), judgmentId: z.string().optional(), researchChunkId: z.string().optional(),
@@ -383,6 +383,7 @@ export const capabilities = {
       degradedReason: z.string().optional().describe('Por que a busca semântica não foi usada.'),
       reranking: z.object({ status: z.enum(['evaluated', 'disabled', 'unavailable', 'budget_exceeded']), applied: z.boolean(), reason: z.string().optional() }).optional(),
       researchCoverage: z.object({ selectedReferences: z.number(), usedReferences: z.number(), partial: z.boolean() }).optional(),
+      emptyScope: z.enum(['case', 'office']).optional().describe('Presente quando não havia documento processado para buscar: no caso ou no Cofre.'),
     }),
   },
   k5_knowledge_get_source: { exposure: 'document', untrustedResult: true,

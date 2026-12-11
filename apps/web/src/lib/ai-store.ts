@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Database, Transaction } from './database';
 import type { UIMessage } from 'ai';
 import { restoreApprovalDecisions } from './chat-approval-store';
+import { titleFromRequest } from './conversation-title';
 
 export type Owner = { officeId: string; userId: string };
 export type RunRow = { billing_origin_id?: string | null; id: string; office_id: string; user_id: string; kind: 'chronology' | 'draft'; input: string; status: string; progress: number; error: string | null; artifact_id: string | null; lease_token: string; attempts: number; model_provider: string | null; model_id: string | null; model_plan: unknown; created_at: string };
@@ -47,7 +48,7 @@ export function mergeHistory(stored: UIMessage[], incoming: UIMessage): UIMessag
 }
 export function conversationTitle(messages: UIMessage[]) {
   const first = messages.find(m => m.role === 'user')?.parts.find(p => p.type === 'text');
-  return first?.type === 'text' ? first.text.slice(0, 80) : 'Nova conversa';
+  return first?.type === 'text' ? titleFromRequest(first.text) : 'Nova conversa';
 }
 export async function saveMessages(db: Database, owner: Owner, id: string, messages: UIMessage[]) {
   await db.prepare('UPDATE ai_conversation SET messages=?,title=CASE WHEN title_custom THEN title ELSE ? END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND user_id=?').run(JSON.stringify(messages), conversationTitle(messages), id, owner.officeId, owner.userId);

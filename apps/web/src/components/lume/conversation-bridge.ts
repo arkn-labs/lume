@@ -5,16 +5,19 @@ import type { ChatMention } from '@/lib/chat-mention-contract';
 import type { PanelMode } from '@/lib/lume-workspace';
 import { useShell } from '@/components/shell/shell-context';
 
-/** A conversation as the panel lists it; `hasDocument` says it produced a document. */
-export type ConversationSummary = { id: string; title: string; updatedAt: string; hasDocument?: boolean };
+/** A conversation as the panel lists it; `hasDocument` says it produced a document, `running` that a turn was working when listed. */
+export type ConversationSummary = { id: string; title: string; updatedAt: string; hasDocument?: boolean; running?: boolean };
 
 export type ConversationListState = { conversations: readonly ConversationSummary[]; selectedId: string | null; loading: boolean };
 
 /** A request typed outside the panel (Início): its text and the mentions picked in it. */
 export type NewRequest = { text: string; mentions: readonly ChatMention[]; files?: readonly File[] };
 
-/** What the mounted conversation does when the sidebar or Início asks. */
-export type ConversationHandlers = { select(id: string): void; showFiles(id: string): void; create(): void; showHistory(): void; remove(id: string): void; rename(id: string, title: string): void; start(request: NewRequest): Promise<void> };
+/**
+ * What the mounted conversation does when the sidebar or Início asks. `draft` writes a request into
+ * a new conversation's composer without sending it: the one held while the AI data notice was open.
+ */
+export type ConversationHandlers = { select(id: string): void; showFiles(id: string): void; create(): void; showHistory(): void; remove(id: string): void; rename(id: string, title: string): void; start(request: NewRequest): Promise<void>; draft(request: NewRequest): void };
 
 const empty: ConversationListState = { conversations: [], selectedId: null, loading: true };
 
@@ -31,6 +34,9 @@ export class ConversationBridge {
   private readonly listeners = new Set<() => void>();
   private readonly readyWaiters = new Set<() => void>();
   private pendingAction: ((handlers: ConversationHandlers) => void) | null = null;
+  // A request sent while the AI data notice was open. The notice says what reaches the providers,
+  // so the request is not sent on "Entendi": it waits in the composer for the person to send it.
+  private held: NewRequest | null = null;
 
   constructor(accepting = true) {
     this.accepting = accepting;
@@ -63,7 +69,12 @@ export class ConversationBridge {
     this.handlers = handlers;
     for (const resolve of this.readyWaiters) resolve();
     this.readyWaiters.clear();
-    if (this.pendingAction) {
+    if (this.held) {
+      const request = this.held;
+      this.held = null;
+      this.pendingAction = null;
+      handlers.draft(request);
+    } else if (this.pendingAction) {
       const run = this.pendingAction;
       this.pendingAction = null;
       run(handlers);
@@ -92,6 +103,8 @@ export class ConversationBridge {
 
   /** Whether a conversation is mounted to take requests; false while the AI data notice is open. */
   ready() { return this.handlers !== null; }
+  /** Whether a request waits for the AI data notice, to show up in the panel's composer once it is accepted. */
+  holding() { return this.held !== null; }
   select(id: string) { this.runOrQueue((handlers) => handlers.select(id)); }
   /** Opens a conversation with "Arquivos desta conversa" open over it. */
   showFiles(id: string) { this.runOrQueue((handlers) => handlers.showFiles(id)); }
@@ -104,12 +117,17 @@ export class ConversationBridge {
   /**
    * Starts a new conversation and sends the request as its first message. When the chat was just
    * opened from a collapsed state, waits briefly for `AgentChat` to mount and register. Returns
-   * false when no conversation can take the request (e.g. the AI data notice is still open).
+   * false when no conversation can take the request; while the AI data notice is open the request is
+   * held (`holding()`) and lands in the panel's composer, unsent, once the notice is accepted.
    */
   async start(request: NewRequest, waitIfUnmounted = false): Promise<boolean> {
     if (!this.handlers && waitIfUnmounted) await this.waitForReady();
-    if (!this.handlers) return false;
+    if (!this.handlers) {
+      if (!this.accepting) this.held = request;
+      return false;
+    }
     this.pendingAction = null;
+    this.held = null;
     await this.handlers.start(request);
     return true;
   }

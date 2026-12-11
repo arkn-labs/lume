@@ -1,13 +1,15 @@
 // Finding citation candidates and the sources that could back them. Pure code, tuned for recall:
 // it over-finds on purpose, and Jev decides which candidates are citations at all
 // (docs.typesafe.ai, pre-parsed value extraction and citation check cookbooks).
-import { lawForCitation, type CitationLaw } from './laws';
+import { articleAnchor, lawForCitation, lawIn, lawsNamedIn, NORMAS_URL, type CitationLaw } from './laws';
 
 export type CitationAnchor = 'article' | 'norm' | 'precedent' | 'case' | 'cnj';
 export type CitationSpan = { id: string; text: string; start: number; end: number; anchor: CitationAnchor; paragraph: string; law: CitationLaw | null };
 export type CitationSource = {
   id: string; kind: 'web_jurisprudence' | 'web' | 'vault';
   title: string; url?: string | null; court?: string | null; caseNumber?: string | null; text: string;
+  /** The official text of exactly the cited article, as k5_legislation_read returned it in this conversation. */
+  official?: boolean;
 };
 
 const NUMBER = String.raw`(?:n[º°o.]*\s*)?\d[\d.]*(?:\s*[ºª°])?`;
@@ -45,9 +47,11 @@ function paragraphAt(text: string, index: number) {
 
 /** Candidate spans in document order; overlapping matches collapse into the longest one. */
 export function findCitationSpans(text: string): CitationSpan[] {
+  // A link's address is not a citation: "normas.leg.br/?urn=…!art335" would read as "art335". Same length, same offsets.
+  const masked = text.replace(/\bhttps?:\/\/[^\s<>()\]]+/gi, url => ' '.repeat(url.length));
   const found: Omit<CitationSpan, 'id' | 'paragraph' | 'law'>[] = [];
   for (const [anchor, pattern] of patterns) {
-    for (const match of text.matchAll(pattern)) {
+    for (const match of masked.matchAll(pattern)) {
       // A sentence's full stop is not part of "Lei 8.245".
       const value = match[0].replace(/[\s,;.:]+$/, '');
       if (value.length < 4) continue;
@@ -65,7 +69,7 @@ export function findCitationSpans(text: string): CitationSpan[] {
     merged.push(span);
   }
   return merged.map((span, index) => ({ ...span, id: `c${index}`, paragraph: paragraphAt(text, span.start).slice(0, 1500),
-    law: span.anchor === 'article' || span.anchor === 'norm' ? lawForCitation(span.text, text, span.start) : null }));
+    law: span.anchor === 'article' || span.anchor === 'norm' ? lawForCitation(span.text, masked, span.start) : null }));
 }
 
 const fold = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
@@ -75,10 +79,18 @@ function citationNumbers(span: string) {
 }
 const CODE_TOKENS = ['lgpd', 'cpc', 'cpp', 'clt', 'cdc', 'ctn', 'eca', 'lindb', 'constituicao', 'cf', 'crfb', 'codigo civil', 'codigo penal', 'stf', 'stj', 'tst', 'tse'];
 
+/** The official text of the cited article itself, read from normas.leg.br in this conversation. */
+function officialArticle(span: string, law: CitationLaw | null, source: CitationSource, laws: Set<string>) {
+  const anchor = articleAnchor(span);
+  return Boolean(law && anchor && laws.has(law.id) && source.url?.startsWith(NORMAS_URL) && source.url.endsWith(`!${anchor}`));
+}
+
 /**
  * Sources that could be the one cited: the citation's main number appears in the source as a whole
- * number, and a code or court the citation names appears too. Further numbers (a year, a second
- * article) only rank; "Lei 8.078/90" and "Lei 8.078/1990" are the same law. Best first, at most 3.
+ * number, and a code or court the citation names appears too, by its abbreviation or as the same
+ * law ("CPC" in the citation, "Código de Processo Civil (Lei nº 13.105/2015)" in the source). Further
+ * numbers (a year, a second article) only rank; "Lei 8.078/90" and "Lei 8.078/1990" are the same
+ * law. The official text of the cited article comes first, marked `official`. Best first, at most 3.
  */
 export function candidateSources(span: string, sources: CitationSource[]) {
   // A CNJ number is one identifier; its first block alone would match unrelated numbers.
@@ -88,14 +100,18 @@ export function candidateSources(span: string, sources: CitationSource[]) {
   if (!numbers.length) return [];
   const folded = fold(span);
   const names = CODE_TOKENS.filter(token => new RegExp(`\\b${token}\\b`).test(folded));
+  const law = lawIn(span);
   const whole = (number: string, digits: string) => new RegExp(`(?<!\\d)${number}(?!\\d)`).test(digits);
   return sources.flatMap(source => {
     const haystack = fold([source.title, source.court, source.caseNumber, source.text, source.url].filter(Boolean).join(' '));
     const digits = haystack.replace(/(\d)\.(?=\d{3}\b)/g, '$1');
     if (!whole(numbers[0], digits)) return [];
     const hits = numbers.filter(number => whole(number, digits)).length;
-    const nameHits = names.filter(name => new RegExp(`\\b${name}\\b`).test(haystack)).length;
+    const laws = law ? lawsNamedIn(`${source.title}\n${source.text}`) : new Set<string>();
+    const sameLaw = Boolean(law && laws.has(law.id));
+    const nameHits = names.filter(name => new RegExp(`\\b${name}\\b`).test(haystack)).length + Number(sameLaw);
     if (names.length && !nameHits) return [];
-    return [{ source, rank: hits * 2 + nameHits }];
+    const official = officialArticle(span, law, source, laws);
+    return [{ source: official ? { ...source, official } : source, rank: hits * 2 + nameHits + (official ? 100 : 0) }];
   }).sort((a, b) => b.rank - a.rank).slice(0, 3).map(item => item.source);
 }

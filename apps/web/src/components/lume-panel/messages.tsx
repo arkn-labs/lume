@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
-import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CopyIcon, TreeStructureIcon } from "@/components/ui/icons";
+import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CheckIcon, CopyIcon, TreeStructureIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/markdown";
 import { Hint } from "@/components/ui/tooltip";
 import { SmartWorking } from "@/components/smart-options";
@@ -16,6 +16,7 @@ import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, citationName, citationRows, citationTone } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
+import { plainMarks } from "@/lib/citations/marks";
 import { CitationSummary } from "@/components/citation-summary";
 import { StatusText } from "@/components/canvas/canvas-controls";
 import { ApprovalCard } from "./approval-card";
@@ -64,17 +65,46 @@ export function UserMessage() {
   );
 }
 
+type MessageContent = ReturnType<typeof useMessageContent>;
+const useMessageContent = () => useAuiState((state) => state.message.content);
+const webSourcesOf = (content: MessageContent) => content.flatMap((part) => {
+  if (part.type !== "data" || part.name !== "web-sources") return [];
+  const parsed = webReference.array().safeParse(part.data && typeof part.data === "object" && "sources" in part.data ? part.data.sources : []);
+  return parsed.success ? parsed.data : [];
+});
+
 /** The model writes Markdown; this is what turns it into headings, lists and tables. */
 function AssistantText({ text }: { text: string }) {
   const streaming = useAuiState((state) => state.message.isLast && state.thread.isRunning);
-  const content = useAuiState((state) => state.message.content);
-  const sources = useMemo(() => content.flatMap((part) => {
-    if (part.type !== "data" || part.name !== "web-sources") return [];
-    const parsed = webReference.array().safeParse(part.data && typeof part.data === "object" && "sources" in part.data ? part.data.sources : []);
-    return parsed.success ? parsed.data : [];
-  }), [content]);
+  const content = useMessageContent();
+  const sources = useMemo(() => webSourcesOf(content), [content]);
   const prepared = useMemo(() => citationMarkdown(text, sources), [text, sources]);
   return <Markdown text={prepared} streaming={streaming} />;
+}
+
+/** Copies the answer as the screen reads it: source links in place and the verification marks in words. */
+function CopyAnswer() {
+  const content = useMessageContent();
+  const running = useAuiState((state) => state.message.isLast && state.thread.isRunning);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const text = content.flatMap((part) => part.type === "text" ? [part.text] : []).join("\n\n");
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(plainMarks(citationMarkdown(text, webSourcesOf(content)))); } catch { return; }
+    setCopied(true);
+  };
+  return <>
+    <Hint label="Copia o texto desta resposta." side="bottom">
+      <button type="button" className={actionButton} aria-label="Copiar resposta" disabled={running || !text.trim()} onClick={() => void copy()}>
+        {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+      </button>
+    </Hint>
+    <span role="status" aria-live="polite" className="sr-only">{copied ? "Resposta copiada" : ""}</span>
+  </>;
 }
 
 type JurisprudenceData = {
@@ -116,11 +146,12 @@ const CITATIONS_SHOWN = 6;
 
 /**
  * The answer's legal citations, checked against what the conversation consulted: the bar and counts
- * of all of them, then the ones the lawyer should confirm before relying on them.
+ * of all of them, then each one once, those the lawyer should confirm first and the confirmed ones
+ * with the source that confirmed them, so the counts and the list agree.
  */
 function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
   const items = useMemo(() => data?.items ?? [], [data?.items]);
-  const rows = useMemo(() => citationRows(items).filter((item) => item.status !== "verified"), [items]);
+  const rows = useMemo(() => citationRows(items), [items]);
   const [all, setAll] = useState(false);
   if (!items.length) return null;
   const shown = all ? rows : rows.slice(0, CITATIONS_SHOWN);
@@ -133,7 +164,7 @@ function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
             <span className="block min-w-0 break-words">
               <span className="block font-medium">
                 {item.href
-                  ? <a href={item.href} target="_blank" rel="noopener noreferrer" className="rounded-sm underline decoration-border-strong underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">{citationName(item)}<span className="sr-only"> (abre {item.law ? "o artigo" : "a fonte"} em nova aba)</span></a>
+                  ? <a href={item.href} target="_blank" rel="noopener noreferrer" className="rounded-sm underline decoration-border-strong underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">{citationName(item)}<span className="sr-only"> (abre {item.law || item.source?.official ? "o artigo" : "a fonte"} em nova aba)</span></a>
                   : citationName(item)}
                 {item.count > 1 && <span className="font-normal text-muted-foreground"> ({item.count} vezes)</span>}
               </span>
@@ -259,7 +290,7 @@ export function AssistantMessage() {
         </MessagePrimitive.Error>
       </div>
       <ActionBarPrimitive.Root className="-ml-1.5 mt-1 flex min-h-7 items-center gap-0.5 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><CopyIcon className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
+        <CopyAnswer />
         <Hint label="Pede à Justisia uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><ArrowsClockwiseIcon className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
       </ActionBarPrimitive.Root>
     </MessagePrimitive.Root>

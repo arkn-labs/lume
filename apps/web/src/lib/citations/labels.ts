@@ -1,6 +1,6 @@
 // Plain-text statuses for the citation check, shared by the chat and the document's comments.
 import type { CitationItem, CitationStatus } from './verdict';
-import { lawHref, type CitationLaw } from './laws';
+import { lawHref, lawIn, type CitationLaw } from './laws';
 
 export const citationStatusLabel: Record<CitationStatus, string> = {
   verified: 'Confere com a fonte consultada',
@@ -11,6 +11,8 @@ export const citationStatusLabel: Record<CitationStatus, string> = {
 };
 export const citationKindLabel = { statute: 'Norma', precedent: 'Precedente' } as const;
 export const citationLabel = (item: CitationItem) => item.source?.hasContent === false ? 'Link disponível; conteúdo não conferido'
+  // The answer's own "[conferido]": the article's official text was read in this conversation.
+  : item.status === 'verified' && item.source?.official ? (item.confidence === null ? 'Conferida no texto oficial' : 'Confere com o texto oficial')
   // Nothing consulted backs it, but the official text is one click away.
   : item.status === 'no_source' && item.law ? 'Não conferida; leia o artigo no texto oficial'
   : citationStatusLabel[item.status];
@@ -49,29 +51,68 @@ export function citationCounts(items: CitationItem[]) {
 export const sourceHref = (url: string | null | undefined) => url && /^https?:\/\//i.test(url) ? url : null;
 
 const severity: Record<CitationStatus, number> = { contradicted: 0, no_source: 1, weak: 2, unchecked: 3, verified: 4 };
-const sameCitation = (text: string) => text.toLowerCase().replace(/[°ª]/g, 'º').replace(/\s+/g, ' ').trim();
+
+const plainText = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** "art. 335 do CPC", "Art. 335, CPC", "artigo 335 do Código de Processo Civil": the articles and their parts, without spelling. */
+function provision(text: string) {
+  const plain = plainText(text);
+  const opening = /\b(?:arts?\.?|artigos?)\s*(?=\d)/.exec(plain);
+  if (!opening) return null;
+  let rest = plain.slice(opening.index + opening[0].length);
+  let articles = '';
+  for (;;) {
+    const article = /^(\d[\d.]*\d|\d)(?:\s*[-–]\s*([a-z])(?![a-z]))?\s*[ºª°]?/.exec(rest);
+    if (!article) break;
+    articles += article[1]!.replace(/\./g, '').replace(/^0+(?=\d)/, '') + (article[2] ? `-${article[2]}` : '');
+    rest = rest.slice(article[0].length);
+    const joint = /^\s*(e|ou|a|ao|ate)\s+(?=\d)/.exec(rest);
+    if (!joint) break;
+    articles += joint[1] === 'e' || joint[1] === 'ou' ? ',' : '~';
+    rest = rest.slice(joint[0].length);
+  }
+  // The parts named before the law: "§ 1º", "parágrafo único", "IV", "alínea b". "caput" is the article itself.
+  const own = rest.split(/\b(?:d[oa]s?|n[oa]s?|lei|codigo|constituicao)\b/)[0]!;
+  const parts = [...own.matchAll(/§+\s*(\d+)|(?:paragrafo|par\.)\s*unico|\b([ivx]+)\b|\bal(?:inea|\.)\s*["“']?([a-z])\b/g)]
+    .map(part => part[1] ? `p${part[1]}` : part[2] ? part[2] : part[3] ? `al${part[3]}` : 'pu');
+  return `${articles}|${parts.join(',')}`;
+}
+
+/** One key per provision, however the answer wrote it: article, law (by name or abbreviation), spacing, case and "art."/"artigo". */
+export function citationKey({ text, law }: Pick<CitationItem, 'text' | 'law'>) {
+  const lawId = law?.id ?? lawIn(text)?.id ?? '';
+  const article = provision(text);
+  if (article) return `art:${lawId}:${article}`;
+  // A law cited whole: "Lei 8.078/90" and "Lei nº 8.078/1990" are the same law.
+  if (lawId && lawIn(text)) return `law:${lawId}`;
+  return `text:${plainText(text).replace(/\bn[º°o.]*\s*(?=\d)/g, '').replace(/(\d)\.(?=\d)/g, '$1').replace(/\b(?:d[oae]s?|n[oa]s?)\b/g, '').replace(/[^a-z0-9/]+/g, '')}`;
+}
 
 export type CitationEntry = CitationItem & { count: number; href: string | null };
 export type CitationGroup = { law: CitationLaw | null; items: CitationEntry[] };
 
 /**
- * The citations to review, one per law in the order the answer first cites it, each citation once
- * with how often it appears and the worst status it got. `href` opens the official text at the
- * article, or the source the Lume consulted.
+ * The citations to review, one per law in the order the answer first cites it, each provision once
+ * (`citationKey`) with how often it appears and the worst status it got. `href` opens the official
+ * text the answer read, else the official text at the article, else the source the Lume consulted.
  */
 export function citationGroups(items: CitationItem[]): CitationGroup[] {
   const groups = new Map<string, CitationGroup>();
+  const keys = new Map<CitationEntry, string>();
   for (const item of items) {
-    const law = item.law ?? null;
+    const law = item.law ?? lawIn(item.text);
     const group = groups.get(law?.id ?? '') ?? { law, items: [] };
     groups.set(law?.id ?? '', group);
-    const same = group.items.find(entry => sameCitation(entry.text) === sameCitation(item.text));
+    const key = citationKey({ text: item.text, law });
+    const same = group.items.find(entry => keys.get(entry) === key);
     if (same) {
       same.count++;
-      if (severity[item.status] < severity[same.status]) Object.assign(same, { ...item, count: same.count, href: same.href });
+      if (severity[item.status] < severity[same.status]) Object.assign(same, { ...item, law: same.law, count: same.count, href: same.href });
       continue;
     }
-    group.items.push({ ...item, count: 1, href: law ? lawHref(law, item.text) : sourceHref(item.source?.url) });
+    const entry = { ...item, law, count: 1, href: (item.source?.official && sourceHref(item.source.url)) || (law ? lawHref(law, item.text) : sourceHref(item.source?.url)) };
+    keys.set(entry, key);
+    group.items.push(entry);
   }
   // Citations without a known law (precedents, unnamed norms) close the list.
   return [...groups.values()].sort((a, b) => Number(!a.law) - Number(!b.law));

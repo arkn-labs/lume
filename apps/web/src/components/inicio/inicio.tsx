@@ -4,7 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { CaseScopeControl } from '@/components/lume-panel/case-scope';
 import { PermissionModeControl } from '@/components/lume-panel/permission-mode';
 import { useCanvasActive } from '@/components/lume/canvas-host';
-import { useConversationBridge } from '@/components/lume/conversation-bridge';
+import { useConversationBridge, useConversationList } from '@/components/lume/conversation-bridge';
 import { useLumeState } from '@/components/lume/workspace-context';
 import { HorizonBackdrop } from '@/components/shell/horizon-backdrop';
 import { CanvasMeta, useShell } from '@/components/shell/shell-context';
@@ -41,17 +41,22 @@ export function Inicio({
   const active = useCanvasActive();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  // Re-reads the bridge when the panel's conversation mounts, which is when a held request leaves for it.
+  useConversationList();
+  const holding = Boolean(bridge?.holding());
 
   const requested = useSyncExternalStore(subscribeNewRequest, newRequestSerial, serverNewRequestSerial);
 
   // The conversation opens docked on the right (`floating`) beside Início with the request in it,
   // while the new conversation is created behind it; a failure folds it back so the text and reason stay here.
+  // Before the AI data notice is accepted, the panel shows the notice and keeps the request for its composer.
   async function send(text: string, mentions: ChatMention[], files: File[]) {
     setBusy(true);
     setFailure('');
     shell?.setPanelMode('floating');
     try {
       if (!(await bridge?.start({ text, mentions, files }, true))) {
+        if (bridge?.holding()) return true;
         setFailure('Leia e aceite o aviso sobre os dados no painel da Justisia para começar.');
         return false;
       }
@@ -110,6 +115,9 @@ export function Inicio({
                 {failure}
               </p>
             )}
+            <p role="status" className="px-1 text-[13px] text-white/85 drop-shadow-[0_1px_6px_rgba(10,32,68,0.45)] empty:hidden dark:text-muted-foreground dark:drop-shadow-none">
+              {holding ? 'Seu pedido está guardado no painel da Justisia. Leia o aviso sobre os dados e ele aparece lá, pronto para enviar.' : ''}
+            </p>
           </div>
         </section>
 

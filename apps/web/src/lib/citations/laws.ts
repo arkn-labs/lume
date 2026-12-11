@@ -82,13 +82,31 @@ export function lawForCitation(citation: string, text: string, start: number): C
   return named.size === 1 ? plain(LAWS.find(law => named.has(law.id))!) : null;
 }
 
-/** The official text at the article; normas.leg.br uses "!art5", while Planalto uses "#art5". */
-export function lawHref(law: CitationLaw, citation: string): string {
+/** Every law a text names, by id: a source titled "Código de Processo Civil (Lei nº 13.105/2015)" names the CPC. */
+export function lawsNamedIn(text: string): Set<string> {
+  const ids = new Set(LAWS.filter(law => law.pattern.test(text)).map(law => law.id));
+  for (const match of text.matchAll(NAMED_NORM)) {
+    const law = namedFederalNorm(match);
+    if (law) ids.add(law.id);
+  }
+  return ids;
+}
+
+/** The anchor of the first article a citation names, as both official sources write it: "art. 980-A" is "art980-1". */
+export function articleAnchor(citation: string): string | null {
   const article = /\barts?\.?\s*(\d[\d.]*(?:\s*[-–]\s*[A-Za-z])?)|\bartigos?\s+(\d[\d.]*(?:\s*[-–]\s*[A-Za-z])?)/i.exec(citation);
   const value = article?.[1] ?? article?.[2];
   const match = value ? /^(\d[\d.]*)(?:\s*[-–]\s*([A-Za-z]))?/.exec(value) : null;
-  if (!match) return law.url;
-  const digits = match[1]!.replace(/\./g, '');
+  if (!match) return null;
+  const digits = match[1]!.replace(/\./g, '').replace(/^0+(?=\d)/, '');
   const suffix = match[2] ? `-${match[2].toUpperCase().charCodeAt(0) - 64}` : '';
-  return `${law.url}${law.url.startsWith('https://normas.leg.br/') ? '!' : '#'}art${digits}${suffix}`;
+  return `art${digits}${suffix}`;
+}
+
+export const NORMAS_URL = 'https://normas.leg.br/';
+
+/** The official text at the article; normas.leg.br uses "!art5", while Planalto uses "#art5". */
+export function lawHref(law: CitationLaw, citation: string): string {
+  const anchor = articleAnchor(citation);
+  return anchor ? `${law.url}${law.url.startsWith(NORMAS_URL) ? '!' : '#'}${anchor}` : law.url;
 }

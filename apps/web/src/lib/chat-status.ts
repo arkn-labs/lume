@@ -65,6 +65,8 @@ const places: ReadonlyArray<readonly [prefix: string, place: string, module: Too
 ];
 
 const placeOf = (name: string) => places.find(([prefix]) => name.startsWith(prefix));
+/** Where a tool works, in words ("o Cofre", "a Pesquisa"); null when its name names no module. */
+export const toolPlace = (name: string) => placeOf(name)?.[1] ?? null;
 
 /** The line shown while a tool runs: "Consultando o Cofre…", "Atualizando a Agenda…". */
 export function toolStatus(name: string, effect: 'read' | 'write' | undefined): string {

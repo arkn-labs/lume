@@ -9,7 +9,7 @@ import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/chat-scope';
 import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
-import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, ThreadPrimitive, useAui } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
 import { ArrowDownIcon, ArrowLeftIcon, CaretDownIcon, ChatsIcon, CircleNotchIcon, PlusIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -158,11 +158,25 @@ function StartingThread({ text }: { text: string }) {
   </div>;
 }
 
-function LumeThread({ tools, quiet = false }: { tools: ComposerToolsProps; quiet?: boolean }) {
+/** Writes a held request into the composer once, for the person to review and send. */
+function ComposerDraft({ text, onTaken }: { text: string; onTaken: () => void }) {
+  const aui = useAui();
+  const taken = useRef(false);
+  useLayoutEffect(() => {
+    if (taken.current) return;
+    taken.current = true;
+    if (!aui.composer().getState().text.trim()) aui.composer().setText(text);
+    onTaken();
+  }, [aui, text, onTaken]);
+  return null;
+}
+
+function LumeThread({ tools, quiet = false, draft, onDraftTaken }: { tools: ComposerToolsProps; quiet?: boolean; draft?: string; onDraftTaken?: () => void }) {
   const [away, setAway] = useState(false);
   const { resource } = useLumeState();
   const subject = resourceSubject(resource);
   return <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
+    {draft && onDraftTaken && <ComposerDraft text={draft} onTaken={onDraftTaken} />}
     <ThreadPrimitive.Viewport data-chat-viewport className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain" turnAnchor="bottom" onScroll={event => {
       const el = event.currentTarget;
       setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
@@ -193,13 +207,16 @@ function citedReferences(messages: UIMessage[]): ChatMention[] {
   return [...cited.values()];
 }
 
-function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost, firstMessage, onFirstMessageSent, onReferences }: {
+function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost, firstMessage, onFirstMessageSent, draft, onDraftTaken, onReferences }: {
   conversationId: string;
   /** The references the conversation's messages cite, for "Arquivos desta conversa". */
   onReferences?: (references: ChatMention[]) => void;
   /** A request started outside the panel (Início), sent once the new conversation is ready. */
   firstMessage?: string;
   onFirstMessageSent?: () => void;
+  /** A request held behind the AI data notice, written into the composer once the conversation is ready. */
+  draft?: string;
+  onDraftTaken?: () => void;
   identityKey: string;
   messages: UIMessage[];
   onFilesSent: (ids: string[]) => void;
@@ -462,7 +479,8 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
           </div>
         </div>
       )}
-      <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} quiet={fresh} /></AssistantRuntimeProvider>
+      <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} quiet={fresh}
+        draft={!reconnecting && chat.status === 'ready' ? draft : undefined} onDraftTaken={onDraftTaken} /></AssistantRuntimeProvider>
     </ApprovalDecisionsContext.Provider>
     </SharedProposalContext.Provider>
   </WorkingContext.Provider></ConversationIdContext.Provider>;
@@ -489,6 +507,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const sendNavigation = useRef<{ conversationId: string; navigation: number } | undefined>(undefined);
   // Início's request waits here until its new conversation is mounted and can send.
   const [firstMessage, setFirstMessage] = useState<{ conversationId: string; text: string } | null>(null);
+  // The request held behind the AI data notice waits in its new conversation's composer.
+  const [draft, setDraft] = useState<{ conversationId: string; text: string } | null>(null);
+  const takeDraft = () => setDraft(null);
   // The request on screen while its conversation is created.
   const [starting, setStarting] = useState<string | null>(null);
   // "Arquivos desta conversa": open or not, refreshed when a turn ends, and the references cited.
@@ -787,6 +808,17 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         throw cause;
       } finally { setStarting(null); }
     },
+    draft({ text, mentions, files = [] }) {
+      // Like `start`, the new conversation is the one on screen; the request waits unsent in its composer.
+      pendingFirst.current = true;
+      writeListOpen(false);
+      void (async () => {
+        const conversation = await createConversation();
+        if (mentions.length) setDraftMentions(current => ({ ...current, [conversation.id]: mentions.slice(0, MAX_CHAT_MENTIONS) }));
+        setDraft({ conversationId: conversation.id, text });
+        if (files.length) await storeFiles(conversation.id, [...files], 0);
+      })().catch(cause => { pendingFirst.current = false; setError(chatErrorMessage(cause)); });
+    },
   }), [bridge, createConversation, renameConversation, storeFiles]);
 
   return (
@@ -880,6 +912,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 onAccessLost={loseAccess}
                 firstMessage={firstMessage?.conversationId === selectedId ? firstMessage.text : undefined}
                 onFirstMessageSent={() => setFirstMessage(null)}
+                draft={draft?.conversationId === selectedId ? draft.text : undefined}
+                onDraftTaken={takeDraft}
               />
             ) : (
               <div className="grid flex-1 place-items-center px-6 text-center text-sm text-subtle-foreground">Nenhuma conversa disponível.</div>
