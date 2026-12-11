@@ -315,7 +315,8 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
 
   const crumb = !view ? '' : view.kind === 'messages' ? 'Mensagens' : view.kind === 'upload' ? 'Enviar ao escritório'
     : view.kind === 'charge' ? `Parcela ${(found as Charge).number}` : (found as { title: string }).title;
-  const wide = view?.kind === 'signature';
+  // The list uses the width of a screen: what waits on the left, the ways to reach the office beside it.
+  const wide = !view || view.kind === 'signature';
   const [lead, ...waiting] = todo;
 
   return <PaperFrame width={wide ? 'wide' : 'narrow'} home="/client" title={view || !accesses.length ? (officeName || 'Portal do cliente') : undefined}
@@ -373,7 +374,8 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
         <Button variant="outline" onClick={reload}>Tentar novamente</Button>
       </div>
       : !ready ? <Loading />
-      : <>
+      : <div className="grid min-w-0 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="grid min-w-0 content-start gap-10 md:gap-12">
         <section aria-labelledby="para-voce" className="grid min-w-0 gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 id="para-voce" ref={listHeading} tabIndex={-1} className={sectionTitle}>Para você</h2>
@@ -382,16 +384,21 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
           {lead ? <Lead row={lead} accessId={accessId} onOpen={openFromLink} />
             : <p className="flex items-center gap-2.5 py-2 text-[15px]"><CheckCircleIcon aria-hidden="true" className="size-5 shrink-0 text-success" weight="fill" />Nada pendente com o escritório agora.</p>}
           {waiting.length > 0 && rowList('todo', waiting, 50)}
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button variant="outline" onClick={() => open({ kind: 'messages' })}><ChatCircleIcon aria-hidden="true" className="size-4" />Mensagens</Button>
-            <Button variant="outline" onClick={() => open({ kind: 'upload' })}><UploadSimpleIcon aria-hidden="true" className="size-4" />Enviar arquivo</Button>
-          </div>
         </section>
         {section('assinados', 'Assinados', signed, 5)}
         {section('do-escritorio', 'Do escritório', office, 5)}
         {section('enviados', 'Enviados por você', mine, 3)}
-        {!todo.length && !office.length && !signed.length && !mine.length && <p className="-mt-4 max-w-[52ch] text-[15px] text-muted-foreground md:-mt-8">Quando o escritório enviar algo, aparece aqui.</p>}
-      </>}
+        {!todo.length && !office.length && !signed.length && !mine.length && <p className="-mt-4 max-w-[52ch] text-[15px] text-muted-foreground md:-mt-6">Quando o escritório enviar algo, aparece aqui.</p>}
+        </div>
+        <aside aria-labelledby="portal-office" className="flex min-w-0 flex-col gap-3 lg:border-l lg:border-border lg:pl-8">
+          <h2 id="portal-office" className={sectionTitle}>Fale com o escritório</h2>
+          <Button variant="outline" className="justify-start" onClick={() => open({ kind: 'messages' })}>
+            <ChatCircleIcon aria-hidden="true" className="size-4" />Mensagens
+            {work && work.unreadMessages > 0 && <span className="ml-auto text-[12.5px] font-medium text-brand-ink tabular-nums">{work.unreadMessages === 1 ? '1 nova' : `${work.unreadMessages} novas`}</span>}
+          </Button>
+          <Button variant="outline" className="justify-start" onClick={() => open({ kind: 'upload' })}><UploadSimpleIcon aria-hidden="true" className="size-4" />Enviar arquivo</Button>
+        </aside>
+      </div>}
     </div>}
   </PaperFrame>;
 }

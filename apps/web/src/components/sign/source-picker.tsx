@@ -131,21 +131,13 @@ export function SourcePicker({ clientId, cases, uploadCaseId, chosen, onChoose, 
   const listId = `${id}-list`;
   const showFilters = filters.length > 1;
   return <div className="flex min-w-0 flex-col gap-4">
-    <div className="flex flex-wrap items-center gap-1.5">
-      <div role="group" aria-label="De onde vem o PDF" className="flex min-w-0 flex-wrap gap-1.5">
-        {sourceKinds.map(([value, label]) => <Chip key={value} pressed={kind === value} disabled={disabled} onClick={() => changeKind(value)}>{label}</Chip>)}
-      </div>
-      <Button type="button" variant="outline" className="md:ml-auto" disabled={disabled || uploading !== null} onClick={() => fileInput.current?.click()}>
-        {uploading ? <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <UploadSimpleIcon aria-hidden="true" />}
-        {uploading ? 'Enviando o PDF…' : 'Enviar do computador'}
-      </Button>
-      <input ref={fileInput} type="file" accept="application/pdf,.pdf" hidden tabIndex={-1}
-        onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
+    <div role="group" aria-label="De onde vem o PDF" className="flex min-w-0 flex-wrap gap-1.5">
+      {sourceKinds.map(([value, label]) => <Chip key={value} pressed={kind === value} disabled={disabled} onClick={() => changeKind(value)}>{label}</Chip>)}
     </div>
     {uploadError && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{uploadError}</p>}
 
     <div className="flex flex-wrap items-center gap-2">
-      <label className="flex h-11 min-w-0 flex-1 basis-60 items-center gap-2 rounded-full border border-input bg-background px-4 text-muted-foreground focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 md:h-9">
+      <label className="flex h-11 min-w-0 flex-1 basis-60 items-center gap-2 rounded-[7px] border border-input bg-background px-3 text-muted-foreground focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 md:h-9">
         <MagnifyingGlassIcon aria-hidden="true" className="size-4 shrink-0" />
         <input type="search" role="combobox" aria-expanded aria-controls={listId} aria-autocomplete="list" aria-label="Procurar pelo nome"
           aria-activedescendant={active >= 0 ? `${id}-option-${active}` : undefined} placeholder="Procurar pelo nome" value={text} disabled={disabled}
@@ -153,6 +145,12 @@ export function SourcePicker({ clientId, cases, uploadCaseId, chosen, onChoose, 
           className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground md:text-[13.5px]" />
       </label>
       {showFilters && <FilterMenu label="Caso" quiet showChoice value={filter} options={filters} onChange={setFilter} />}
+      <Button type="button" variant="outline" className="max-sm:w-full" disabled={disabled || uploading !== null} onClick={() => fileInput.current?.click()}>
+        {uploading ? <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <UploadSimpleIcon aria-hidden="true" />}
+        {uploading ? 'Enviando o PDF…' : 'Enviar do computador'}
+      </Button>
+      <input ref={fileInput} type="file" accept="application/pdf,.pdf" hidden tabIndex={-1}
+        onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
     </div>
 
     <div className="flex min-w-0 flex-col gap-2">
