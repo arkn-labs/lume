@@ -161,9 +161,9 @@ function SignIn({ invite, email: initialEmail, next, officeName }: Extract<Props
       <fieldset disabled={pending} className="grid min-w-0 gap-4">
         {step !== 'code' && <Field label="E-mail">{id => <Input id={id} className={fieldClass} name="email" type="email" required maxLength={254} autoComplete="email" autoFocus={step === 'email' && !initialEmail} value={email} onChange={event => setEmail(event.target.value)} />}</Field>}
         {step === 'code' && <Field label="Código">{id => <Input ref={codeRef} id={id} className={cn(fieldClass, 'font-mono tracking-[0.3em] md:text-[17px] text-[17px]')} name="code"
-          inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required aria-invalid={error ? true : undefined} value={code}
+          inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required aria-invalid={error ? true : undefined} value={code}
           onChange={event => {
-            // Pasting "123 456" or "123-456" keeps the digits.
+            // Pasting "123 456" or "123-456" keeps the digits; a maxLength here would cut the paste before this runs.
             const digits = event.target.value.replace(/\D/g, '').slice(0, 6);
             setCode(digits);
             if (digits.length === 6 && !needsTerms && !pending) void signInWithCode(digits);

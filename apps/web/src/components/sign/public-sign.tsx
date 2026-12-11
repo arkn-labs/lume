@@ -122,7 +122,7 @@ function CodeStep({ envelope, call, siteKey, notice, onVerified }: {
     footer={<p className="flex items-start gap-2 text-[14px]"><EnvelopeSimpleIcon className="mt-0.5 size-4 shrink-0" />O código vai para o e-mail que recebeu este link.</p>}>
     <div className="grid gap-5">
       <div className="grid gap-1.5">
-        <p className="break-words text-[18px] leading-snug tracking-[-0.01em]">{envelope.title}</p>
+        <p className="[overflow-wrap:anywhere] text-[18px] leading-snug tracking-[-0.01em]">{envelope.title}</p>
         {deadline && <p className={cn('text-[13.5px]', deadline.tone)}>{deadline.text}</p>}
       </div>
       {!sent ? <div className="grid gap-4">
@@ -133,7 +133,7 @@ function CodeStep({ envelope, call, siteKey, notice, onVerified }: {
       </div>
         : <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void verify(code); }} noValidate>
           <label htmlFor="sign-code" className="text-[14px] text-muted-foreground">Digite os 6 números do e-mail</label>
-          <input ref={input} id="sign-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6}
+          <input ref={input} id="sign-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*"
             aria-invalid={Boolean(error) || undefined} aria-describedby={error ? 'sign-code-error' : undefined} disabled={pending === 'verify'}
             className="h-14 w-full rounded-full border border-input bg-background px-5 text-center font-mono text-[26px] tracking-[0.5em] tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             value={code}

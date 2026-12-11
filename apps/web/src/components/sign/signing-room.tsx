@@ -311,7 +311,7 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
     <p className="sr-only" aria-live="polite">{progressText}</p>
     <header className="grid min-w-0 gap-3 lg:col-start-2 lg:row-start-1">
       {eyebrow && <p className="truncate text-[13px] text-muted-foreground">{eyebrow}</p>}
-      <h2 id="sign-room-title" ref={headingRef} tabIndex={-1} className="break-words text-[26px] leading-tight font-normal tracking-[-0.02em] text-balance outline-none md:text-[30px]">{title}</h2>
+      <h2 id="sign-room-title" ref={headingRef} tabIndex={-1} className="[overflow-wrap:anywhere] text-[26px] leading-tight font-normal tracking-[-0.02em] text-balance outline-none md:text-[30px]">{title}</h2>
       {deadline && <p className={cn('text-[13.5px]', deadline.tone)}>{deadline.text}</p>}
       {!noSignature && <div className="mt-2 grid gap-2 lg:hidden">{progress}</div>}
     </header>

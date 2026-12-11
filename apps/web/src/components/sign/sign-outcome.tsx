@@ -64,7 +64,7 @@ export function SignedScreen({ title, state, signedAt, downloads, emailNote, hea
       <h2 id="signed-title" ref={headingRef} tabIndex={-1} className="text-[30px] leading-tight font-normal tracking-[-0.02em] text-success-ink outline-none md:text-[36px]">
         {sealed ? 'Documento assinado e selado' : 'Documento assinado'}
       </h2>
-      <p className="break-words text-[17px]">{title}</p>
+      <p className="[overflow-wrap:anywhere] text-[17px]">{title}</p>
       {signedAt && <p className="text-[14px] text-muted-foreground tabular-nums">{new Date(signedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>}
     </div>
     <EnvelopeTrack signed sealed={sealed} sealing={state === 'sealing'} />
@@ -102,7 +102,7 @@ export function ClosedScreen({ kind, title, headingRef, children }: { kind: Clos
   return <div className="grid min-w-0 justify-items-start gap-4">
     <Icon aria-hidden="true" className={cn('size-10', copy.tone)} />
     <h2 ref={headingRef} tabIndex={-1} className={cn('text-[28px] leading-tight font-normal tracking-[-0.02em] outline-none md:text-[32px]', copy.tone === 'text-muted-foreground' ? 'text-foreground' : copy.tone)}>{copy.title}</h2>
-    {title && <p className="break-words text-[17px]">{title}</p>}
+    {title && <p className="[overflow-wrap:anywhere] text-[17px]">{title}</p>}
     <p className="max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">{copy.line}</p>
     {children}
   </div>;
