@@ -12,6 +12,7 @@ import type { CaseTask } from "@/lib/case-tasks/contracts";
 import { cn } from "@/lib/utils";
 import { CasePortal } from "@/components/client-portal/case-portal";
 import { asideTasks } from "./case-page-model";
+import { CaseMeetings } from "./case-meetings";
 
 type Person = { id: string; name: string; avatarVersion?: string | null };
 type People = { owner: Person | null; participants: Person[] };
@@ -46,7 +47,8 @@ function More({ total, open, onToggle }: { total: number; open: boolean; onToggl
 
 /**
  * The case's quiet column: Tarefas (progress over all the case's tasks, then the open ones without a
- * date and the latest done, a checkbox completes or reopens), Pessoas (who works on the case) and,
+ * date and the latest done, a checkbox completes or reopens), Reuniões (the case's coming meetings,
+ * shared with the Agenda), Pessoas (who works on the case) and,
  * when the case has a client, Com o cliente (what goes through the client's portal for this case).
  * Each "+" opens the existing flow: a task, or the share dialog. Prazos has its own line above the tabs.
  */
@@ -132,6 +134,8 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
         {lists && <More total={lists.todo.length} open={allTodo} onToggle={() => setAllTodo(value => !value)} />}
         {failure && <p role="alert" className="text-[13px] text-destructive">{failure}</p>}
       </AsideSection>
+
+      <CaseMeetings caseId={caseId} section={props => <AsideSection {...props} />} />
 
       <AsideSection title="Pessoas" addLabel="Adicionar pessoa ao caso" add={onShare}>
         {people.error ? <Failure error={people.error} retry={() => void people.load()} />

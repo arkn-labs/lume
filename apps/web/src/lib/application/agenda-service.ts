@@ -7,8 +7,15 @@ import { activityData, activityDto, crmClientDto, type CrmClient } from '@/lib/c
 import { agendaEventStatement } from '@/lib/notifications/events';
 import type { WorkspaceContext } from './context';
 
-const clientColumns = 'id, name, email, phone, notes, stage, address_line AS addressLine, city, state, postal_code AS postalCode, legal_areas AS legalAreas, version, created_at AS createdAt, updated_at AS updatedAt';
-const activityColumns = 'id, kind, title, notes, status, due_on AS dueOn, starts_at AS startsAt, ends_at AS endsAt, client_id AS clientId, case_id AS caseId, assignee_id AS assigneeId, version, created_at AS createdAt, updated_at AS updatedAt';
+const clientColumns = 'id, name, email, phone, document, notes, stage, address_line AS addressLine, city, state, postal_code AS postalCode, legal_areas AS legalAreas, version, created_at AS createdAt, updated_at AS updatedAt';
+const activityColumns = "id, kind, title, notes, status, due_on AS dueOn, starts_at AS startsAt, ends_at AS endsAt, location, client_id AS clientId, case_id AS caseId, assignee_id AS assigneeId, visibility='case' AS shared, version, created_at AS createdAt, updated_at AS updatedAt";
+/**
+ * The person's Agenda holds the office's own activities and the tasks shared on its cases, the same
+ * rows the case shows. A model reads shared tasks through the case's own capabilities, which apply the
+ * case's admission and content rules, so it keeps seeing the office's own activities here.
+ */
+const agendaScope = (context: WorkspaceContext) => context.invocation ? "visibility='personal'"
+  : "(visibility='personal' OR EXISTS(SELECT 1 FROM vault_case c WHERE c.id=agenda_activity.case_id AND c.office_id=agenda_activity.office_id AND c.deleted_at IS NULL))";
 const missing = () => new CapabilityError('NOT_FOUND', 'Registro não encontrado neste escritório.');
 const conflict = () => new CapabilityError('CONFLICT', 'Este registro mudou. Atualize a página e tente novamente.');
 const mutationToken = (context: WorkspaceContext) => context.agendaConfirmation
@@ -42,7 +49,7 @@ export async function getClient(context: WorkspaceContext, input: Input<'k5_crm_
 export async function listClients(context: WorkspaceContext, input: Input<'k5_crm_list_clients'>) {
   const where = ['office_id=?'];
   const params: unknown[] = [context.officeId];
-  if (input.query) { where.push('strpos(lower(name), lower(?))>0'); params.push(input.query); }
+  if (input.query) { where.push('strpos(lume_fold(name), lume_fold(?))>0'); params.push(input.query); }
   if (input.stage) { where.push('stage=?'); params.push(input.stage); }
   if (input.legalArea) { where.push('?=ANY(legal_areas)'); params.push(input.legalArea); }
   if (input.caseId) { where.push('id IN (SELECT client_id FROM crm_client_case WHERE office_id=? AND case_id=?)'); params.push(context.officeId, input.caseId); }
@@ -61,10 +68,10 @@ async function saveClient(context: WorkspaceContext, value: Omit<CrmClient, 'cre
   const profile = [value.addressLine || null, value.city || null, value.state, value.postalCode || null, [...new Set(value.legalAreas)].sort()];
   // Both the primary key and office-scoped identity can conflict during a concurrent retry.
   const write = creating
-    ? database.prepare('INSERT INTO crm_client(id,office_id,name,email,phone,notes,stage,address_line,city,state,postal_code,legal_areas,version,created_at,updated_at,mutation_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?) ON CONFLICT DO NOTHING')
-      .bind(value.id, context.officeId, value.name, value.email || null, value.phone || null, value.notes, value.stage, ...profile, now, now, token)
-    : database.prepare('UPDATE crm_client SET name=?,email=?,phone=?,notes=?,stage=?,address_line=?,city=?,state=?,postal_code=?,legal_areas=?,version=version+1,updated_at=?,mutation_token=? WHERE id=? AND office_id=? AND version=?')
-      .bind(value.name, value.email || null, value.phone || null, value.notes, value.stage, ...profile, now, token, value.id, context.officeId, value.version);
+    ? database.prepare('INSERT INTO crm_client(id,office_id,name,email,phone,document,notes,stage,address_line,city,state,postal_code,legal_areas,version,created_at,updated_at,mutation_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?) ON CONFLICT DO NOTHING')
+      .bind(value.id, context.officeId, value.name, value.email || null, value.phone || null, value.document || null, value.notes, value.stage, ...profile, now, now, token)
+    : database.prepare('UPDATE crm_client SET name=?,email=?,phone=?,document=?,notes=?,stage=?,address_line=?,city=?,state=?,postal_code=?,legal_areas=?,version=version+1,updated_at=?,mutation_token=? WHERE id=? AND office_id=? AND version=?')
+      .bind(value.name, value.email || null, value.phone || null, value.document || null, value.notes, value.stage, ...profile, now, token, value.id, context.officeId, value.version);
   // Every association write is gated by the successful compare-and-swap in the same batch.
   const guard = 'EXISTS(SELECT 1 FROM crm_client WHERE id=? AND office_id=? AND mutation_token=?)';
   const results = await database.batch([
@@ -77,7 +84,7 @@ async function saveClient(context: WorkspaceContext, value: Omit<CrmClient, 'cre
     if (!creating) throw conflict();
     const existing = result.client;
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-    if (existing.name !== value.name || existing.email !== (value.email || null) || existing.phone !== (value.phone || null) || existing.notes !== value.notes || existing.stage !== value.stage
+    if (existing.name !== value.name || existing.email !== (value.email || null) || existing.phone !== (value.phone || null) || existing.document !== (value.document || null) || existing.notes !== value.notes || existing.stage !== value.stage
       || !same([existing.addressLine, existing.city, existing.state, existing.postalCode, [...existing.legalAreas].sort()], profile)
       || !same([...existing.caseIds].sort(), [...caseIds].sort())) throw conflict();
   }
@@ -98,7 +105,7 @@ export async function listMembers(context: WorkspaceContext) {
 }
 
 export async function getActivity(context: WorkspaceContext, input: Input<'k5_agenda_get_activity'>) {
-  const row = await database.prepare(`SELECT ${activityColumns} FROM agenda_activity WHERE office_id=? AND id=? AND visibility='personal'`).get(context.officeId, input.activityId);
+  const row = await database.prepare(`SELECT ${activityColumns} FROM agenda_activity WHERE office_id=? AND id=? AND ${agendaScope(context)}`).get(context.officeId, input.activityId);
   if (!row) throw missing();
   const delegation = await database.prepare('SELECT conversation_id FROM agenda_delegation WHERE activity_id=? AND office_id=? AND user_id=?').get<{ conversation_id: string }>(input.activityId, context.officeId, context.userId);
   return { activity: activityDto.parse({ ...row, ...(delegation ? { agentConversationId: delegation.conversation_id } : {}) }) };
@@ -107,12 +114,12 @@ export async function getActivity(context: WorkspaceContext, input: Input<'k5_ag
 export async function listActivities(context: WorkspaceContext, input: Input<'k5_agenda_list_activities'>) {
   input = { ...input, from: input.from ? new Date(input.from).toISOString() : undefined, to: input.to ? new Date(input.to).toISOString() : undefined };
   if ((input.from && input.to && input.from >= input.to) || (input.dueFrom && input.dueTo && input.dueFrom > input.dueTo)) throw new CapabilityError('INVALID', 'O fim do período deve ser posterior ao início.');
-  const where = ["office_id=?", "visibility='personal'"];
+  const where = ["office_id=?", agendaScope(context)];
   const params: unknown[] = [context.officeId];
   for (const [field, value] of [['kind', input.kind], ['status', input.status], ['client_id', input.clientId], ['case_id', input.caseId], ['assignee_id', input.assigneeId]] as const) {
     if (value) { where.push(`${field}=?`); params.push(value); }
   }
-  if (input.query) { where.push('strpos(lower(title),lower(?))>0'); params.push(input.query); }
+  if (input.query) { where.push('strpos(lume_fold(title),lume_fold(?))>0'); params.push(input.query); }
   if (input.openOnly) where.push("status IN ('pending','in_progress')");
   const task: string[] = []; const meeting: string[] = []; const dates: unknown[] = [];
   if (input.dueFrom) { task.push('due_on>=?'); dates.push(input.dueFrom); }
@@ -135,6 +142,7 @@ export async function createActivity(context: WorkspaceContext, input: Input<'k5
   const value = activityData.parse(input);
   value.startsAt = value.startsAt ? new Date(value.startsAt).toISOString() : null;
   value.endsAt = value.endsAt ? new Date(value.endsAt).toISOString() : null;
+  value.location = value.location || null;
   await validateReferences(context, value);
   const id = creationId(context, 'activity', input.idempotencyKey); const now = new Date().toISOString();
   const token = mutationToken(context);
@@ -145,8 +153,8 @@ export async function createActivity(context: WorkspaceContext, input: Input<'k5
     data: { activityTitle: value.title, assigneeId: value.assigneeId, previousAssigneeId: null }, createdAt: now,
   });
   // Cover both identity indexes; the persisted payload is checked before accepting a replay.
-  const inserted = await commitActivity(context, id, token, database.prepare('INSERT INTO agenda_activity(id,office_id,kind,title,notes,status,due_on,starts_at,ends_at,client_id,case_id,assignee_id,created_by,created_at,updated_at,mutation_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
-    .bind(id, context.officeId, value.kind, value.title, value.notes, value.status, value.dueOn, value.startsAt, value.endsAt, value.clientId, value.caseId, value.assigneeId, context.userId, now, now, token), [event]);
+  const inserted = await commitActivity(context, id, token, database.prepare('INSERT INTO agenda_activity(id,office_id,kind,title,notes,status,due_on,starts_at,ends_at,location,client_id,case_id,assignee_id,created_by,created_at,updated_at,mutation_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
+    .bind(id, context.officeId, value.kind, value.title, value.notes, value.status, value.dueOn, value.startsAt, value.endsAt, value.location, value.clientId, value.caseId, value.assigneeId, context.userId, now, now, token), [event]);
   const result = await getActivity(context, { activityId: id });
   if (!inserted.changes && JSON.stringify(activityData.parse(result.activity)) !== JSON.stringify(value)) throw conflict();
   return result;
@@ -156,8 +164,10 @@ export async function updateActivity(context: WorkspaceContext, input: Input<'k5
   const { activity } = await getActivity(context, input);
   const changes = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
   const value = activityData.parse({ ...activity, ...changes });
+  if (activity.shared) return updateSharedTask(context, input, activity.caseId!, value);
   value.startsAt = value.startsAt ? new Date(value.startsAt).toISOString() : null;
   value.endsAt = value.endsAt ? new Date(value.endsAt).toISOString() : null;
+  value.location = value.location || null;
   // Only revalidate references being assigned; old records remain editable after a member leaves.
   await validateReferences(context, input);
   const creator = await database.prepare('SELECT created_by FROM agenda_activity WHERE id=? AND office_id=?')
@@ -181,9 +191,24 @@ export async function updateActivity(context: WorkspaceContext, input: Input<'k5
     },
     createdAt: now,
   })] : [];
-  const result = await commitActivity(context, input.activityId, token, database.prepare(`UPDATE agenda_activity SET kind=?,title=?,notes=?,status=?,due_on=?,starts_at=?,ends_at=?,client_id=?,case_id=?,assignee_id=?,version=version+1,updated_at=?,mutation_token=? WHERE id=? AND office_id=? AND visibility='personal' AND version=?`)
-    .bind(value.kind, value.title, value.notes, value.status, value.dueOn, value.startsAt, value.endsAt, value.clientId, value.caseId, value.assigneeId, now, token, input.activityId, context.officeId, input.version), events);
+  const result = await commitActivity(context, input.activityId, token, database.prepare(`UPDATE agenda_activity SET kind=?,title=?,notes=?,status=?,due_on=?,starts_at=?,ends_at=?,location=?,client_id=?,case_id=?,assignee_id=?,version=version+1,updated_at=?,mutation_token=? WHERE id=? AND office_id=? AND visibility='personal' AND version=?`)
+    .bind(value.kind, value.title, value.notes, value.status, value.dueOn, value.startsAt, value.endsAt, value.location, value.clientId, value.caseId, value.assigneeId, now, token, input.activityId, context.officeId, input.version), events);
   if (!result.changes) throw conflict();
+  return getActivity(context, input);
+}
+
+/**
+ * A task shared on its case, edited from the Agenda: saved through the case's own rules (access,
+ * assignee, content record and notice), so the case and the Agenda show the same version.
+ */
+async function updateSharedTask(context: WorkspaceContext, input: Input<'k5_agenda_update_activity'>, caseId: string, value: ReturnType<typeof activityData.parse>) {
+  if (context.agendaConfirmation) throw new CapabilityError('INVALID', 'Edite esta tarefa compartilhada no caso.');
+  if (value.kind !== 'task' || value.clientId || value.caseId !== caseId) {
+    throw new CapabilityError('INVALID', 'Esta tarefa é compartilhada no caso: ela continua uma tarefa do mesmo caso, sem cliente vinculado.');
+  }
+  const { updateCaseTask } = await import('@/lib/case-tasks/service');
+  await updateCaseTask(context, { caseId, activityId: input.activityId, version: input.version, title: value.title, notes: value.notes,
+    status: value.status, dueOn: value.dueOn, assigneeId: value.assigneeId });
   return getActivity(context, input);
 }
 
@@ -193,7 +218,7 @@ async function commitActivity(context: WorkspaceContext, activityId: string, tok
   const writes = [mutation, ...extra];
   if (confirmation) writes.push(database.prepare(`UPDATE agenda_proposal SET status='applied',result=(
     SELECT json_build_object('activity',json_build_object('id',id,'kind',kind,'title',title,'notes',notes,'status',status,
-    'dueOn',due_on,'startsAt',to_char(starts_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'endsAt',to_char(ends_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'clientId',client_id,'caseId',case_id,'assigneeId',assignee_id,
+    'dueOn',due_on,'startsAt',to_char(starts_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'endsAt',to_char(ends_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'location',location,'clientId',client_id,'caseId',case_id,'assigneeId',assignee_id,
     'version',version,'createdAt',to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'updatedAt',to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) FROM agenda_activity WHERE id=? AND office_id=? AND mutation_token=?)
     WHERE id=? AND office_id=? AND user_id=? AND confirmation_hash=? AND EXISTS(SELECT 1 FROM agenda_activity WHERE id=? AND office_id=? AND mutation_token=?)`)
     .bind(activityId, context.officeId, token, confirmation.proposalId, context.officeId, context.userId, confirmation.hash, activityId, context.officeId, token));

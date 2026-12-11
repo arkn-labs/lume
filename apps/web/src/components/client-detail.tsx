@@ -93,6 +93,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     <p className="-mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14.5px]">
       {client.email && <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a>}
       {client.phone && <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a>}
+      {client.document && <span className="tabular-nums">{client.document.length > 14 ? 'CNPJ' : 'CPF'} {client.document}</span>}
       {address(client) !== 'Não informado' && <span>{address(client)}</span>}
       {(!client.email || !client.phone || address(client) === 'Não informado') && <button type="button" className="rounded-sm text-[14px] text-brand-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setEditing(true)}>
         Adicionar {!client.email ? 'e-mail' : !client.phone ? 'telefone' : 'endereço'}

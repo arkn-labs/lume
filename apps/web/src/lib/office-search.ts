@@ -35,21 +35,21 @@ export async function searchOffice(context: WorkspaceContext, query: string): Pr
   const processes = !(await lockedModules(context.officeId, undefined, context.userId)).includes(capabilityModules.judicial!);
   const number = processQuery(q);
   const candidates = await database.prepare(`
-    (SELECT id,'client' AS kind,NULL::text AS case_id FROM crm_client WHERE office_id=? AND strpos(lower(name),lower(?))>0 ORDER BY name,id LIMIT 20)
-    UNION ALL (SELECT u.id,'associate',NULL FROM office_associate a JOIN "user" u ON u.id=a.user_id WHERE a.office_id=? AND strpos(lower(u.name || ' ' || u.email),lower(?))>0 ORDER BY u.name,u.id LIMIT 20)
-    UNION ALL (SELECT c.id,'case',c.id FROM vault_case c WHERE deleted_at IS NULL AND strpos(lower(name),lower(?))>0 AND
+    (SELECT id,'client' AS kind,NULL::text AS case_id FROM crm_client WHERE office_id=? AND strpos(lume_fold(name),lume_fold(?))>0 ORDER BY name,id LIMIT 20)
+    UNION ALL (SELECT u.id,'associate',NULL FROM office_associate a JOIN "user" u ON u.id=a.user_id WHERE a.office_id=? AND strpos(lume_fold(u.name || ' ' || u.email),lume_fold(?))>0 ORDER BY u.name,u.id LIMIT 20)
+    UNION ALL (SELECT c.id,'case',c.id FROM vault_case c WHERE deleted_at IS NULL AND strpos(lume_fold(name),lume_fold(?))>0 AND
       (office_id=? OR EXISTS(SELECT 1 FROM case_participant p WHERE p.case_id=c.id AND p.user_id=? AND p.revoked_at IS NULL)) ORDER BY updated_at DESC,id LIMIT 20)
     ${processes ? `UNION ALL (SELECT l.id,'process',l.case_id FROM judicial_case_link l JOIN vault_case c ON c.id=l.case_id AND c.office_id=l.office_id
       WHERE l.office_id=? AND l.status='active' AND c.deleted_at IS NULL AND (CASE WHEN ?::text<>''
         THEN strpos(regexp_replace(COALESCE(l.cnj_number,''),'[^0-9]','','g'),?)>0 OR strpos(regexp_replace(COALESCE(l.native_number,''),'[^0-9]','','g'),?)>0
-        ELSE strpos(lower(COALESCE(l.native_number,'')),lower(?))>0 END)
+        ELSE strpos(lume_fold(COALESCE(l.native_number,'')),lume_fold(?))>0 END)
       ORDER BY l.created_at DESC,l.id DESC LIMIT 20)` : ''}
-    UNION ALL (SELECT id,'file',case_id FROM vault_document WHERE deleted_at IS NULL AND lume_vault_visible(id,?) AND strpos(lower(original_name),lower(?))>0 ORDER BY updated_at DESC,id LIMIT 20)
-    UNION ALL (SELECT p.id,'page',p.case_id FROM case_page p JOIN vault_case c ON c.id=p.case_id WHERE c.deleted_at IS NULL AND strpos(lower(p.title),lower(?))>0
+    UNION ALL (SELECT id,'file',case_id FROM vault_document WHERE deleted_at IS NULL AND lume_vault_visible(id,?) AND strpos(lume_fold(original_name),lume_fold(?))>0 ORDER BY updated_at DESC,id LIMIT 20)
+    UNION ALL (SELECT p.id,'page',p.case_id FROM case_page p JOIN vault_case c ON c.id=p.case_id WHERE c.deleted_at IS NULL AND strpos(lume_fold(p.title),lume_fold(?))>0
       AND (c.office_id=? OR EXISTS(SELECT 1 FROM case_participant m WHERE m.case_id=c.id AND m.user_id=? AND m.revoked_at IS NULL))
       AND (p.folder_id IS NULL OR vault_folder_visible(p.folder_id,?)) ORDER BY p.updated_at DESC,p.id LIMIT 20)
-    UNION ALL (SELECT id,'draft',NULL FROM ai_artifact WHERE office_id=? AND user_id=? AND strpos(lower(title),lower(?))>0 ORDER BY updated_at DESC,id LIMIT 20)
-    UNION ALL (SELECT id,'task',case_id FROM agenda_activity WHERE kind='task' AND lume_activity_visible(id,?) AND strpos(lower(title),lower(?))>0 ORDER BY updated_at DESC,id LIMIT 20)
+    UNION ALL (SELECT id,'draft',NULL FROM ai_artifact WHERE office_id=? AND user_id=? AND strpos(lume_fold(title),lume_fold(?))>0 ORDER BY updated_at DESC,id LIMIT 20)
+    UNION ALL (SELECT id,'task',case_id FROM agenda_activity WHERE kind='task' AND lume_activity_visible(id,?) AND strpos(lume_fold(title),lume_fold(?))>0 ORDER BY updated_at DESC,id LIMIT 20)
   `).all<Candidate>(context.officeId,q,context.officeId,q,q,context.officeId,context.userId,
     ...(processes ? [context.officeId,number.digits,number.digits,number.digits,number.text] : []),
     context.userId,q,q,context.officeId,context.userId,context.userId,context.officeId,context.userId,q,context.userId,q);

@@ -16,13 +16,13 @@ import { envelopeColumns, type Envelope } from './sign/records';
 type Export = { file: string; table: string; columns: string[]; where?: string; visible?: string; byId?: boolean; byEnvelope?: boolean };
 
 const EXPORTS: Export[] = [
-  { file: 'clientes', table: 'crm_client', columns: ['id', 'name', 'email', 'phone', 'notes', 'stage', 'created_at', 'updated_at'] },
+  { file: 'clientes', table: 'crm_client', columns: ['id', 'name', 'email', 'phone', 'document', 'notes', 'stage', 'created_at', 'updated_at'] },
   { file: 'clientes-casos', table: 'crm_client_case', columns: ['client_id', 'case_id'], byId: false },
   { file: 'casos', table: 'vault_case', columns: ['id', 'name', 'description', 'client_name', 'client_document', 'client_email', 'client_phone', 'client_notes', 'created_at', 'updated_at'], where: 'deleted_at IS NULL' },
   { file: 'pastas', table: 'vault_folder', columns: ['id', 'case_id', 'parent_id', 'name', 'created_at', 'updated_at'], where: 'deleted_at IS NULL', visible: 'vault_folder_visible(id, ?)' },
   { file: 'documentos', table: 'vault_document', columns: ['id', 'case_id', 'folder_id', 'scope', 'original_name', 'mime_type', 'byte_size', 'status', 'created_at', 'updated_at'], where: 'deleted_at IS NULL', visible: 'lume_vault_visible(id, ?)' },
   { file: 'documentos-versoes', table: 'vault_document_version', columns: ['id', 'document_id', 'version', 'original_name', 'mime_type', 'byte_size', 'is_active', 'created_at'], visible: 'lume_vault_visible(document_id, ?, version)' },
-  { file: 'agenda', table: 'agenda_activity', where: "visibility='personal'", columns: ['id', 'kind', 'title', 'notes', 'status', 'due_on', 'starts_at', 'ends_at', 'client_id', 'case_id', 'created_at', 'updated_at'] },
+  { file: 'agenda', table: 'agenda_activity', where: "visibility='personal'", columns: ['id', 'kind', 'title', 'notes', 'status', 'due_on', 'starts_at', 'ends_at', 'location', 'client_id', 'case_id', 'created_at', 'updated_at'] },
   { file: 'honorarios', table: 'honorario_agreement', columns: ['id', 'client_id', 'case_id', 'title', 'notes', 'pricing', 'origin', 'category_id', 'created_at', 'cancelled_at', 'cancel_reason'] },
   { file: 'calculos', table: 'legal_calculation', columns: ['id', 'title', 'kind', 'version', 'total_cents', 'updated_at'], visible: 'created_by = ?' },
   { file: 'calculos-versoes', table: 'legal_calculation_version', columns: ['calculation_id', 'version', 'title', 'client_id', 'case_id', 'notes', 'input', 'result', 'provenance', 'created_at'], byId: false, visible: 'EXISTS (SELECT 1 FROM legal_calculation c WHERE c.office_id=legal_calculation_version.office_id AND c.id=legal_calculation_version.calculation_id AND c.created_by=?)' },

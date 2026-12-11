@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/components/canvas/canvas-controls";
 import type { VaultCase } from "@/lib/vault";
 import { CaseDialog, CaseDialogFooter } from "./case-dialog";
+import { ContactProblem, useContactChecks, type ContactKey } from "@/components/contact-checks";
 
 type Client = Record<keyof VaultCase["client"], string>;
 
@@ -34,16 +35,19 @@ export function CaseFormDialog({ record, open, onOpenChange, onSaved }: {
   const [advanced, setAdvanced] = useState(() => Object.values(clientOf(record)).some(Boolean));
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
+  const contacts = useContactChecks({ document: record?.client.document, phone: record?.client.phone });
 
   function reset() {
     setName(record?.name ?? ""); setDescription(record?.description ?? ""); setClient(clientOf(record));
-    setAdvanced(Object.values(clientOf(record)).some(Boolean)); setFailure("");
+    setAdvanced(Object.values(clientOf(record)).some(Boolean)); setFailure(""); contacts.verify({});
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const clean = name.trim();
     if (clean.length < 2) { setFailure("Informe um nome de caso com pelo menos 2 caracteres."); return; }
+    const invalid = contacts.verify({ document: client.document, phone: client.phone });
+    if (invalid) { setAdvanced(true); requestAnimationFrame(() => document.getElementById(`${id}-client-${invalid}`)?.focus()); return; }
     setBusy(true); setFailure("");
     try {
       const response = await fetch(record ? `/api/vault/cases/${encodeURIComponent(record.id)}` : "/api/vault/cases", {
@@ -61,12 +65,18 @@ export function CaseFormDialog({ record, open, onOpenChange, onSaved }: {
     } finally { setBusy(false); }
   }
 
-  const clientField = (key: keyof Client, label: string, max: number, type = "text") => (
-    <Field label={label} htmlFor={`${id}-client-${key}`}>
-      <Input id={`${id}-client-${key}`} type={type} value={client[key]} maxLength={max} className="max-md:h-11"
-        onChange={(event) => setClient({ ...client, [key]: event.target.value })} />
-    </Field>
-  );
+  const clientField = (key: keyof Client, label: string, max: number, type = "text") => {
+    const contact = key === "document" || key === "phone" ? key as ContactKey : null;
+    return (
+      <Field label={label} htmlFor={`${id}-client-${key}`}>
+        <Input id={`${id}-client-${key}`} type={type} value={client[key]} maxLength={max} className="max-md:h-11"
+          {...(contact ? { ...contacts.describe(contact, `${id}-client-${key}`), inputMode: contact === "document" ? "numeric" as const : undefined,
+            onBlur: (event: { currentTarget: HTMLInputElement }) => setClient({ ...client, [key]: contacts.leave(contact, event.currentTarget.value) }) } : {})}
+          onChange={(event) => { setClient({ ...client, [key]: event.target.value }); if (contact) contacts.clear(contact); }} />
+        {contact && <ContactProblem id={`${id}-client-${key}`} message={contacts.problems[contact]} />}
+      </Field>
+    );
+  };
 
   return (
     <CaseDialog open={open} onOpenChange={(next) => { if (busy) return; if (!next) reset(); onOpenChange(next); }}
@@ -90,7 +100,7 @@ export function CaseFormDialog({ record, open, onOpenChange, onSaved }: {
             {clientField("name", "Nome", 180)}
             {clientField("document", "CPF ou CNPJ", 40)}
             {clientField("email", "E-mail", 200, "email")}
-            {clientField("phone", "Telefone", 40)}
+            {clientField("phone", "Telefone", 40, "tel")}
             <Field label="Observações" htmlFor={`${id}-client-notes`} className="sm:col-span-2">
               <Textarea id={`${id}-client-notes`} value={client.notes} onChange={(event) => setClient({ ...client, notes: event.target.value })} className="min-h-20 resize-y" maxLength={4000} />
             </Field>

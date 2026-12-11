@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Capability } from './contracts';
 import { proposalDto } from '@/lib/typesafe/agenda-contracts';
+import { checkCpfCnpj, checkPhone, type CheckedField } from '@/lib/br-contact';
 
 const id = z.string().min(1).max(64);
 const key = z.string().min(8).max(128).optional();
@@ -69,10 +70,20 @@ export const legalAreaLabels: Record<(typeof legalAreas)[number], string> = {
 };
 export const brazilianStates = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as const;
 const optionalText = (max: number) => z.string().trim().max(max).nullable().default(null);
+/** A field the person types, checked and rewritten in its stored form; the check's message is the error. */
+const contactInput = (check: (raw: string | null) => CheckedField) => z.string().max(40).nullable().transform((raw, ctx) => {
+  const result = check(raw);
+  if (!result.ok) { ctx.addIssue({ code: 'custom', message: result.message }); return z.NEVER; }
+  return result.value;
+});
+const phoneInput = contactInput(checkPhone);
+const documentInput = contactInput(checkCpfCnpj);
 const clientFields = {
   name: z.string().trim().min(2).max(180),
   email: z.union([z.email().max(200), z.literal('')]).nullable().default(null),
+  // Stored values are read as they are: numbers saved before the checks existed stay readable.
   phone: z.string().trim().max(40).nullable().default(null),
+  document: z.string().max(20).nullable().default(null),
   notes: z.string().trim().max(8000).default(''),
   stage: z.enum(['prospect', 'active', 'archived']).default('prospect'),
   caseIds: z.array(id).max(100).default([]),
@@ -83,14 +94,17 @@ const clientFields = {
   legalAreas: z.array(z.enum(legalAreas)).max(legalAreas.length).default([]),
 };
 export const crmClientDto = z.object({ ...clientFields, id, version: z.number(), createdAt: z.string(), updatedAt: z.string() });
+const clientInput = { ...clientFields, phone: phoneInput.default(null), document: documentInput.default(null).describe('CPF ou CNPJ, com ou sem pontuação.') };
 const activityFields = {
   kind: z.enum(['task', 'meeting']), title: z.string().trim().min(2).max(180),
   notes: z.string().trim().max(8000).default(''),
   status: z.enum(['pending', 'in_progress', 'completed', 'cancelled']).default('pending'),
   dueOn: date.nullable().default(null), startsAt: instant.nullable().default(null), endsAt: instant.nullable().default(null),
+  location: z.string().trim().max(500).nullable().default(null).describe('Local ou link de uma reunião.'),
   clientId: id.nullable().default(null), caseId: id.nullable().default(null), assigneeId: id.nullable().default(null),
 };
-export const activityDto = z.object({ ...activityFields, id, agentConversationId: id.nullable().optional(), version: z.number(), createdAt: z.string(), updatedAt: z.string() });
+/** `shared`: a task shared with everyone on its case (made in the case); it stays a task of that case, without a client. */
+export const activityDto = z.object({ ...activityFields, location: z.string().nullable().optional(), id, shared: z.boolean().optional(), agentConversationId: id.nullable().optional(), version: z.number(), createdAt: z.string(), updatedAt: z.string() });
 export const activityData = z.object(activityFields).superRefine((value, ctx) => {
   if (value.kind === 'meeting' ? (!value.startsAt || !value.endsAt || Date.parse(value.endsAt) <= Date.parse(value.startsAt) || value.dueOn !== null) : (value.startsAt !== null || value.endsAt !== null)) {
     ctx.addIssue({ code: 'custom', message: 'Reuniões exigem início e fim posterior; tarefas usam apenas uma data.' });
@@ -120,10 +134,10 @@ export const agendaCapabilities = {
     input: z.object({ clientId: id }), output: z.object({ client: crmClientDto }) },
   k5_crm_create_client: { module: 'agenda', effect: 'write',
     description: 'Cadastra um cliente no CRM e vincula casos existentes do escritório. Consulte antes para evitar duplicatas.',
-    input: z.object({ ...clientFields, idempotencyKey: key }), output: z.object({ client: crmClientDto }) },
+    input: z.object({ ...clientInput, idempotencyKey: key }), output: z.object({ client: crmClientDto }) },
   k5_crm_update_client: { module: 'agenda', effect: 'write',
     description: 'Atualiza campos informados de um cliente; caseIds substitui os vínculos. Exige versão consultada; arquive com stage=archived.',
-    input: z.object({ name: clientFields.name.optional(), email: clientFields.email.removeDefault().optional(), phone: clientFields.phone.removeDefault().optional(), notes: clientFields.notes.removeDefault().optional(), stage: clientFields.stage.removeDefault().optional(), caseIds: clientFields.caseIds.removeDefault().optional(),
+    input: z.object({ name: clientFields.name.optional(), email: clientFields.email.removeDefault().optional(), phone: phoneInput.optional(), document: documentInput.optional(), notes: clientFields.notes.removeDefault().optional(), stage: clientFields.stage.removeDefault().optional(), caseIds: clientFields.caseIds.removeDefault().optional(),
       addressLine: clientFields.addressLine.removeDefault().optional(), city: clientFields.city.removeDefault().optional(), state: clientFields.state.removeDefault().optional(), postalCode: clientFields.postalCode.removeDefault().optional(), legalAreas: clientFields.legalAreas.removeDefault().optional(),
       clientId: id, version: z.number().int().positive(), idempotencyKey: key }), output: z.object({ client: crmClientDto }) },
   k5_agenda_list_members: { module: 'agenda', effect: 'read',

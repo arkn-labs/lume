@@ -12,10 +12,11 @@ import { timeZoneLabel } from '@/lib/time-zone-label';
 import { agendaCall, selectStyle, type Choice } from '@/lib/agenda-client';
 import { ClientPicker } from './client-picker';
 import { LegalAreaPicker } from './legal-area-picker';
+import { ContactProblem, useContactChecks, type ContactKey } from './contact-checks';
 
 /** A label above its control, as in the prototype's dialogs: 12px in the secondary ink, 6px apart. */
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-  return <div className="grid min-w-0 gap-1.5"><label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>{children}</div>;
+function Field({ id, label, children, problem }: { id: string; label: string; children: ReactNode; problem?: string }) {
+  return <div className="grid min-w-0 gap-1.5"><label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>{children}<ContactProblem id={id} message={problem} /></div>;
 }
 function Selection({ id, name, label, choices, value = '' }: { id: string; name: string; label: string; choices: Choice[]; value?: string | null }) {
   return <Field id={id} label={label}><select id={id} name={name} defaultValue={value ?? ''} className={selectStyle}><option value="">Sem vínculo</option>{value && !choices.some(c => c.id === value) && <option value={value}>Vínculo anterior</option>}{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>;
@@ -46,15 +47,29 @@ export function AgendaEditor({ activity, client, mode, fields = 'all', initialKi
   const [error, setError] = useState('');
   const [idempotencyKey, setKey] = useState(() => crypto.randomUUID());
   const [caseFilter, setCaseFilter] = useState('');
+  const contacts = useContactChecks({ phone: client?.phone, document: client?.document });
+  const shared = Boolean(activity?.shared);
+  const contactProps = (key: ContactKey) => ({
+    ...contacts.describe(key, fid(key)),
+    onBlur: (event: { currentTarget: HTMLInputElement }) => { event.currentTarget.value = contacts.leave(key, event.currentTarget.value); },
+    onInput: () => contacts.clear(key),
+  });
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (key: string) => String(form.get(key) ?? '').trim();
+    if (mode === 'client') {
+      const first = contacts.verify({ phone: text('phone'), document: text('document') });
+      if (first) { document.getElementById(fid(first))?.focus(); return; }
+    }
+    setBusy(true); setError('');
+    // An edit sends a contact field only when it changed, so a number saved before the checks stays as it was.
+    const contact = (key: ContactKey) => !client || text(key) !== (client[key] ?? '') ? { [key]: text(key) || null } : {};
     try {
       if (mode === 'client') {
         await agendaCall(client ? 'k5_crm_update_client' : 'k5_crm_create_client', {
           ...(client ? { clientId: client.id, version: client.version } : {}),
-          name: text('name'), email: text('email') || null, phone: text('phone') || null,
+          name: text('name'), email: text('email') || null, ...contact('phone'), ...contact('document'),
           notes: text('notes'), stage: text('stage'), caseIds: form.getAll('caseIds'),
           legalAreas: form.getAll('legalAreas'), addressLine: text('addressLine') || null, city: text('city') || null,
           state: text('state') || null, postalCode: text('postalCode') || null, idempotencyKey,
@@ -69,7 +84,9 @@ export function AgendaEditor({ activity, client, mode, fields = 'all', initialKi
           dueOn: kind === 'task' ? text('dueOn') || null : null,
           startsAt: kind === 'meeting' ? localInstant(text('startsAt').slice(0, 10), text('startsAt').slice(11), timeZone) : null,
           endsAt: kind === 'meeting' ? localInstant(text('endsAt').slice(0, 10), text('endsAt').slice(11), timeZone) : null,
-          clientId: text('clientId') || null, caseId: text('caseId') || null, assigneeId: text('assigneeId') || null, idempotencyKey,
+          location: kind === 'meeting' ? text('location') || null : null,
+          // A task shared on its case stays a task of that case, without a client.
+          clientId: shared ? null : text('clientId') || null, caseId: shared ? activity!.caseId : text('caseId') || null, assigneeId: text('assigneeId') || null, idempotencyKey,
         };
         if (onConfirm) await onConfirm(payload);
         else await agendaCall(activity ? 'k5_agenda_update_activity' : 'k5_agenda_create_activity', payload);
@@ -88,8 +105,9 @@ export function AgendaEditor({ activity, client, mode, fields = 'all', initialKi
       <fieldset disabled={busy} className="grid min-w-0 gap-4">
         {mode === 'client' ? <>
           <Field id={fid('name')} label="Nome"><Input id={fid('name')} name="name" required minLength={2} maxLength={180} defaultValue={client?.name} className={control} /></Field>
-          <div className="grid gap-4 sm:grid-cols-2"><Field id={fid('email')} label="E-mail"><Input id={fid('email')} name="email" type="email" maxLength={200} defaultValue={client?.email ?? ''} className={control} /></Field><Field id={fid('phone')} label="Telefone"><Input id={fid('phone')} name="phone" type="tel" maxLength={40} defaultValue={client?.phone ?? ''} className={control} /></Field></div>
-          <Field id={fid('stage')} label="Relacionamento"><select id={fid('stage')} name="stage" defaultValue={client?.stage ?? 'prospect'} className={selectStyle}><option value="prospect">Potencial cliente</option><option value="active">Cliente ativo</option><option value="archived">Arquivado</option></select></Field>
+          <div className="grid gap-4 sm:grid-cols-2"><Field id={fid('email')} label="E-mail"><Input id={fid('email')} name="email" type="email" maxLength={200} defaultValue={client?.email ?? ''} className={control} /></Field><Field id={fid('phone')} label="Telefone" problem={contacts.problems.phone}><Input id={fid('phone')} name="phone" type="tel" autoComplete="tel-national" maxLength={40} placeholder="(00) 00000-0000" defaultValue={client?.phone ?? ''} className={control} {...contactProps('phone')} /></Field></div>
+          <div className="grid gap-4 sm:grid-cols-2"><Field id={fid('document')} label="CPF ou CNPJ" problem={contacts.problems.document}><Input id={fid('document')} name="document" inputMode="numeric" autoComplete="off" maxLength={20} defaultValue={client?.document ?? ''} className={control} {...contactProps('document')} /></Field>
+          <Field id={fid('stage')} label="Relacionamento"><select id={fid('stage')} name="stage" defaultValue={client?.stage ?? 'prospect'} className={selectStyle}><option value="prospect">Potencial cliente</option><option value="active">Cliente ativo</option><option value="archived">Arquivado</option></select></Field></div>
           <LegalAreaPicker defaultValue={client?.legalAreas} disabled={busy} onChange={() => setKey(crypto.randomUUID())} />
           <Field id={fid('addressLine')} label="Endereço (opcional)"><Input id={fid('addressLine')} name="addressLine" maxLength={240} autoComplete="street-address" placeholder="Rua, número, complemento e bairro" defaultValue={client?.addressLine ?? ''} className={control} /></Field>
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_6rem_8rem]"><Field id={fid('city')} label="Cidade"><Input id={fid('city')} name="city" maxLength={120} autoComplete="address-level2" defaultValue={client?.city ?? ''} className={control} /></Field><Field id={fid('state')} label="UF"><select id={fid('state')} name="state" autoComplete="address-level1" defaultValue={client?.state ?? ''} className={selectStyle}><option value="">—</option>{brazilianStates.map(uf => <option key={uf} value={uf}>{uf}</option>)}</select></Field><Field id={fid('postalCode')} label="CEP"><Input id={fid('postalCode')} name="postalCode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{5}-?[0-9]{3}" title="CEP com 8 dígitos" maxLength={9} placeholder="00000-000" defaultValue={client?.postalCode ?? ''} className={control} /></Field></div>
@@ -101,11 +119,12 @@ export function AgendaEditor({ activity, client, mode, fields = 'all', initialKi
           </> : <p className="text-[13.5px] text-muted-foreground">Nenhum caso cadastrado no Cofre.</p>}</fieldset>
         </> : <>
           <Field id={fid('title')} label="Título"><Input id={fid('title')} name="title" required minLength={2} maxLength={180} defaultValue={activity?.title} className={control} /></Field>
-          {fields === 'all' && <div className="grid gap-4 sm:grid-cols-2"><Field id={fid('kind')} label="Tipo"><select id={fid('kind')} value={kind} onChange={e => setKind(e.target.value as 'task' | 'meeting')} className={selectStyle}><option value="task">Tarefa</option><option value="meeting">Reunião</option></select></Field><Field id={fid('status')} label="Situação"><select id={fid('status')} name="status" defaultValue={activity?.status ?? 'pending'} className={selectStyle}><option value="pending">Pendente</option><option value="in_progress">Em andamento</option><option value="completed">Concluída</option><option value="cancelled">Cancelada</option></select></Field></div>}
+          {fields === 'all' && <div className="grid gap-4 sm:grid-cols-2">{!shared && <Field id={fid('kind')} label="Tipo"><select id={fid('kind')} value={kind} onChange={e => setKind(e.target.value as 'task' | 'meeting')} className={selectStyle}><option value="task">Tarefa</option><option value="meeting">Reunião</option></select></Field>}<Field id={fid('status')} label="Situação"><select id={fid('status')} name="status" defaultValue={activity?.status ?? 'pending'} className={selectStyle}><option value="pending">Pendente</option><option value="in_progress">Em andamento</option><option value="completed">Concluída</option><option value="cancelled">Cancelada</option></select></Field></div>}
           {kind === 'task' ? <Field id={fid('dueOn')} label="Data (opcional)"><Input id={fid('dueOn')} name="dueOn" type="date" defaultValue={activity ? activity.dueOn ?? '' : day} className={control} /></Field>
             : <div className="grid gap-2"><div className="grid gap-4 sm:grid-cols-2"><Field id={fid('startsAt')} label="Início"><Input id={fid('startsAt')} name="startsAt" type="datetime-local" required defaultValue={localTime(activity?.startsAt ?? null) || (onConfirm ? '' : `${day}T09:00`)} className={control} /></Field><Field id={fid('endsAt')} label="Fim"><Input id={fid('endsAt')} name="endsAt" type="datetime-local" required defaultValue={localTime(activity?.endsAt ?? null) || (onConfirm ? '' : `${day}T10:00`)} className={control} /></Field></div><p className="text-xs text-muted-foreground">{timeZoneLabel(timeZone)}</p></div>}
+          {kind === 'meeting' && <Field id={fid('location')} label="Local ou link (opcional)"><Input id={fid('location')} name="location" maxLength={500} defaultValue={activity?.location ?? ''} className={control} /></Field>}
           <Selection id={fid('assigneeId')} name="assigneeId" label="Responsável" choices={members} value={activity?.assigneeId} />
-          <div className="grid gap-4 sm:grid-cols-2"><Field id={fid('clientId')} label="Cliente"><ClientPicker id={fid('clientId')} name="clientId" label="Cliente" value={selectedClientId} onChange={setSelectedClientId} choices={clients} /></Field><Selection id={fid('caseId')} name="caseId" label="Caso do Cofre" choices={cases} value={activity ? activity.caseId : caseId} /></div>
+          {!shared && <div className="grid gap-4 sm:grid-cols-2"><Field id={fid('clientId')} label="Cliente"><ClientPicker id={fid('clientId')} name="clientId" label="Cliente" value={selectedClientId} onChange={setSelectedClientId} choices={clients} /></Field><Selection id={fid('caseId')} name="caseId" label="Caso do Cofre" choices={cases} value={activity ? activity.caseId : caseId} /></div>}
         </>}
         <Field id={fid('notes')} label="Observações"><Textarea id={fid('notes')} name="notes" maxLength={8000} rows={4} defaultValue={mode === 'client' ? client?.notes : activity?.notes} /></Field>
       </fieldset>

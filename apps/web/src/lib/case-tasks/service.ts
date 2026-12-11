@@ -15,8 +15,11 @@ import { z } from 'zod';
 
 const missing = () => new CapabilityError('NOT_FOUND', 'Tarefa não encontrada ou acesso removido.');
 const conflict = () => new CapabilityError('CONFLICT', 'Esta tarefa mudou. Seu rascunho foi preservado. Leia a versão atual antes de salvar.');
-type TaskRow = { id: string; office_id: string; case_id: string; title: string; notes: string; status: string;
+type TaskRow = { id: string; office_id: string; case_id: string; visibility: 'case' | 'personal'; title: string; notes: string; status: string;
   due_on: string | null; assignee_id: string | null; version: number; created_by: string; created_at: string; updated_at: string; creation_input_hash: string; content_policy: unknown };
+// The case's tasks are the Agenda's rows: shared ones (made in the case) and the office's own linked to it.
+// lume_activity_visible keeps the office's own ones to its members.
+const caseTasks = "kind='task' AND lume_activity_visible(id,?)";
 
 export async function taskAccess(context: WorkspaceContext, caseId: string, tx: Transaction = database) {
   if (context.caseScope && context.caseScope.caseId !== caseId) throw missing();
@@ -28,7 +31,7 @@ export async function taskAccess(context: WorkspaceContext, caseId: string, tx: 
 
 export async function taskRow(context: WorkspaceContext, caseId: string, activityId: string, tx: Transaction, lock = false) {
   const access = await taskAccess(context, caseId, tx);
-  const row = await tx.prepare(`SELECT * FROM agenda_activity WHERE id=? AND case_id=? AND office_id=? AND visibility='case' AND lume_activity_visible(id,?)${lock ? ' FOR UPDATE' : ''}`)
+  const row = await tx.prepare(`SELECT * FROM agenda_activity WHERE id=? AND case_id=? AND office_id=? AND ${caseTasks}${lock ? ' FOR UPDATE' : ''}`)
     .get<TaskRow>(activityId, caseId, access.officeId, context.userId);
   if (!row) throw missing();
   if (context.invocation) await assertSourcesAdmitted(taskPolicy(row),tx);
@@ -38,7 +41,7 @@ export async function taskRow(context: WorkspaceContext, caseId: string, activit
 async function view(context: WorkspaceContext, row: TaskRow, tx: Transaction): Promise<CaseTask> {
   const receipt = await tx.prepare('SELECT conversation_id FROM agenda_delegation WHERE activity_id=? AND user_id=? AND office_id=?')
     .get<{ conversation_id: string }>(row.id, context.userId, context.caseScope?.homeOfficeId ?? context.officeId);
-  return caseTaskDto.parse({ id: row.id, caseId: row.case_id, visibility: 'case', title: row.title, notes: row.notes,
+  return caseTaskDto.parse({ id: row.id, caseId: row.case_id, visibility: row.visibility, title: row.title, notes: row.notes,
     status: row.status, dueOn: row.due_on, assigneeId: row.assignee_id, version: row.version,
     createdAt: String(row.created_at), updatedAt: String(row.updated_at), agentConversationId: receipt?.conversation_id });
 }
@@ -58,7 +61,7 @@ export async function getCaseTask(context: WorkspaceContext, input: { caseId: st
 export async function listCaseTasks(context: WorkspaceContext, input: { caseId: string }) {
   return documentTransaction(context, async tx => {
     const access = await taskAccess(context, input.caseId, tx);
-    const rows = await tx.prepare("SELECT * FROM agenda_activity WHERE office_id=? AND case_id=? AND visibility='case' AND lume_activity_visible(id,?) ORDER BY updated_at DESC,id")
+    const rows = await tx.prepare(`SELECT * FROM agenda_activity WHERE office_id=? AND case_id=? AND ${caseTasks} ORDER BY updated_at DESC,id`)
       .all<TaskRow>(access.officeId, input.caseId,context.userId);
     if(context.invocation) for(const row of rows) await assertSourcesAdmitted(taskPolicy(row),tx);
     const members = await tx.prepare(`SELECT u.id,u.name FROM "user" u WHERE EXISTS(SELECT 1 FROM office_member m WHERE m.office_id=? AND m.user_id=u.id)
@@ -157,6 +160,9 @@ export async function updateCaseTask(context: WorkspaceContext, raw: unknown) {
     if (row.version !== input.version) throw conflict();
     const policy=combinePolicy(input.title,input.notes,[taskPolicy(row),reviewed?.policy ?? personPolicy(input.title,input.notes)],'person');
     await assignee(context, input.caseId, input.assigneeId, tx);
+    if (row.visibility === 'personal' && input.assigneeId && input.assigneeId !== row.assignee_id
+      && !await tx.prepare('SELECT 1 FROM office_member WHERE office_id=? AND user_id=?').get(row.office_id, input.assigneeId))
+      throw new CapabilityError('INVALID', 'Esta tarefa é da Agenda do escritório: escolha alguém do escritório como responsável.');
     if(input.assigneeId)await assertPolicyAccess(input.assigneeId,policy,tx);
     const token = randomUUID(), now = new Date().toISOString();
     await tx.prepare('UPDATE agenda_activity SET title=?,notes=?,status=?,due_on=?,assignee_id=?,version=version+1,updated_at=?,mutation_token=?,content_policy=?::jsonb WHERE id=? AND version=?')

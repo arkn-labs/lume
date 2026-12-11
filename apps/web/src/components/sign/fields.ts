@@ -5,6 +5,8 @@
  * so a field stays on its spot at any width and under the browser's zoom.
  */
 
+import { cnpjValid, cpfValid, maskCpfCnpj } from '@/lib/br-contact';
+
 export type SignFieldType = 'signature' | 'initials' | 'date' | 'text' | 'number' | 'dropdown' | 'checkbox' | 'radio' | 'name' | 'cpf_cnpj' | 'oab';
 
 export type SignField = {
@@ -74,35 +76,7 @@ export function missingRequired(fields: SignField[], answers: ReadonlyMap<string
 }
 
 const digits = (value: string) => value.replace(/\D/g, '');
-
-function cpfValid(cpf: string) {
-  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-  for (const length of [9, 10]) {
-    let sum = 0;
-    for (let index = 0; index < length; index++) sum += Number(cpf[index]) * (length + 1 - index);
-    const check = (sum * 10) % 11 % 10;
-    if (check !== Number(cpf[length])) return false;
-  }
-  return true;
-}
-
-function cnpjValid(cnpj: string) {
-  if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
-  for (const length of [12, 13]) {
-    const weights = length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const sum = weights.reduce((total, weight, index) => total + Number(cnpj[index]) * weight, 0);
-    const rest = sum % 11;
-    if ((rest < 2 ? 0 : 11 - rest) !== Number(cnpj[length])) return false;
-  }
-  return true;
-}
-
-/** 000.000.000-00 up to 11 digits, 00.000.000/0000-00 beyond. */
-export function maskCpfCnpj(raw: string) {
-  const value = digits(raw).slice(0, 14);
-  if (value.length <= 11) return value.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
-  return value.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/\/(\d{4})(\d{1,2})$/, '/$1-$2');
-}
+export { maskCpfCnpj };
 
 const UF = new Set(['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO']);
 

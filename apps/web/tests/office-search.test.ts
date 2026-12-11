@@ -93,3 +93,24 @@ test('search finds a linked process by its number, with or without punctuation, 
   assert.ok((await searchOffice(guest.context,prefix)).hits.some(hit=>hit.id===caseId));
   assert.equal((await searchOffice(guest.context,'0001130-82.2026')).hits.some(hit=>hit.kind==='process'),false);
 });
+
+test('search ignores accents and case on every kind it covers', async () => {
+  const tag = 'Acento'+randomUUID().slice(0,8);
+  const userId = randomUUID();
+  await db.prepare('INSERT INTO "user"(id,name,email) VALUES(?,?,?)').run(userId,'Ângela Conceição',`${userId}@search.test`);
+  const office = await ensureOfficeForUser(db,{id:userId,officeName:tag});
+  const context = {officeId:office.officeId,userId,sessionId:await fixtureSession(userId)};
+  const caseId = randomUUID();
+  await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId,context.officeId,`Ação de contestação ${tag}`,userId);
+  const client = await runCapability(context,'k5_crm_create_client',{name:`Contestação Comércio ${tag}`}) as {client:{id:string}};
+  const task = await runCapability(context,'k5_agenda_create_activity',{kind:'task',title:`Contestação do réu ${tag}`}) as {activity:{id:string}};
+  const shared = await runCapability(context,'k5_case_tasks_create',{caseId,title:`CONTESTAÇÃO no caso ${tag}`,idempotencyKey:randomUUID()}) as {task:{id:string}};
+  const page = (await createPage(context,{caseId,folderId:null,title:`Minuta da contestação ${tag}`,content:'Texto'})).page;
+  const draft = await createPrivateDocument(context,{title:`Contestação revisada ${tag}`,content:'Texto'});
+  const expected = [caseId,client.client.id,task.activity.id,shared.task.id,page.id,draft.id].sort();
+  for (const query of ['contestacao','CONTESTACAO','Contestação','contestação']) {
+    const found = (await searchOffice(context,query)).hits.map(hit=>hit.id);
+    assert.deepEqual(expected.filter(id=>!found.includes(id)),[],query);
+  }
+  assert.equal((await searchOffice(context,`acao de contestacao ${tag.toLowerCase()}`)).hits.some(hit=>hit.id===caseId),true);
+});

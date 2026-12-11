@@ -118,7 +118,7 @@ export const activityDate = (activity: AgendaActivity) => activity.kind === 'mee
 export function AgendaRow({ activity, today, names, onOpen }: { activity: AgendaActivity; today: string; names: Names; onOpen: (activity: AgendaActivity) => void }) {
   const meeting = activity.kind === 'meeting';
   const date = activityDate(activity);
-  const detail = meeting ? `${clockTime(activity.startsAt!)} às ${clockTime(activity.endsAt!)}` : aboutOf(activity, names);
+  const detail = meeting ? [`${clockTime(activity.startsAt!)} às ${clockTime(activity.endsAt!)}`, activity.location].filter(Boolean).join(' · ') : aboutOf(activity, names);
   const word = date ? dayWord(date, today, { withDate: true }) : '';
   return (
     <CanvasRow stacked title={activity.title} detail={detail}

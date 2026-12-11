@@ -33,6 +33,7 @@ import { ItemMenu } from "@/components/casos/item-card";
 import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos/drive-items";
 import { StatusText } from "@/components/canvas/canvas-controls";
 import { viewTitle } from "@/components/canvas/canvas-page";
+import { ContactProblem, useContactChecks, type ContactKey } from "@/components/contact-checks";
 import { CaseAside } from "@/components/casos/case-aside";
 import { useAskSignature } from "@/components/sign/ask-signature";
 import { CaseDeadlines } from "@/components/casos/case-deadlines";
@@ -477,9 +478,16 @@ function CaseDetailsForm({ vaultCase, onSaved, onError }: { vaultCase: VaultCase
   });
   const [advanced, setAdvanced] = useState(Object.values(vaultCase.client).some(Boolean));
   const [busy, setBusy] = useState(false);
+  const contacts = useContactChecks({ document: vaultCase.client.document, phone: vaultCase.client.phone });
+  const contactProps = (key: ContactKey) => ({
+    ...contacts.describe(key, `edit-client-${key}`),
+    onBlur: (event: { currentTarget: HTMLInputElement }) => setClient({ ...client, [key]: contacts.leave(key, event.currentTarget.value) }),
+  });
 
   async function save(event: FormEvent) {
     event.preventDefault();
+    const invalid = contacts.verify({ document: client.document, phone: client.phone });
+    if (invalid) { setAdvanced(true); requestAnimationFrame(() => document.getElementById(`edit-client-${invalid}`)?.focus()); return; }
     setBusy(true);
     onError("");
     const response = await fetch(`/api/vault/cases/${vaultCase.id}`, {
@@ -505,9 +513,9 @@ function CaseDetailsForm({ vaultCase, onSaved, onError }: { vaultCase: VaultCase
       </button>
       {advanced && <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5"><Label htmlFor="edit-client-name">Nome</Label><Input id="edit-client-name" value={client.name} onChange={(event) => setClient({ ...client, name: event.target.value })} maxLength={180} /></div>
-        <div className="grid gap-1.5"><Label htmlFor="edit-client-document">CPF ou CNPJ</Label><Input id="edit-client-document" value={client.document} onChange={(event) => setClient({ ...client, document: event.target.value })} maxLength={40} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="edit-client-document">CPF ou CNPJ</Label><Input id="edit-client-document" inputMode="numeric" value={client.document} onChange={(event) => { setClient({ ...client, document: event.target.value }); contacts.clear("document"); }} maxLength={40} {...contactProps("document")} /><ContactProblem id="edit-client-document" message={contacts.problems.document} /></div>
         <div className="grid gap-1.5"><Label htmlFor="edit-client-email">E-mail</Label><Input id="edit-client-email" type="email" value={client.email} onChange={(event) => setClient({ ...client, email: event.target.value })} maxLength={200} /></div>
-        <div className="grid gap-1.5"><Label htmlFor="edit-client-phone">Telefone</Label><Input id="edit-client-phone" value={client.phone} onChange={(event) => setClient({ ...client, phone: event.target.value })} maxLength={40} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="edit-client-phone">Telefone</Label><Input id="edit-client-phone" type="tel" value={client.phone} onChange={(event) => { setClient({ ...client, phone: event.target.value }); contacts.clear("phone"); }} maxLength={40} {...contactProps("phone")} /><ContactProblem id="edit-client-phone" message={contacts.problems.phone} /></div>
         <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="edit-client-notes">Observações</Label><Textarea id="edit-client-notes" value={client.notes} onChange={(event) => setClient({ ...client, notes: event.target.value })} className="min-h-20 resize-y" maxLength={4000} /></div>
       </div>}
       <div><Button type="submit" disabled={busy}>{busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar caso</Button></div>

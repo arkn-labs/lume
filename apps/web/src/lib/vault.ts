@@ -28,6 +28,8 @@ import { restoreBillingOrigin } from "@/lib/billing/origin";
 import type { UploadRef } from "@/lib/application/uploads-service";
 import type { CapabilityErrorCode } from "@/lib/capabilities/errors";
 import { captureOperationalError } from "@/lib/observability/report";
+import { checkCpfCnpj, checkPhone, type CheckedField } from "@/lib/br-contact";
+import { z } from "zod";
 
 export type VaultStatus = "queued" | "processing" | "ready" | "failed";
 export type VaultScope = "library" | "case";
@@ -194,6 +196,44 @@ function cleanText(value: unknown, max: number, label: string): string | null {
   return text;
 }
 
+/** A CPF/CNPJ or phone as stored, or the field's own message; `kept` is a stored value the save did not change. */
+function contactField(check: (raw: string | null) => CheckedField, value: string | null, kept?: string | null) {
+  if (value !== null && value === kept) return value;
+  const result = check(value);
+  if (!result.ok) throw new VaultHttpError(400, result.message);
+  return result.value;
+}
+
+/**
+ * The client typed into a case is a client of the office: it is linked to the registry's client of the
+ * same name (accents and case aside), or added to it as an active client. Only what this save changed
+ * reaches an existing client, so an edit made in Clientes is not undone by the case's older copy;
+ * a blank there is filled. Contact data the registry would refuse stays only on the case.
+ */
+async function registerCaseClient(tx: Transaction, officeId: string, caseId: string, client: VaultCase["client"], previous?: VaultCase["client"]) {
+  if (!client.name || client.name.length < 2) return;
+  const usable = {
+    email: client.email && z.email().max(200).safeParse(client.email).success ? client.email : null,
+    phone: (() => { const result = checkPhone(client.phone); return result.ok ? result.value : null; })(),
+    document: (() => { const result = checkCpfCnpj(client.document); return result.ok ? result.value : null; })(),
+  };
+  const found = await tx.prepare("SELECT id, email, phone, document FROM crm_client WHERE office_id = ? AND lume_fold(trim(name)) = lume_fold(?) ORDER BY created_at, id LIMIT 1")
+    .get<{ id: string; email: string | null; phone: string | null; document: string | null }>(officeId, client.name);
+  const now = new Date().toISOString();
+  let clientId = found?.id;
+  if (!found) {
+    clientId = randomUUID();
+    await tx.prepare("INSERT INTO crm_client (id, office_id, name, email, phone, document, notes, stage, version, created_at, updated_at, mutation_token) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?, ?)")
+      .run(clientId, officeId, client.name, usable.email, usable.phone, usable.document, client.notes ?? "", now, now, randomUUID());
+  } else {
+    const changes = (["email", "phone", "document"] as const).filter(key => usable[key] !== null && usable[key] !== found[key]
+      && (found[key] === null || !previous || client[key] !== previous[key]));
+    if (changes.length) await tx.prepare(`UPDATE crm_client SET ${changes.map(key => `${key} = ?`).join(", ")}, version = version + 1, updated_at = ?, mutation_token = ? WHERE id = ? AND office_id = ?`)
+      .run(...changes.map(key => usable[key]), now, randomUUID(), found.id, officeId);
+  }
+  await tx.prepare("INSERT INTO crm_client_case (office_id, client_id, case_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").run(officeId, clientId, caseId);
+}
+
 export async function createVaultCase(officeId: string, userId: string, name: string, details: CaseDetails = {}, context: WorkspaceContext = { officeId, userId: userId }): Promise<{ case: VaultCase; created: boolean }> {
   return aclTransaction(async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_create_case', tx);
@@ -206,11 +246,15 @@ export async function createVaultCase(officeId: string, userId: string, name: st
   if (existing) return { case: mapCase(existing), created: false };
   const id = randomUUID();
   const client = details.client ?? {};
+  const values = {
+    name: cleanText(client.name, 180, "O nome do cliente"), document: contactField(checkCpfCnpj, cleanText(client.document, 40, "O documento do cliente")),
+    email: cleanText(client.email, 200, "O e-mail do cliente"), phone: contactField(checkPhone, cleanText(client.phone, 40, "O telefone do cliente")),
+    notes: cleanText(client.notes, 4000, "As observações"),
+  };
   await tx.prepare(`INSERT INTO vault_case (id, office_id, name, description, client_name, client_document, client_email, client_phone, client_notes, created_by)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(id, officeId, clean, cleanText(details.description, 4000, "A descrição"), cleanText(client.name, 180, "O nome do cliente"),
-      cleanText(client.document, 40, "O documento do cliente"), cleanText(client.email, 200, "O e-mail do cliente"),
-      cleanText(client.phone, 40, "O telefone do cliente"), cleanText(client.notes, 4000, "As observações"), userId);
+    .run(id, officeId, clean, cleanText(details.description, 4000, "A descrição"), values.name, values.document, values.email, values.phone, values.notes, userId);
+  await registerCaseClient(tx, officeId, id, values);
   return { case: (await findVaultCase(officeId, id, userId, tx))!, created: true };
   });
 }
@@ -227,11 +271,17 @@ export async function updateVaultCase(officeId: string, caseId: string, viewer: 
     patch.client === undefined || patch.client === null || patch.client[key] === undefined
       ? current.client[key]
       : cleanText(patch.client[key], max, label);
+  // A CPF or phone saved before these checks existed stays as it is until someone changes it.
+  const client = {
+    name: pick("name", 180, "O nome do cliente"), document: contactField(checkCpfCnpj, pick("document", 40, "O documento do cliente"), current.client.document),
+    email: pick("email", 200, "O e-mail do cliente"), phone: contactField(checkPhone, pick("phone", 40, "O telefone do cliente"), current.client.phone),
+    notes: pick("notes", 4000, "As observações"),
+  };
   await tx.prepare(`UPDATE vault_case SET name = ?, description = ?, client_name = ?, client_document = ?, client_email = ?, client_phone = ?, client_notes = ?,
       updated_at = CURRENT_TIMESTAMP WHERE id = ? AND office_id = ? AND deleted_at IS NULL`)
     .run(name, patch.description === undefined ? current.description : cleanText(patch.description, 4000, "A descrição"),
-      pick("name", 180, "O nome do cliente"), pick("document", 40, "O documento do cliente"), pick("email", 200, "O e-mail do cliente"),
-      pick("phone", 40, "O telefone do cliente"), pick("notes", 4000, "As observações"), caseId, officeId);
+      client.name, client.document, client.email, client.phone, client.notes, caseId, officeId);
+  if (patch.client) await registerCaseClient(tx, officeId, caseId, client, current.client);
   return (await findVaultCase(officeId, caseId, viewer, tx))!;
   });
 }

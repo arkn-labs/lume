@@ -84,7 +84,8 @@ export function DayOverview() {
   const todayMeetings = useMemo(() => (meetings.data?.activities ?? []).filter((item) => item.startsAt && (!day || new Date(item.startsAt) < day.end)), [meetings.data, day]);
   const items = useMemo(() => !day ? [] : todayItems({
     // A task completed here leaves at once, before the list is read again.
-    tasks: (tasks.data?.activities ?? []).filter((task) => task.status !== 'completed'),
+    // Tasks shared on a case come from Início's own read (caseTasks), with those of cases shared by other offices.
+    tasks: (tasks.data?.activities ?? []).filter((task) => task.status !== 'completed' && !task.shared),
     caseTasks: home.data?.tasks ?? [],
     meetings: [],
     fees: fees.data?.installments ?? [],

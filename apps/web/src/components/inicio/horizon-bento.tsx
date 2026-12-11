@@ -325,8 +325,9 @@ export function HorizonBento({
 
   const urgentDeadlines = useMemo<DeadlineRow[]>(() => {
     if (!day) return [];
+    // Tasks shared on a case come from the home read below, with those of cases shared by other offices.
     const personal = (dueTasksQuery.error ? [] : dueTasksQuery.data?.activities ?? []).flatMap((task) =>
-      task.dueOn && task.dueOn <= day.tomorrow
+      !task.shared && task.dueOn && task.dueOn <= day.tomorrow
         ? [
             {
               key: `task:${task.id}`,
@@ -361,7 +362,7 @@ export function HorizonBento({
   const weekActivity = useMemo(() => {
     if (!day) return null;
     const dueDates = [
-      ...(weekTasksQuery.data?.activities ?? []).flatMap((task) => (task.dueOn ? [task.dueOn] : [])),
+      ...(weekTasksQuery.data?.activities ?? []).flatMap((task) => (task.dueOn && !task.shared ? [task.dueOn] : [])),
       ...(homeWeekQuery.data?.tasks ?? []).map((task) => task.dueOn),
     ];
     const strip = weekStrip(dueDates, day);
