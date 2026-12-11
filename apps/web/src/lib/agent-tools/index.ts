@@ -269,6 +269,7 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_judicial_unlink_case: judicial.unlinkJudicialCase,
   k5_judicial_list_publications: judicial.listJudicialPublications,
   k5_judicial_get_publication: judicial.getJudicialPublication,
+  k5_judicial_list_movements: judicial.listJudicialMovements,
   k5_judicial_request_refresh: judicial.requestJudicialRefresh,
   k5_judicial_get_job: judicial.getJudicialJob,
   k5_judicial_list_jobs: judicial.listJudicialJobs,

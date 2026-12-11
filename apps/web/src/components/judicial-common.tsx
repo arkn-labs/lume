@@ -4,8 +4,10 @@ import { WarningCircleIcon } from "@/components/ui/icons";
 import type { z } from "zod";
 import type {
   judicialAlertDto,
+  judicialCaseCoverDto,
   judicialJobDto,
   judicialLinkDto,
+  judicialMovementDto,
   judicialPublicationDto,
   judicialSourceDto,
 } from "@/lib/capabilities/contracts";
@@ -25,6 +27,8 @@ export type JudicialLink = z.infer<typeof judicialLinkDto>;
 export type JudicialPublication = z.infer<typeof judicialPublicationDto>;
 export type JudicialJob = z.infer<typeof judicialJobDto>;
 export type JudicialAlert = z.infer<typeof judicialAlertDto>;
+export type JudicialMovement = z.infer<typeof judicialMovementDto>;
+export type JudicialCaseCover = z.infer<typeof judicialCaseCoverDto>;
 
 export const degreeLabels: Record<string, string> = {
   first: "1º grau",

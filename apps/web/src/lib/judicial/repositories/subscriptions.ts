@@ -148,6 +148,31 @@ export async function setSubscriptionStatus(
 }
 
 /**
+ * Stops the recurring lookup of one link's proceeding, with the reason shown to the office. Used
+ * when the source answers that it does not release the proceeding: asking again every few hours
+ * would only repeat the same answer against the court's budget.
+ */
+export async function suspendCaseSubscriptions(officeId: string, linkId: string, reason: string): Promise<number> {
+  return (await database.prepare(`
+    UPDATE judicial_subscription SET status = 'suspended', suspended_reason = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE office_id = ? AND link_id = ? AND target_kind = 'case' AND status = 'active'
+  `).run(reason, officeId, linkId)).changes;
+}
+
+/**
+ * Resumes the lookups that `suspendCaseSubscriptions` stopped for that same reason, once a later
+ * collection of the link succeeds. A subscription suspended for anything else — a revoked
+ * membership, a rejected link — is not touched: the reason has to match.
+ */
+export async function resumeCaseSubscriptions(officeId: string, linkId: string, reason: string, now = Date.now()): Promise<number> {
+  return (await database.prepare(`
+    UPDATE judicial_subscription
+    SET status = 'active', suspended_reason = NULL, next_run_at = ? + interval_minutes * 60000, updated_at = CURRENT_TIMESTAMP
+    WHERE office_id = ? AND link_id = ? AND target_kind = 'case' AND status = 'suspended' AND suspended_reason = ?
+  `).run(now, officeId, linkId, reason)).changes;
+}
+
+/**
  * Moves the watermark and schedules the next run. Only called after a successful, committed
  * collection: advancing it on a failure would quietly skip the window that failed.
  */

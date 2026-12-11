@@ -113,6 +113,13 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return { title: 'Nova publicação', summary: typeof data.watchId === 'string' ? 'Há uma nova publicação para uma OAB acompanhada no DJEN.' : 'Há uma nova publicação em um caso acompanhado.' };
     case 'judicial.publication.corrected':
       return { title: 'Publicação corrigida', summary: 'Uma publicação acompanhada recebeu correção.' };
+    case 'judicial.movement.new':
+      return {
+        title: 'Novo andamento',
+        summary: typeof data.movementCount === 'number' && data.movementCount > 1
+          ? `Há ${data.movementCount} andamentos novos em um processo acompanhado.`
+          : 'Há um andamento novo em um processo acompanhado.',
+      };
     case 'judicial.collection.failed':
       return { title: 'Coleta judicial incompleta', summary: 'Uma fonte acompanhada precisa de atenção.' };
     case 'portal.message.received':

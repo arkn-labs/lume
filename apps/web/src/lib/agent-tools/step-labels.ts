@@ -169,6 +169,7 @@ const labels: Record<string, string> = {
   k5_judicial_unlink_case: 'Removeu vínculo de processo',
   k5_judicial_list_publications: 'Consultou publicações coletadas',
   k5_judicial_get_publication: 'Abriu uma publicação',
+  k5_judicial_list_movements: 'Consultou andamentos do processo',
   k5_judicial_request_refresh: 'Solicitou atualização de processo',
   k5_judicial_get_job: 'Consultou uma coleta',
   k5_judicial_list_jobs: 'Consultou o histórico de coletas',

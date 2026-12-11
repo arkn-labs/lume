@@ -46,7 +46,7 @@ independentes. Só `permitido` autoriza; `restrito` e `nao_esclarecido` não.
 | Fila, leases e orçamento (J06, J08) | `src/lib/judicial/jobs/queue.ts` | Contador de requisições no banco, não no processo |
 | Agendador e coletor | `src/lib/judicial/jobs/` | Reavalia a autorização antes de gastar uma requisição |
 | Serviço de negócio | `src/lib/application/judicial-service.ts` | Escritório e papel sempre derivados da sessão |
-| Capacidades e ferramentas | `src/lib/capabilities/contracts.ts`, `src/lib/agent-tools/` | 11 contratos; UI, HTTP e agente no mesmo executor |
+| Capacidades e ferramentas | `src/lib/capabilities/contracts.ts`, `src/lib/agent-tools/` | 13 contratos; UI, HTTP e agente no mesmo executor |
 | Rotas | `src/app/api/judicial/` | Nenhuma coleta roda dentro da requisição |
 | Worker de coleta | `apps/web/scripts/judicial-worker.ts` | `pnpm judicial:worker`, `--once` em desenvolvimento |
 | CLI do operador | `apps/web/scripts/judicial-admin.ts` | `list`, `register --file`, `enable [--live]`, `disable` |
@@ -80,12 +80,12 @@ independentes. Só `permitido` autoriza; `restrito` e `nao_esclarecido` não.
 
 | Item | Motivo |
 | --- | --- |
-| Conector MNI/SOAP (F3) | Depende de habilitação e homologação em um tribunal. O contrato e os erros existem; o adaptador, não. `connectorFor` recusa com `unsupported`. |
+| Conector MNI/SOAP (F3) | Existe só o adaptador de consulta (`connectors/mni.ts`): `consultarProcesso` do PJe do TJPE, capa e andamentos por número CNJ, sem credencial. Coletor, agendador e leitura já usam o conector, mas só contra fixtures: nenhuma instalação está habilitada com `--live` e as permissões das fichas continuam em `nao_esclarecido`. A tela ainda não mostra andamentos. Autos e acesso autenticado dependem de habilitação no tribunal. |
 | Acervos STJ/STF (F6) | Depende dos direitos de cada conjunto. |
 | DataJud | Restrição comercial não resolvida (seção 1 do plano). |
 | Domicílio Judicial Eletrônico (F8) | Acesso ao conteúdo pode aperfeiçoar comunicação processual. Fora desta entrega por decisão, não por falta de tempo. |
 | Importação de documentos externos | `fetchDocument` está declarado como efeito `unknown` e não entra no worker genérico. |
-| Movimentos processuais | A tabela existe; o produtor é o conector processual, que depende de F3. |
+| Movimentos processuais | O caminho no servidor existe: o coletor executa `lookupCase` para um vínculo confirmado, `repositories/movements.ts` grava capa e andamentos por escritório (migração `0153`), a assinatura `case` repete a consulta a cada 6 horas e `k5_judicial_list_movements` (`GET /api/judicial/movements`) lê. Continua fechado porque nenhuma fonte MNI está ligada e a tela ainda não consome a leitura. Detalhes em [`plano-pje-tjpe.md`](plano-pje-tjpe.md). |
 | PostgreSQL (F5) | O banco continua SQLite síncrono. A migração é entrega própria. |
 | Peticionamento, ciência e cálculo de prazo | Fora do primeiro produto, por decisão do plano. |
 

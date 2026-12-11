@@ -33,7 +33,18 @@ export type Transport = {
 export type TransportRequestInit = {
   method?: 'GET' | 'POST';
   query?: Record<string, string | number | undefined>;
+  /**
+   * Serialized as JSON and declared as `application/json`, unless `contentType` is set: then it
+   * has to be a string and goes out byte for byte, which is what a SOAP envelope needs.
+   */
   body?: unknown;
+  /** Content type of a raw string `body`. Leave unset for JSON. */
+  contentType?: string;
+  /**
+   * Names the operation for the fixture transport only, because every SOAP call is a POST to the
+   * same path and the body is what tells them apart. Never sent to a source.
+   */
+  operationKey?: string;
   headers?: Record<string, string>;
   /** Overrides the default cap for an operation known to return a large document. */
   maxBytes?: number;
@@ -47,6 +58,8 @@ const MAX_REDIRECTS = 3;
 /** Only formats a parser in this repository can actually read. */
 const ALLOWED_CONTENT_TYPES = [
   'application/json', 'application/xml', 'text/xml', 'application/soap+xml',
+  // MTOM/XOP: a SOAP envelope as the root part of a MIME package (MNI on CXF answers this way).
+  'multipart/related',
   'text/html', 'text/plain', 'application/pdf', 'application/octet-stream',
 ];
 
@@ -218,8 +231,26 @@ function statusToError(status: number, retryAfter: string | null): ConnectorErro
   return new ConnectorError('schema_changed', `A fonte respondeu ${status}.`);
 }
 
+/**
+ * A request body is JSON unless the caller declared a content type for a string it serialized
+ * itself. A declared type with anything but a string is a programming error, refused before the
+ * request leaves.
+ */
+function serializeBody(init: TransportRequestInit): { body: string; contentType: string } | undefined {
+  if (init.contentType !== undefined) {
+    if (typeof init.body !== 'string') {
+      throw new ConnectorError('unsupported', 'Corpo de requisição inválido: um tipo de conteúdo próprio exige texto.');
+    }
+    return { body: init.body, contentType: init.contentType };
+  }
+  if (init.body === undefined) return undefined;
+  return { body: JSON.stringify(init.body), contentType: 'application/json; charset=utf-8' };
+}
+
 function buildUrl(base: string, path: string, query?: TransportRequestInit['query']): URL {
-  const url = new URL(path, base.endsWith('/') ? base : `${base}/`);
+  // An empty path means the base address is the endpoint itself (a SOAP service). Resolving ''
+  // against "base/" would add a trailing slash the source never published.
+  const url = path === '' ? new URL(base) : new URL(path, base.endsWith('/') ? base : `${base}/`);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === undefined) continue;
     url.searchParams.set(key, String(value));
@@ -234,6 +265,7 @@ function executeHttpsRequest(
     method: string;
     headers: Record<string, string>;
     body?: string;
+    contentType?: string;
     signal: AbortSignal;
     maxBytes: number;
   },
@@ -252,7 +284,7 @@ function executeHttpsRequest(
       headers: {
         host: url.host,
         accept: 'application/json, application/xml;q=0.9, text/plain;q=0.8',
-        ...(options.body === undefined ? {} : { 'content-type': 'application/json; charset=utf-8' }),
+        ...(options.body === undefined ? {} : { 'content-type': options.contentType ?? 'application/json; charset=utf-8' }),
         'user-agent': 'Justisia-Judicial/0.1 (+contato: suporte@k5.app)',
         ...options.headers,
       },
@@ -341,6 +373,7 @@ export const liveTransport: Transport = {
     }
 
     const maxBytes = init.maxBytes ?? DEFAULT_MAX_BYTES;
+    const payload = serializeBody(init);
     let url = buildUrl(installation.baseUrl, path, init.query);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -353,7 +386,8 @@ export const liveTransport: Transport = {
         const response = await executeHttpsRequest(url, validatedIp, {
           method: init.method ?? 'GET',
           headers: init.headers ?? {},
-          body: init.body === undefined ? undefined : JSON.stringify(init.body),
+          body: payload?.body,
+          contentType: payload?.contentType,
           signal: controller.signal,
           maxBytes,
         });
@@ -387,7 +421,8 @@ export const liveTransport: Transport = {
 /**
  * Deterministic transport for tests, local development and every source still waiting on F0.
  * Keyed by `installationId + method + path`, so a fixture is tied to the installation it was
- * captured from and cannot be silently reused for a different court.
+ * captured from and cannot be silently reused for a different court. A request that names an
+ * `operationKey` adds it to the key; one that does not keeps the key it always had.
  */
 export function fixtureTransport(
   fixtures: Map<string, { contentType?: string; body: string | Buffer; status?: number }>,
@@ -401,7 +436,7 @@ export function fixtureTransport(
 ): Transport {
   const requestFixture = async (installation: InstallationRef, path: string, init: TransportRequestInit = {}) => {
       await onRequest?.();
-      const key = fixtureKey(installation.id, init.method ?? 'GET', path, init.query);
+      const key = fixtureKey(installation.id, init.method ?? 'GET', path, init.query, init.operationKey);
       const fixture = fixtures.get(key);
       if (!fixture) throw new ConnectorError('not_found_in_source', `Sem fixture para ${key}`);
       const status = fixture.status ?? 200;
@@ -426,10 +461,12 @@ export function fixtureKey(
   method: string,
   path: string,
   query?: TransportRequestInit['query'],
+  operationKey?: string,
 ): string {
   const entries = Object.entries(query ?? {})
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => `${key}=${String(value)}`)
     .sort();
-  return `${installationId}|${method}|${path}${entries.length ? `?${entries.join('&')}` : ''}`;
+  const key = `${installationId}|${method}|${path}${entries.length ? `?${entries.join('&')}` : ''}`;
+  return operationKey === undefined ? key : `${key}#${operationKey}`;
 }

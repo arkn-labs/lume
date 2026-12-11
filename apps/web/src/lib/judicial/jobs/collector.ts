@@ -1,10 +1,18 @@
 import 'server-only';
 import { captureOperationalError } from '@/lib/observability/report';
-import { ConnectorError, permits, type ConnectorResult, type NormalizedPublication } from '../contracts';
+import {
+  CASE_NOT_AVAILABLE_MESSAGE, ConnectorError, permits,
+  type ConnectorResult, type InstallationRef, type NormalizedPublication,
+} from '../contracts';
 import { connectorFor, currentTransport, hasConnectorFor, DJEN_PARSER_VERSION, type Transport } from '../connectors';
 import { findInstallation } from '../repositories/installations';
+import { findCaseLink } from '../repositories/links';
 import { ingestPublications, persistSnapshot, recordSyncFailureAlert } from '../repositories/evidence';
-import { findSubscriptionById, recordSubscriptionSuccess, subscriptionStillAuthorized, setSubscriptionStatus } from '../repositories/subscriptions';
+import { caseCollectedAt, caseCollectionSince, ingestCase } from '../repositories/movements';
+import {
+  findSubscriptionById, recordSubscriptionSuccess, resumeCaseSubscriptions, subscriptionStillAuthorized,
+  setSubscriptionStatus, suspendCaseSubscriptions,
+} from '../repositories/subscriptions';
 import { recordAudit } from '../repositories/audit';
 import { oabRequestSchema } from '../oab-contracts';
 import { authorizeOabJob, commitOabCollection, OabAuthorityError } from '../oab-service';
@@ -25,6 +33,9 @@ import {
  * durable evidence, and it is deliberately small: fetch, persist the originals with the normalized
  * rows in one transaction, then move the checkpoint.
  */
+
+/** How recent a collection has to be for a recurring lookup of the same proceeding to be skipped. */
+const RECENT_COLLECTION_MS = 30 * 60_000;
 
 export type CollectOutcome = {
   jobId: string;
@@ -60,7 +71,12 @@ export async function processNextJudicialJob(now = Date.now()): Promise<CollectO
         WHERE id=? AND lease_owner=?`).run(error.message,job.id,leaseOwner);
       return {jobId:job.id,status:'skipped',inserted:0,duplicates:0,alerts:0,detail:error.message};
     }
-    captureOperationalError(error, 'judicial.collect');
+    // A proceeding the court does not release to the query — under seal, or a number it does not
+    // have — is an answer, not an incident. It is recorded on the job, never retried, and kept
+    // out of the operational error stream and of the failure inbox.
+    const caseNotAvailable = job.operation === 'lookupCase'
+      && error instanceof ConnectorError && error.code === 'not_found_in_source';
+    if (!caseNotAvailable) captureOperationalError(error, 'judicial.collect');
     const connectorError = asConnectorError(error);
     const { owned, retrying, terminalStatus } = await failJob(job.id, leaseOwner, {
       code: connectorError.code,
@@ -102,6 +118,28 @@ export async function processNextJudicialJob(now = Date.now()): Promise<CollectO
       } catch {
         // Keep moving so job fails/quarantines even if secondary snapshot write fails
       }
+    }
+
+    if (caseNotAvailable) {
+      // The job row now carries the code and the message the "Processos" panel shows for the
+      // link. The recurring lookup stops with that same reason, so the court is not asked again
+      // every few hours; a manual "Atualizar" still queues a fresh attempt.
+      if (job.linkId) await suspendCaseSubscriptions(job.officeId, job.linkId, connectorError.message);
+      await recordAudit({
+        officeId: job.officeId,
+        actor: 'worker',
+        action: 'judicial.collect',
+        subjectKind: 'job',
+        subjectId: job.id,
+        installationId: job.installationId,
+        outcome: 'denied',
+      });
+      return {
+        jobId: job.id,
+        status: 'failed',
+        inserted: 0, duplicates: 0, alerts: 0,
+        detail: `${connectorError.code}: ${connectorError.message}`,
+      };
     }
 
     // A gap only becomes visible if it is recorded. A silent failure looks exactly like a court
@@ -179,10 +217,10 @@ async function runJob(job: SyncJob, leaseOwner: string): Promise<CollectOutcome>
     }
   }
 
-  if (job.operation !== 'listChanges') {
+  if (job.operation !== 'listChanges' && job.operation !== 'lookupCase') {
     throw new ConnectorError('unsupported', `Operação ainda não implementada no coletor: ${job.operation}`);
   }
-  if (!job.windowFrom || !job.windowTo) {
+  if (job.operation === 'listChanges' && (!job.windowFrom || !job.windowTo)) {
     throw new ConnectorError('unsupported', 'Coleta incremental exige uma janela.');
   }
 
@@ -219,6 +257,13 @@ async function runJob(job: SyncJob, leaseOwner: string): Promise<CollectOutcome>
       }
     },
   };
+
+  if (job.operation === 'lookupCase') {
+    return runCaseLookup(job, leaseOwner, installation, budgetedTransport, retainLease);
+  }
+  if (!job.windowFrom || !job.windowTo) {
+    throw new ConnectorError('unsupported', 'Coleta incremental exige uma janela.');
+  }
 
   const connector = connectorFor(installation, budgetedTransport);
   if (!connector.listChanges) throw new ConnectorError('unsupported', 'Este conector não oferece consulta incremental.');
@@ -330,5 +375,112 @@ async function runJob(job: SyncJob, leaseOwner: string): Promise<CollectOutcome>
     duplicates: outcome.duplicates,
     alerts: outcome.alerts,
     detail: `${outcome.inserted} nova(s), ${outcome.duplicates} já conhecida(s), ${result.coverage.rejected} rejeitada(s).`,
+  };
+}
+
+/**
+ * Looks one proceeding up and stores its cover and movements. Runs after every gate of `runJob`
+ * (installation enabled, query and cache permissions, lease, subscription re-authorization) and
+ * through the same budgeted transport.
+ *
+ * The number comes from the confirmed link the job points at, never from the job's free-form
+ * request: a queued row cannot aim the query at a proceeding the office did not confirm.
+ */
+async function runCaseLookup(
+  job: SyncJob,
+  leaseOwner: string,
+  installation: InstallationRef,
+  transport: Transport,
+  retainLease: () => Promise<void>,
+): Promise<CollectOutcome> {
+  if (!job.linkId) throw new ConnectorError('unsupported', 'A consulta de andamentos exige um processo vinculado.');
+  const link = await findCaseLink(job.officeId, job.linkId);
+  if (!link || link.status !== 'active' || link.confirmation !== 'confirmed') {
+    throw new ConnectorError('human_action_required', 'O processo vinculado não está confirmado para consulta.');
+  }
+  if (link.installationId !== installation.id) {
+    throw new ConnectorError('unsupported', 'O processo vinculado pertence a outra fonte.');
+  }
+  if (!link.cnjNumber) {
+    throw new ConnectorError('unsupported', 'Esta fonte consulta por número CNJ; o vínculo tem apenas identidade nativa.');
+  }
+
+  const connector = connectorFor(installation, transport);
+  if (!connector.lookupCase) throw new ConnectorError('unsupported', 'Este conector não oferece consulta de processo.');
+
+  // A recurring lookup that comes due right after another collection of the same proceeding (a
+  // manual "Atualizar", or the first tick after the link was confirmed) would ask the court twice
+  // within minutes for the same answer. It ends here without a request; a manual one always runs.
+  if (job.subscriptionId) {
+    const collectedAt = await caseCollectedAt(job.officeId, installation.id, link.cnjNumber);
+    if (collectedAt !== null && Date.now() - collectedAt < RECENT_COLLECTION_MS) {
+      if (!await completeJob(job.id, leaseOwner)) {
+        throw new ConnectorError('partial', 'A coleta perdeu a posse da tarefa antes de concluir.');
+      }
+      await recordSubscriptionSuccess(job.subscriptionId, null, Date.now());
+      return { jobId: job.id, status: 'skipped', inserted: 0, duplicates: 0, alerts: 0, detail: 'Processo consultado há pouco; nova consulta dispensada.' };
+    }
+  }
+
+  // Absent on the first collection, which reads the whole history. Later ones ask only from the
+  // newest stored movement on, moved back by a deliberate overlap that deduplication makes inert.
+  const since = await caseCollectionSince(job.officeId, installation, link.cnjNumber);
+  const result = await connector.lookupCase(installation, {
+    identity: { cnjNumber: link.cnjNumber, nativeNumber: null, degree: link.degree },
+    ...(since ? { since } : {}),
+  });
+
+  await retainLease();
+
+  // The originals and the normalized rows commit together; the checkpoint moves only afterwards.
+  const outcome = await ingestCase({
+    officeId: job.officeId,
+    installation,
+    linkId: link.id,
+    jobId: job.id,
+    result,
+    since,
+  });
+
+  await retainLease();
+  if (!await checkpointJob(job.id, leaseOwner, {
+    cursor: null,
+    pagesFetched: result.coverage.pagesFetched,
+    recordsAccepted: outcome.inserted,
+    recordsRejected: result.coverage.rejected,
+  })) {
+    throw new ConnectorError('partial', 'A coleta perdeu a posse da tarefa antes de salvar o progresso.');
+  }
+
+  if (!await completeJob(job.id, leaseOwner)) {
+    throw new ConnectorError('partial', 'A coleta perdeu a posse da tarefa antes de concluir.');
+  }
+  if (job.subscriptionId) {
+    // The watermark is the newest movement seen, and only advances on a committed collection.
+    await recordSubscriptionSuccess(job.subscriptionId, outcome.newestEventAt, Date.now());
+  }
+  // The court answered for a proceeding it had refused before (a seal lifted, a number that now
+  // exists): the recurring lookup that refusal stopped comes back.
+  await resumeCaseSubscriptions(job.officeId, link.id, CASE_NOT_AVAILABLE_MESSAGE);
+
+  await recordAudit({
+    officeId: job.officeId,
+    actor: 'worker',
+    action: 'judicial.collect',
+    subjectKind: 'job',
+    subjectId: job.id,
+    installationId: installation.id,
+    outcome: 'ok',
+  });
+
+  return {
+    jobId: job.id,
+    status: 'completed',
+    inserted: outcome.inserted,
+    duplicates: outcome.duplicates,
+    alerts: outcome.alerts,
+    detail: outcome.historical
+      ? `Histórico do processo: ${outcome.inserted} andamento(s) gravado(s), ${result.coverage.rejected} rejeitado(s).`
+      : `${outcome.inserted} andamento(s) novo(s), ${outcome.duplicates} já conhecido(s), ${result.coverage.rejected} rejeitado(s).`,
   };
 }

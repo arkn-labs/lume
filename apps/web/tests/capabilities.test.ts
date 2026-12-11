@@ -318,7 +318,7 @@ test("webmcp: registration adapter handles mock browser modelContext", () => {
           : ['k5_whatsapp_list_threads', 'k5_whatsapp_read_thread', 'k5_whatsapp_send']);
         assert.ok(names.includes('k5_vault_list_cases'));
         assert.ok(names.includes('k5_vault_create_case'));
-        for (const name of ['k5_judicial_list_publications', 'k5_judicial_get_publication', ...(whatsappEnabled ? ['k5_whatsapp_list_threads', 'k5_whatsapp_read_thread'] : [])]) {
+        for (const name of ['k5_judicial_list_publications', 'k5_judicial_get_publication', 'k5_judicial_list_movements', ...(whatsappEnabled ? ['k5_whatsapp_list_threads', 'k5_whatsapp_read_thread'] : [])]) {
           assert.equal(registered.find(definition => definition.name === name)?.hints?.untrustedContentHint, true);
         }
       } finally { assert.doesNotThrow(() => cleanup()); }

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { NormalizedPublication } from '../contracts';
+import type { NormalizedMovement, NormalizedPublication } from '../contracts';
 
 /**
  * Deduplication identities (section 6). Prefer the identity the source gave; fall back to a
@@ -50,6 +50,22 @@ export function publicationFingerprint(publication: NormalizedPublication): Fing
       publication.revisionKind,
       normalizeText(publication.body),
     ]),
+    strategy: 'stable_fields',
+  };
+}
+
+/**
+ * A movement is identified by the id the court gives it within the proceeding. Without one, the
+ * print is the instant as the source wrote it, the source's code and the text: enough to make a
+ * second read of the same movement land on the same row, and two different acts in the same
+ * second stay apart. The caller scopes it to the proceeding's record.
+ */
+export function movementFingerprint(movement: Pick<NormalizedMovement, 'sourceMovementId' | 'eventAt' | 'sourceCode' | 'sourceText'>): Fingerprint {
+  if (movement.sourceMovementId) {
+    return { value: digest(['mov:id', movement.sourceMovementId]), strategy: 'source_id' };
+  }
+  return {
+    value: digest(['mov:fields', movement.eventAt, movement.sourceCode, normalizeText(movement.sourceText)]),
     strategy: 'stable_fields',
   };
 }

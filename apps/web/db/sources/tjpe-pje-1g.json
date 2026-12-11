@@ -1,0 +1,27 @@
+{
+  "kind": "mni",
+  "courtCode": "TJPE",
+  "courtName": "Tribunal de Justiça de Pernambuco",
+  "degree": "first",
+  "system": "pje",
+  "purpose": "case_tracking",
+  "baseUrl": "https://pjemni.app.tjpe.jus.br/1g/servico-intercomunicacao-2.2.2",
+  "contractVersion": "MNI 2.2.2; contrato fixado em 2026-12-11",
+  "authKind": "none",
+  "discoveryStatus": "documented",
+  "permissions": {
+    "query": "permitido",
+    "cache": "permitido",
+    "documents": "restrito",
+    "redistribution": "restrito",
+    "ai": "restrito"
+  },
+  "permissionEvidence": "Verificado em 2026-12-11: https://portal.tjpe.jus.br/web/transparencia/tic/dados-abertos publica este WSDL na seção de acesso automatizado por sistemas externos (Res. CNJ 215/2015, art. 6º, § 4º, III) e descreve consultarProcesso, que devolve o processo se o nível de sigilo permitir. A página não informa elegibilidade, limite de requisições, condições de armazenamento, reutilização comercial nem envio a IA. O WSDL publicado só vincula consultarProcesso, e o XSD servido traz idConsultante e senhaConsultante comentados. Quatro requisições de teste foram feitas em 2026-12-11 (docs/plano-pje-tjpe.md). Decisão do responsável pelo produto em 2026-12-11: consulta e armazenamento permitidos com base na publicação do serviço pelo tribunal para acesso automatizado por sistemas externos; documentos, exibição a terceiros e envio a IA ficam restritos até resposta da SETIC (docs/pedido-setic-tjpe-mni.md).",
+  "allowedHosts": ["pjemni.app.tjpe.jus.br"],
+  "rateLimitPerMinute": 5,
+  "dailyRequestBudget": 200,
+  "coverageFrom": null,
+  "coverageTo": null,
+  "documentationUrl": "https://portal.tjpe.jus.br/web/transparencia/tic/dados-abertos",
+  "notes": "PJe 1º grau do TJPE, consulta por número CNJ. Só consultarProcesso: sem avisos pendentes, teor de comunicação, manifestação ou confirmação de recebimento. Testado no 1º grau em 2026-12-11: andamentos de processo público vêm sem credencial, documentos não vêm, e processo em segredo de justiça responde como não encontrado. Registrar esta ficha não ativa a fonte; usar judicial:admin enable --live."
+}

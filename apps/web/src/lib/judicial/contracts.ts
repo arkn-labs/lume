@@ -94,6 +94,15 @@ export class ConnectorError extends Error {
   }
 }
 
+/**
+ * What a `lookupCase` answers with `not_found_in_source` when the court does not release the
+ * proceeding to the query. Courts give the same reply for a sealed proceeding and for a number
+ * that does not exist, so the text claims neither. It is shared because the collector records it
+ * as the reason a link's tracking stopped, and looks for that same reason to resume it.
+ */
+export const CASE_NOT_AVAILABLE_MESSAGE =
+  'Este processo não está disponível na consulta pública do tribunal. Ele pode tramitar em segredo de justiça.';
+
 /** Transient by nature. Anything else needs a person, not another attempt. */
 export function isRetryable(code: ConnectorErrorCode): boolean {
   return code === 'rate_limited' || code === 'source_unavailable' || code === 'partial';
@@ -187,7 +196,15 @@ export const normalizedMovementSchema = z.object({
   tpuSource: z.enum(['source_declared', 'catalog_exact']).nullable(),
   eventAt: z.string().min(1),
   eventPrecision: z.enum(['date', 'minute', 'second']),
+  /**
+   * `null` means `eventAt` is the court's local time and the source stated no zone. It is not UTC:
+   * whoever writes it to a `TIMESTAMPTZ` column resolves the court's zone first.
+   */
   eventTimezone: z.string().nullable(),
+  /** Documents the source ties to this movement, by its own ids. Not a promise they can be fetched. */
+  linkedDocumentIds: z.array(z.string().min(1)).optional(),
+  /** Secrecy level the source declares for the movement (MNI `nivelSigilo`, 0 = public). */
+  secrecyLevel: z.number().int().nonnegative().nullable().optional(),
 });
 export type NormalizedMovement = z.infer<typeof normalizedMovementSchema>;
 
@@ -214,6 +231,10 @@ export const normalizedPublicationSchema = z.object({
 });
 export type NormalizedPublication = z.infer<typeof normalizedPublicationSchema>;
 
+/** A lawyer or other representative named on the cover: the name and the OAB inscription, no more. */
+export const caseLawyerSchema = z.object({ name: z.string().min(1).max(300), oab: z.string().max(40).nullable() });
+export type CaseLawyer = z.infer<typeof caseLawyerSchema>;
+
 export const normalizedCaseSchema = z.object({
   sourceRecordId: z.string().min(1),
   identity: caseIdentitySchema,
@@ -222,6 +243,19 @@ export const normalizedCaseSchema = z.object({
   subjectCodes: z.array(z.string()),
   sourceUpdatedAt: z.string().nullable(),
   movements: z.array(normalizedMovementSchema),
+  /**
+   * Cover data, present when the source returns a cover. Data minimisation is part of the shape:
+   * a party is a name and a pole, a lawyer a name and an inscription. Tax ids, parents' names,
+   * birth dates, documents and addresses that a court cover carries have no field here.
+   */
+  parties: z.array(publicationPartySchema).optional(),
+  lawyers: z.array(caseLawyerSchema).optional(),
+  organName: z.string().nullable().optional(),
+  /** Filing instant as the source wrote it; local court time when it carries no offset. */
+  filedAt: z.string().nullable().optional(),
+  /** Secrecy level the source declares for the proceeding (MNI `nivelSigilo`, 0 = public). */
+  secrecyLevel: z.number().int().nonnegative().nullable().optional(),
+  claimValue: z.number().nonnegative().nullable().optional(),
 });
 export type NormalizedCase = z.infer<typeof normalizedCaseSchema>;
 
@@ -271,6 +305,11 @@ export type ConnectorResult<T> = {
 /** Typed, server-resolved arguments. A connector never accepts a host, a path or a credential. */
 export type LookupCaseRequest = {
   identity: CaseIdentity;
+  /**
+   * Only movements from this instant on, for an incremental sweep. Court local time with no
+   * offset, in the form `eventAt` comes back in (`2026-07-21`, `2026-07-21T10:29:03`).
+   */
+  since?: string;
   /** Decrypted at the call site only when the installation requires it; never logged. */
   credential?: string;
 };

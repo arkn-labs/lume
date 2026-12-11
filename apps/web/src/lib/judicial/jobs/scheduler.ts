@@ -9,7 +9,8 @@ import {
   type Subscription,
 } from '../repositories/subscriptions';
 import { overlappingWindow, nowIso } from '../normalization/dates';
-import { ConnectorError } from '../contracts';
+import { ConnectorError, permits } from '../contracts';
+import { connectorSupports } from '../connectors';
 import { enqueueJob } from './queue';
 import { scheduleOabSubscription } from '../oab-service';
 
@@ -22,6 +23,8 @@ import { scheduleOabSubscription } from '../oab-service';
 /** Deliberate re-read of the previous days, because sources publish late (section 7 step 6). */
 const REFRESH_OVERLAP_DAYS = 2;
 const BACKFILL_DEFAULT_DAYS = 30;
+/** A proceeding is looked up at most this often, whatever a subscription row says. */
+const CASE_LOOKUP_MIN_INTERVAL_MINUTES = 360;
 
 export type ScheduleOutcome = {
   considered: number;
@@ -106,6 +109,45 @@ export async function scheduleDueSubscriptions(now = Date.now(), limit = 20): Pr
       // Move the next tick out whether or not a new job was created: an existing pending job for
       // this window is already the work this tick would have asked for.
       await deferSubscription(subscription.id, subscription.intervalMinutes * 60_000, now);
+      if (created) outcome.queued += 1;
+      else outcome.skipped.push({ subscriptionId: subscription.id, reason: 'already_pending' });
+      continue;
+    }
+
+    if (subscription.targetKind === 'case') {
+      const intervalMs = Math.max(subscription.intervalMinutes, CASE_LOOKUP_MIN_INTERVAL_MINUTES) * 60_000;
+      const link = subscription.linkId ? await findCaseLink(subscription.officeId, subscription.linkId) : undefined;
+      const skip = !link || link.status !== 'active' || link.confirmation !== 'confirmed' || !link.cnjNumber
+        || link.installationId !== installation.id
+        ? 'no_confirmed_links'
+        : !connectorSupports(installation, 'lookupCase')
+          ? 'lookup_not_supported'
+          // The subscription records that a person authorized the tracking; whether the source
+          // may be queried and stored is the installation's own answer, and it may come later.
+          // Until then nothing is queued: a job would only fail at the collector's gate.
+          : !permits(installation.permissions, 'query') || !permits(installation.permissions, 'cache')
+            ? 'permissions_not_cleared'
+            : null;
+      if (skip || !link) {
+        await deferSubscription(subscription.id, intervalMs, now);
+        outcome.skipped.push({ subscriptionId: subscription.id, reason: skip ?? 'no_confirmed_links' });
+        continue;
+      }
+
+      // One job per subscription and interval: a tick that arrives while that job is pending
+      // finds it under the same key. The number is not in the request; the collector reads it
+      // from the link.
+      const { created } = await enqueueJob({
+        officeId: subscription.officeId,
+        installationId: installation.id,
+        subscriptionId: subscription.id,
+        linkId: link.id,
+        kind: 'refresh',
+        operation: 'lookupCase',
+        request: {},
+        idempotencyKey: `sub:${subscription.id}:case:${Math.floor(now / intervalMs)}`,
+      });
+      await deferSubscription(subscription.id, intervalMs, now);
       if (created) outcome.queued += 1;
       else outcome.skipped.push({ subscriptionId: subscription.id, reason: 'already_pending' });
       continue;

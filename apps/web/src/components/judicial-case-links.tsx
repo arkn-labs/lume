@@ -16,6 +16,8 @@ import {
   readFailure, sourceAvailability, systemLabels, type ApiFailure, type JudicialJob, type JudicialLink,
   type JudicialPublication, type JudicialSource,
 } from "@/components/judicial-common";
+import { CaseMovements, useLinkMovements } from "@/components/judicial-case-movements";
+import { sourceAcceptsQueries } from "@/lib/judicial/movement-display";
 import { formatCnjNumber } from "@/lib/judicial/normalization/cnj";
 
 /**
@@ -191,6 +193,10 @@ export function JudicialCaseLinks({ caseId }: { caseId: string }) {
 
   const bySource = new Map<string, number>();
   for (const link of data.links) bySource.set(link.installationId, (bySource.get(link.installationId) ?? 0) + 1);
+  // A confirmed link on a gazette source keeps publications arriving for this case, whatever a
+  // court's own query answers about the proceeding.
+  const gazetteLinked = data.links.some((link) => link.confirmation === "confirmed"
+    && data.sources.find((source) => source.id === link.installationId)?.purpose === "publications");
 
   return (
     <section aria-labelledby={headingId} className="border-b py-5">
@@ -237,6 +243,7 @@ export function JudicialCaseLinks({ caseId }: { caseId: string }) {
               job={jobs[link.id]}
               completedJob={completedJobs[link.id]}
               siblings={bySource.get(link.installationId) ?? 1}
+              gazetteLinked={gazetteLinked}
               expanded={expanded === link.id}
               busy={busy === link.id}
               onToggle={() => setExpanded((current) => (current === link.id ? null : link.id))}
@@ -329,13 +336,14 @@ function useJobPolling(
   }, [pendingIds, setJobs, onSettled]);
 }
 
-function LinkRow({ link, source, publications, job, completedJob, siblings, expanded, busy, onToggle, onDecide, onUnlink, onRefresh }: {
+function LinkRow({ link, source, publications, job, completedJob, siblings, gazetteLinked, expanded, busy, onToggle, onDecide, onUnlink, onRefresh }: {
   link: JudicialLink;
   source: JudicialSource | undefined;
   publications: JudicialPublication[];
   job: JudicialJob | undefined;
   completedJob: JudicialJob | undefined;
   siblings: number;
+  gazetteLinked: boolean;
   expanded: boolean;
   busy: boolean;
   onToggle: () => void;
@@ -345,9 +353,19 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
 }) {
   const panelId = `${link.id}-detalhes`;
   const number = link.cnjNumber ? formatCnjNumber(link.cnjNumber) : link.nativeNumber ?? "Sem número";
-  const status = link.confirmation === "confirmed"
-    ? collectionAgeSentence(completedJob?.completedAt)
-    : confirmationLabels[link.confirmation];
+  // A source that follows the proceeding in the court shows its cover and movements under the row.
+  // Only a confirmed link does: the confirmation is what authorizes asking the court.
+  const tracked = link.confirmation === "confirmed" && Boolean(link.cnjNumber) && source?.tracksMovements === true;
+  const jobPending = job?.status === "queued" || job?.status === "running";
+  // Read again when the link's collection changes or settles, so a refresh brings its movements in.
+  const movements = useLinkMovements(link.id, tracked, job ? `${job.id}:${jobPending ? "pending" : job.status}` : "none");
+  // The movements say when the court was last consulted, beside what it answered.
+  const status = tracked ? null
+    : link.confirmation === "confirmed"
+      ? collectionAgeSentence(completedJob?.completedAt)
+      : confirmationLabels[link.confirmation];
+  // "Atualizar" on a court source that is not in use yet could only be refused.
+  const canRefresh = link.confirmation === "confirmed" && Boolean(link.cnjNumber) && (!tracked || sourceAcceptsQueries(source));
 
   return (
     <div className="border-b">
@@ -365,16 +383,16 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
         <span className="truncate text-sm text-muted-foreground">
           {source?.courtName ?? link.courtName}{link.degree !== "not_applicable" && ` · ${degreeLabels[link.degree] ?? link.degree}`}
         </span>
-        <span className="ml-auto text-[13px] text-subtle-foreground">{status}</span>
-        <span className="flex items-center gap-1">
+        {status && <span className="ml-auto text-[13px] text-subtle-foreground">{status}</span>}
+        <span className={`flex items-center gap-1${status ? "" : " ml-auto"}`}>
           {link.confirmation === "pending_review" && (
             <>
               <Button type="button" className={touch} disabled={busy} onClick={() => onDecide(link.id, "confirmed")}>Confirmar</Button>
               <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={() => onDecide(link.id, "rejected")}>Rejeitar</Button>
             </>
           )}
-          {link.confirmation === "confirmed" && link.cnjNumber && (
-            <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={() => onRefresh(link.id)}>
+          {canRefresh && (
+            <Button type="button" variant="outline" className={touch} disabled={busy} onClick={() => onRefresh(link.id)}>
               {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowsClockwiseIcon aria-hidden="true" />}
               Atualizar
             </Button>
@@ -389,19 +407,32 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
         </p>
       )}
 
+      {tracked && (
+        <CaseMovements
+          source={source}
+          job={job}
+          movements={movements}
+          gazetteLinked={gazetteLinked}
+          busy={busy}
+          onRefresh={() => onRefresh(link.id)}
+        />
+      )}
+
       <div id={panelId} hidden={!expanded} className="pb-4">
-        {expanded && <LinkDetail link={link} source={source} publications={publications} job={job} completedJob={completedJob} />}
+        {expanded && <LinkDetail link={link} source={source} publications={publications} job={job} completedJob={completedJob} tracked={tracked} />}
       </div>
     </div>
   );
 }
 
-function LinkDetail({ link, source, publications, job, completedJob }: {
+function LinkDetail({ link, source, publications, job, completedJob, tracked }: {
   link: JudicialLink;
   source: JudicialSource | undefined;
   publications: JudicialPublication[];
   job: JudicialJob | undefined;
   completedJob: JudicialJob | undefined;
+  /** The link's cover and movements show above; the lines about gazette publications do not apply. */
+  tracked: boolean;
 }) {
   const latest = publications[0];
   const emptyAnswer = completedJob?.recordsAccepted === 0;
@@ -420,13 +451,15 @@ function LinkDetail({ link, source, publications, job, completedJob }: {
           term="Cobertura documentada pela fonte"
           detail={`${formatDate(source?.coverage.from)} a ${formatDate(source?.coverage.to)}. É o que a fonte declara cobrir, não o que a Justisia já coletou.`}
         />
-        <Field term="Data da consulta" detail={collectionAgeSentence(completedJob?.completedAt)} />
-        <Field
-          term="Atualização declarada pela fonte"
-          detail={latest
-            ? `Disponibilizada em ${formatDate(latest.madeAvailableOn)}; publicada em ${formatDate(latest.publishedOn)}.`
-            : "Sem registro coletado para comparar."}
-        />
+        {!tracked && <Field term="Data da consulta" detail={collectionAgeSentence(completedJob?.completedAt)} />}
+        {!tracked && (
+          <Field
+            term="Atualização declarada pela fonte"
+            detail={latest
+              ? `Disponibilizada em ${formatDate(latest.madeAvailableOn)}; publicada em ${formatDate(latest.publishedOn)}.`
+              : "Sem registro coletado para comparar."}
+          />
+        )}
         <Field term="Situação da conexão" detail={sourceAvailability(source)} />
       </dl>
 
@@ -445,7 +478,7 @@ function LinkDetail({ link, source, publications, job, completedJob }: {
           </div>
         </div>
 
-        {job && (
+        {job && !tracked && (
           <p className="text-[13px] text-muted-foreground">
             Última coleta solicitada: {jobStatusLabels[job.status]} · janela de {formatDate(job.windowFrom)} a {formatDate(job.windowTo)} ·{" "}
             {job.pagesFetched} página(s), {job.recordsAccepted} aceita(s), {job.recordsRejected} rejeitada(s).
@@ -454,18 +487,20 @@ function LinkDetail({ link, source, publications, job, completedJob }: {
           </p>
         )}
 
-        {emptyAnswer && (
+        {emptyAnswer && !tracked && (
           <p className="text-[13px] text-muted-foreground">
             Não encontrado nesta fonte na janela consultada. Isso não conclui que o processo não existe: outra fonte,
             outro grau ou outra janela podem tê-lo.
           </p>
         )}
 
-        <p className="text-[13px] text-muted-foreground">
-          {publications.length > 0
-            ? `${publications.length} publicação(ões) coletada(s) para este processo.`
-            : "Nenhuma publicação coletada para este processo ainda."}
-        </p>
+        {!tracked && (
+          <p className="text-[13px] text-muted-foreground">
+            {publications.length > 0
+              ? `${publications.length} publicação(ões) coletada(s) para este processo.`
+              : "Nenhuma publicação coletada para este processo ainda."}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -550,11 +585,21 @@ function LinkForm({ caseId, sources, onFailure, onLinked }: {
     <form onSubmit={submit} className="grid gap-4 border-b py-4 md:grid-cols-3">
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-fonte`}>Fonte</Label>
-        <Select value={installationId} onValueChange={setInstallationId}>
+        <Select
+          value={installationId}
+          onValueChange={(value) => {
+            setInstallationId(value);
+            // A court source is one degree of one court, so choosing it settles the degree too.
+            const picked = selectable.find((source) => source.id === value);
+            if (picked && picked.degree !== "not_applicable") setDegree(picked.degree);
+          }}
+        >
           <SelectTrigger id={`${id}-fonte`} className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent position="popper">
             {selectable.map((source) => (
-              <SelectItem key={source.id} value={source.id}>{source.courtName} ({source.courtCode})</SelectItem>
+              <SelectItem key={source.id} value={source.id}>
+                {source.courtName} ({source.courtCode}){source.degree !== "not_applicable" && ` · ${degreeLabels[source.degree] ?? source.degree}`}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>

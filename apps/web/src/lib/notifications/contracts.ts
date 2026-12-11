@@ -22,6 +22,7 @@ export const notificationEventTypes = [
   'documents.verification.available',
   'judicial.publication.new',
   'judicial.publication.corrected',
+  'judicial.movement.new',
   'judicial.collection.failed',
   'portal.message.received', 'portal.document.signed', 'portal.task.completed', 'portal.access.activated', 'portal.file.uploaded',
   'portal.proposal.answered', 'portal.proposal.accepted', 'portal.proposal.declined',
