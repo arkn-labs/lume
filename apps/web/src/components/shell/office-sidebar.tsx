@@ -230,7 +230,7 @@ function UserMenu({ person, platformAdmin, pending, compact = false, onFeedback,
               <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-xs font-medium" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[13.5px] font-medium">{person.name}</span>
-                <span className="truncate text-xs text-muted-foreground">{PLAN_NAME}</span>
+                <span className="truncate text-xs text-muted-foreground">{person.plan ?? PLAN_NAME}</span>
               </span>
               <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>

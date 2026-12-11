@@ -19,6 +19,7 @@ import { WorkspaceQueryProvider } from '@/lib/query/workspace-query-provider';
 import { ModuleAccessProvider } from '@/components/module-access';
 import { PlanGate } from '@/components/plan-gate';
 import { planAccess, planOpen, type PlanAccess } from '@/lib/billing/plan-access';
+import { PLAN_NAME } from '@/lib/billing/plan-copy';
 import { billingOverview, billingSettings, syncPendingCheckouts } from '@/lib/billing/office-billing';
 import { loadOfficeLayoutBootstrap } from '@/lib/workspace-guard';
 import { measurePerfPhase } from '@/lib/observability/perf';
@@ -63,7 +64,7 @@ export default async function OfficeLayout({ children }: { children: React.React
     }
     const { office } = bootstrap;
     const { user } = session;
-    const { gate } = await planGate(office.officeId, user.id, bootstrap.plan);
+    const { gate, access } = await planGate(office.officeId, user.id, bootstrap.plan);
     if (gate) return gate;
     if (bootstrap.needsOnboardingWizard) {
       redirect('/app/onboarding');
@@ -80,7 +81,7 @@ export default async function OfficeLayout({ children }: { children: React.React
       <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
         aiNoticeAccepted={bootstrap.aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: voiceNote }}
         officeName={office.officeName} platformAdmin={bootstrap.isPlatformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}
-        person={{ name: user.name, email: user.email, avatarUrl: avatarUrl(user.id, bootstrap.avatarVersion) }}>
+        person={{ name: user.name, email: user.email, avatarUrl: avatarUrl(user.id, bootstrap.avatarVersion), plan: access.state === 'trial' && !access.exempt ? 'Teste grátis' : PLAN_NAME }}>
           <InvitationNotice count={bootstrap.invitationCount} />
           <OnboardingPromptPopup
             key={`${user.id}:${office.officeId}:${session.session?.id ?? ''}`}

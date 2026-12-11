@@ -109,9 +109,11 @@ export function OnboardingWizard({
 
   const stepIndex = stepOrder.indexOf(step);
   const filteredAreas = useMemo(() => {
-    const q = areaSearch.trim().toLowerCase();
+    // "civel" finds "Cível": accents are not part of what the person is looking for.
+    const plain = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    const q = plain(areaSearch.trim());
     if (!q) return legalAreas;
-    return legalAreas.filter(area => legalAreaLabels[area].toLowerCase().includes(q));
+    return legalAreas.filter(area => plain(legalAreaLabels[area]).includes(q));
   }, [areaSearch]);
 
   async function persistOnboarding(payload: Record<string, unknown>) {
@@ -154,6 +156,11 @@ export function OnboardingWizard({
   async function handleSaveOfficeStep() {
     if (officeName.trim().length < 2) {
       setError('Informe o nome do escritório (mínimo 2 caracteres).');
+      return;
+    }
+    // Areas and tone are what the Justisia writes from; "Pular" stays for who wants to decide later.
+    if (!selectedAreas.length || !writingTone) {
+      setError(!selectedAreas.length ? 'Escolha ao menos uma área de atuação.' : 'Escolha o tom de redação do escritório.');
       return;
     }
     setBusy('office');
@@ -369,7 +376,9 @@ export function OnboardingWizard({
           aria-label="Etapas da configuração inicial"
           className="horizon-hud-pill hidden h-8 items-center gap-0.5 p-0.5 md:inline-flex"
         >
-          {stepOrder.map((key, index) => {
+          {/* The welcome only announces the two steps; it is not one of them. */}
+          {stepOrder.slice(1).map((key, position) => {
+            const index = position + 1;
             const current = key === step;
             const completed = index < stepIndex;
             return (
@@ -402,7 +411,7 @@ export function OnboardingWizard({
                         : 'bg-muted text-muted-foreground',
                   )}
                 >
-                  {completed ? <CheckIcon className="size-2.5" /> : index + 1}
+                  {completed ? <CheckIcon className="size-2.5" /> : index}
                 </span>
                 <span>{stepLabels[key]}</span>
               </button>
@@ -427,7 +436,7 @@ export function OnboardingWizard({
         {/* Atmospheric hero header over the Horizon sky */}
         <div className="mx-auto flex max-w-[680px] flex-col items-center gap-2 text-center">
           <p className="text-xs font-medium text-white/85 drop-shadow-[0_1px_6px_rgba(10,32,68,0.45)] dark:text-foreground/75 dark:drop-shadow-none">
-            Configuração inicial · Etapa {stepIndex + 1} de {stepOrder.length}
+            {stepIndex === 0 ? 'Configuração inicial · 2 etapas' : `Configuração inicial · Etapa ${stepIndex} de ${stepOrder.length - 1}`}
           </p>
           <h1
             id={`onboarding-${step}-title`}

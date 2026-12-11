@@ -128,7 +128,7 @@ function TopbarAccountMenu({
               <div className="flex items-center gap-1.5">
                 <p className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{person.name}</p>
                 <span className="shrink-0 rounded-[5px] border border-border bg-muted/70 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                  {PLAN_NAME}
+                  {person.plan ?? PLAN_NAME}
                 </span>
               </div>
               <p className="truncate text-[11.5px] text-muted-foreground">{officeName}</p>

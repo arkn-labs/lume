@@ -15,7 +15,7 @@ import { documentTemplates } from '@/lib/agent-profile';
 import { savedWizardStep } from '@/lib/onboarding-state';
 import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard';
 
-export const metadata: Metadata = { title: 'Configuração inicial · Justisia' };
+export const metadata: Metadata = { title: 'Configuração inicial' };
 
 export default async function OnboardingPage() {
   const session = await getSession();

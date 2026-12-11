@@ -39,7 +39,7 @@ export function MemoryPage({ initial, inferred: initialInferred = [] }: { initia
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
           <CanvasHeader eyebrow="Perfil" title="Memória da Justisia"
-            actions={<Button asChild variant="outline"><Link href="/app/profile/lume">Personalizar Justisia</Link></Button>} />
+            actions={<Button asChild variant="outline"><Link href="/app/profile/justisia">Personalizar Justisia</Link></Button>} />
           <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
             O que a Justisia guardou sobre você e o seu jeito de trabalhar, para não perguntar de novo a cada conversa. Só você vê esta memória, e ela vale para este escritório.
           </p>

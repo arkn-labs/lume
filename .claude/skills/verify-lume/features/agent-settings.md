@@ -11,7 +11,7 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 
 ## How to get to it (user POV)
 
-- Meu perfil -> Personalizar Justisia (`/app/profile/lume`). `/app/agents/settings` redirects here.
+- Meu perfil -> Personalizar Justisia (`/app/profile/justisia`). `/app/agents/settings` and the former `/app/profile/lume` redirect here.
 
 ## Driving it with e2e
 

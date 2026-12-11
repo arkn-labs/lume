@@ -74,7 +74,7 @@ export const adminNavigation = { href: "/app/admin", label: "Administração", s
 export const profileNavigation = { href: "/app/profile", label: "Perfil" } as const;
 /** The pages of Perfil → Lume: how the Lume works for the person, and what it remembers about them. */
 export const lumeProfilePages = {
-  settings: { href: "/app/profile/lume", label: "Personalizar Justisia" },
+  settings: { href: "/app/profile/justisia", label: "Personalizar Justisia" },
   memory: { href: "/app/profile/memory", label: "Memória da Justisia" },
 } as const;
 export const tutorialNavigation = { href: '/app/tutorial', label: 'Tutorial' } as const;
