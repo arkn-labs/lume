@@ -2,26 +2,44 @@ import { BENTO_CARD_IDS, type BentoCardId } from './bento-preferences';
 
 /**
  * How the person arranged Início: what shares the page (the composer, the cards or both), the order of
- * the cards and how many of the grid's six columns each one takes. Kept in this browser, beside the
- * choice of which cards show.
+ * the cards, how many of the grid's twelve columns each one takes and, for a card the person pulled
+ * taller or shorter, its height. Kept in this browser, beside the choice of which cards show.
  */
-export const BENTO_LAYOUT_KEY = 'k5.inicio.layout.v1';
+export const BENTO_LAYOUT_KEY = 'k5.inicio.layout.v2';
 
 export const INICIO_VIEWS = ['compose', 'split', 'cards'] as const;
 export type InicioView = (typeof INICIO_VIEWS)[number];
 
-/** A third, a half, two thirds or the whole row. */
-export const BENTO_SPANS = [2, 3, 4, 6] as const;
-export type BentoSpan = (typeof BENTO_SPANS)[number];
+/** The grid's columns: a card takes from a quarter of the row to all of it, one column at a time. */
+export const BENTO_COLUMNS = 12;
+export const BENTO_MIN_SPAN = 3;
+export const BENTO_MIN_HEIGHT = 160;
+export const BENTO_MAX_HEIGHT = 960;
+const HEIGHT_STEP = 8;
 
-export type BentoLayout = { view: InicioView; order: BentoCardId[]; spans: Record<BentoCardId, BentoSpan> };
+/** `heights` holds only the cards the person sized; the others stay as tall as what they show. */
+export type BentoLayout = { view: InicioView; order: BentoCardId[]; spans: Record<BentoCardId, number>; heights: Partial<Record<BentoCardId, number>> };
 
 const DEFAULT_ORDER: readonly BentoCardId[] = ['working', 'needs', 'activity', 'agenda', 'cases', 'alerts', 'recents'];
-const DEFAULT_SPANS: Record<BentoCardId, BentoSpan> = { working: 2, needs: 4, activity: 3, agenda: 3, cases: 4, alerts: 2, recents: 6 };
-export const DEFAULT_BENTO_LAYOUT: BentoLayout = Object.freeze({ view: 'split', order: [...DEFAULT_ORDER], spans: { ...DEFAULT_SPANS } }) as BentoLayout;
+const DEFAULT_SPANS: Record<BentoCardId, number> = { working: 4, needs: 8, activity: 6, agenda: 6, cases: 8, alerts: 4, recents: 12 };
+export const DEFAULT_BENTO_LAYOUT: BentoLayout = Object.freeze({ view: 'split', order: [...DEFAULT_ORDER], spans: { ...DEFAULT_SPANS }, heights: {} }) as BentoLayout;
+
+/** The whole number of columns nearest to `columns`, for an edge that stops between two of them. */
+export function clampBentoSpan(columns: number): number {
+  return Math.min(BENTO_COLUMNS, Math.max(BENTO_MIN_SPAN, Math.round(columns)));
+}
+
+export function clampBentoHeight(pixels: number): number {
+  return Math.min(BENTO_MAX_HEIGHT, Math.max(BENTO_MIN_HEIGHT, Math.round(pixels / HEIGHT_STEP) * HEIGHT_STEP));
+}
+
+/** The arrows walk compose, split, cards: up gives the cards more of the page, down gives it back. */
+export function stepInicioView(view: InicioView, direction: 'up' | 'down'): InicioView {
+  return INICIO_VIEWS[Math.min(INICIO_VIEWS.length - 1, Math.max(0, INICIO_VIEWS.indexOf(view) + (direction === 'up' ? 1 : -1)))];
+}
 
 const isCard = (value: unknown): value is BentoCardId => (BENTO_CARD_IDS as readonly unknown[]).includes(value);
-const isSpan = (value: unknown): value is BentoSpan => (BENTO_SPANS as readonly unknown[]).includes(value);
+const isSpan = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= BENTO_MIN_SPAN && value <= BENTO_COLUMNS;
 
 export function parseBentoLayout(raw: string | null | undefined): BentoLayout {
   if (!raw) return DEFAULT_BENTO_LAYOUT;
@@ -35,15 +53,21 @@ export function parseBentoLayout(raw: string | null | undefined): BentoLayout {
     const savedSpans = record.spans && typeof record.spans === 'object' ? (record.spans as Record<string, unknown>) : {};
     const spans = { ...DEFAULT_SPANS };
     for (const id of BENTO_CARD_IDS) if (isSpan(savedSpans[id])) spans[id] = savedSpans[id];
+    const savedHeights = record.heights && typeof record.heights === 'object' ? (record.heights as Record<string, unknown>) : {};
+    const heights: BentoLayout['heights'] = {};
+    for (const id of BENTO_CARD_IDS) {
+      const height = savedHeights[id];
+      if (typeof height === 'number' && Number.isFinite(height)) heights[id] = clampBentoHeight(height);
+    }
     const view = (INICIO_VIEWS as readonly unknown[]).includes(record.view) ? (record.view as InicioView) : 'split';
-    return { view, order, spans };
+    return { view, order, spans, heights };
   } catch {
     return DEFAULT_BENTO_LAYOUT;
   }
 }
 
 export function isDefaultBentoArrangement(layout: BentoLayout): boolean {
-  return layout.order.every((id, index) => id === DEFAULT_ORDER[index]) && BENTO_CARD_IDS.every((id) => layout.spans[id] === DEFAULT_SPANS[id]);
+  return layout.order.every((id, index) => id === DEFAULT_ORDER[index]) && BENTO_CARD_IDS.every((id) => layout.spans[id] === DEFAULT_SPANS[id] && layout.heights[id] === undefined);
 }
 
 /** `id` leaves its place and lands where `target` is, pushing it along. */
@@ -62,15 +86,6 @@ export function stepBentoCard(order: readonly BentoCardId[], id: BentoCardId, di
   const shown = order.filter(visible);
   const neighbour = shown[shown.indexOf(id) + direction];
   return neighbour && shown.includes(id) ? moveBentoCard(order, id, neighbour) : [...order];
-}
-
-export function stepBentoSpan(span: BentoSpan, direction: -1 | 1): BentoSpan {
-  return BENTO_SPANS[Math.min(BENTO_SPANS.length - 1, Math.max(0, BENTO_SPANS.indexOf(span) + direction))];
-}
-
-/** The width nearest to `columns`, for a drag that ends between two of them. */
-export function nearestBentoSpan(columns: number): BentoSpan {
-  return BENTO_SPANS.reduce((best, span) => (Math.abs(span - columns) < Math.abs(best - columns) ? span : best), BENTO_SPANS[0]);
 }
 
 function storage(): Storage | null {
@@ -108,9 +123,9 @@ export function writeBentoLayout(change: Partial<BentoLayout>): BentoLayout {
   return next;
 }
 
-/** Order and widths go back to the product's; the chosen view stays. */
+/** Order, widths and heights go back to the product's; the chosen view stays. */
 export function resetBentoArrangement(): BentoLayout {
-  return writeBentoLayout({ order: [...DEFAULT_ORDER], spans: { ...DEFAULT_SPANS } });
+  return writeBentoLayout({ order: [...DEFAULT_ORDER], spans: { ...DEFAULT_SPANS }, heights: {} });
 }
 
 export function subscribeBentoLayout(listener: () => void): () => void {

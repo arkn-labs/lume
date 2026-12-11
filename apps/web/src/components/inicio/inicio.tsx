@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { CaseScopeControl } from '@/components/lume-panel/case-scope';
 import { PermissionModeControl } from '@/components/lume-panel/permission-mode';
 import { useCanvasActive } from '@/components/lume/canvas-host';
@@ -11,48 +11,49 @@ import { CanvasMeta, useShell } from '@/components/shell/shell-context';
 import { localDate } from '@/lib/calendar-days';
 import type { ChatMention } from '@/lib/chat-mention-contract';
 import type { Modalities } from '@/lib/ai-modalities';
-import { ChatTextIcon, ColumnsIcon, SquaresFourIcon, type AppIcon } from '@/components/ui/icons';
+import { CaretDownIcon, CaretUpIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
-import { readBentoLayoutSnapshot, serverBentoLayoutSnapshot, subscribeBentoLayout, writeBentoLayout, type InicioView } from './bento-layout';
+import { readBentoLayoutSnapshot, serverBentoLayoutSnapshot, stepInicioView, subscribeBentoLayout, writeBentoLayout, type InicioView } from './bento-layout';
 import { firstName, greeting } from './drive-recents';
 import { FirstSteps } from './first-steps';
-import { HorizonBento } from './horizon-bento';
+import { CustomizeBentoMenu, HorizonBento } from './horizon-bento';
 import { InicioComposer } from './inicio-composer';
 import { newRequestSerial, serverNewRequestSerial, subscribeNewRequest } from './new-request';
 import { dateLine, dayOf } from './today';
 import { useNow } from './use-minute';
 
-const VIEWS: { view: InicioView; label: string; icon: AppIcon }[] = [
-  { view: 'compose', label: 'Só o pedido', icon: ChatTextIcon },
-  { view: 'split', label: 'Pedido e painel', icon: ColumnsIcon },
-  { view: 'cards', label: 'Só o painel', icon: SquaresFourIcon },
-];
 // A part that leaves folds to zero height while it slides away: the composer upward, the cards downward.
 const fold = 'grid transition-[grid-template-rows,opacity,transform] duration-300 ease-(--ease) motion-reduce:transition-none';
 // The negative margin gives back the room the clip takes from shadows and focus rings.
 const foldInner = '-m-4 min-h-0 overflow-hidden p-4';
 
-/** What shares Início: the composer alone, the composer over the cards, or the cards alone. */
-function ViewSwitch({ view }: { view: InicioView }) {
+const arrow =
+  'grid size-7 place-items-center rounded-[7px] border border-control-edge bg-card text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring max-md:size-11';
+
+/**
+ * Two arrows share the page between the composer and the cards. Up gives the cards more of it (from
+ * the composer alone to both, then to the cards alone) and down gives it back; at an end, the arrow
+ * that has nowhere to go leaves.
+ */
+function ViewArrows({ view }: { view: InicioView }) {
+  const group = useRef<HTMLDivElement>(null);
+  function step(direction: 'up' | 'down') {
+    writeBentoLayout({ view: stepInicioView(view, direction) });
+    // The arrow that was pressed may leave; the one that stays takes the focus.
+    requestAnimationFrame(() => { if (!group.current?.contains(document.activeElement)) group.current?.querySelector('button')?.focus(); });
+  }
   return (
-    <div role="radiogroup" aria-label="O que mostrar no Início" className="mx-auto flex w-fit items-center gap-0.5 rounded-[9px] border border-control-edge bg-card/90 p-0.5">
-      {VIEWS.map(({ view: option, label, icon: Icon }) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={view === option}
-          aria-label={label}
-          title={label}
-          onClick={() => writeBentoLayout({ view: option })}
-          className={cn(
-            'grid size-7 place-items-center rounded-[7px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring max-md:size-11',
-            view === option ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-secondary',
-          )}
-        >
-          <Icon className="size-4" aria-hidden="true" />
+    <div ref={group} role="group" aria-label="Espaço do pedido e do painel" className="flex items-center gap-1">
+      {view !== 'cards' && (
+        <button type="button" className={arrow} onClick={() => step('up')} aria-label={view === 'compose' ? 'Mostrar o painel' : 'Painel na tela inteira'} title={view === 'compose' ? 'Mostrar o painel' : 'Painel na tela inteira'}>
+          <CaretUpIcon className="size-4" aria-hidden="true" />
         </button>
-      ))}
+      )}
+      {view !== 'compose' && (
+        <button type="button" className={arrow} onClick={() => step('down')} aria-label={view === 'cards' ? 'Mostrar o pedido' : 'Só o pedido'} title={view === 'cards' ? 'Mostrar o pedido' : 'Só o pedido'}>
+          <CaretDownIcon className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
@@ -119,9 +120,10 @@ export function Inicio({
   return (
     <div className="relative min-h-full w-full">
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
-      <HorizonBackdrop />
+      {/* Alone, the composer sits at the middle of the screen and the sky comes down with it. */}
+      <HorizonBackdrop className={cn('transition-[height] duration-300 ease-(--ease) motion-reduce:transition-none', !cards && 'h-dvh md:h-dvh')} />
 
-      <div className={cn('relative z-10 flex flex-col px-4 pb-16 transition-[padding] duration-300 ease-(--ease) motion-reduce:transition-none md:px-8', composer ? 'pt-24 md:pt-36' : 'pt-16 md:pt-20')}>
+      <div className={cn('relative z-10 flex flex-col px-4 pb-16 transition-[padding] duration-300 ease-(--ease) motion-reduce:transition-none md:px-8', !composer ? 'pt-16 md:pt-20' : cards ? 'pt-24 md:pt-36' : 'pt-[max(6rem,calc(50dvh-10rem))] md:pt-[max(9rem,calc(50dvh-9rem))]')}>
         <div className={cn(fold, composer ? 'grid-rows-[1fr]' : 'pointer-events-none grid-rows-[0fr] -translate-y-8 opacity-0')} inert={!composer}>
         <div className={foldInner}>
         <section aria-labelledby="inicio-headline" className="mx-auto flex w-full max-w-[680px] flex-col gap-5">
@@ -166,8 +168,9 @@ export function Inicio({
         </div>
         </div>
 
-        <div className={cn('transition-[margin] duration-300 ease-(--ease) motion-reduce:transition-none', composer ? 'my-8 md:my-10' : 'mb-6')}>
-          <ViewSwitch view={view} />
+        <div className={cn('mx-auto flex w-full max-w-[1480px] items-center gap-2 transition-[margin] duration-300 ease-(--ease) motion-reduce:transition-none', cards ? 'justify-end' : 'justify-center', composer ? 'mt-8 mb-3 md:mt-10' : 'mb-3')}>
+          <ViewArrows view={view} />
+          {cards && <CustomizeBentoMenu />}
         </div>
 
         <div className={cn(fold, cards ? 'grid-rows-[1fr]' : 'pointer-events-none grid-rows-[0fr] translate-y-10 opacity-0')} inert={!cards}>
