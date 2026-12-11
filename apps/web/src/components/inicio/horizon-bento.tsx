@@ -1,10 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   ArrowCounterClockwiseIcon,
+  ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowsInIcon,
+  ArrowsOutIcon,
+  DotsSixVerticalIcon,
   CalendarBlankIcon,
   CalendarDotsIcon,
   ChatIcon,
@@ -53,14 +57,26 @@ import {
   visibleBentoCount,
   type BentoCardId,
 } from './bento-preferences';
+import {
+  BENTO_SPANS,
+  isDefaultBentoArrangement,
+  moveBentoCard,
+  nearestBentoSpan,
+  readBentoLayoutSnapshot,
+  resetBentoArrangement,
+  serverBentoLayoutSnapshot,
+  stepBentoCard,
+  stepBentoSpan,
+  subscribeBentoLayout,
+  writeBentoLayout,
+  type BentoSpan,
+} from './bento-layout';
 import { relativeWhen } from './drive-recents';
 import type { PendingApproval } from './needs-you';
 import { publicationRows, type Day } from './today';
 import { weekEnd, weekStrip } from './week';
 
 const LIST_LIMIT = 50;
-const LEFT_COLUMN_ORDER: readonly BentoCardId[] = ['working', 'activity', 'cases', 'recents'];
-const RIGHT_COLUMN_ORDER: readonly BentoCardId[] = ['needs', 'agenda', 'alerts'];
 
 const WEEKDAY_INITIAL: Record<string, string> = {
   Seg: 'S',
@@ -111,7 +127,7 @@ function BentoCard({
     <section
       aria-label={title}
       aria-busy={busy}
-      className="horizon-card flex min-w-0 flex-col rounded-[10px] border border-border bg-card p-4 transition-colors duration-150 ease-(--ease)"
+      className="horizon-card flex h-full min-w-0 flex-col rounded-[10px] border border-border bg-card p-4 transition-colors duration-150 ease-(--ease)"
     >
       <header className="mb-3 flex min-w-0 items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-[12.5px] font-medium text-muted-foreground">
@@ -149,12 +165,128 @@ function CardSkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
+const spanWords: Record<BentoSpan, string> = { 2: 'um terço', 3: 'metade', 4: 'dois terços', 6: 'a linha inteira' };
+const editControl =
+  'grid size-7 shrink-0 place-items-center rounded-[6px] border border-control-edge bg-card text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 max-md:size-11';
+
+/**
+ * A card's place in the grid. While the person is arranging, it can be dragged onto another card to
+ * take its place and pulled by its right edge to another width; the buttons and the arrow keys do
+ * the same without a pointer.
+ */
+function BentoSlot({
+  id,
+  label,
+  span,
+  editing,
+  first,
+  last,
+  dragging,
+  onDragging,
+  onDropOn,
+  onStep,
+  onSpan,
+  children,
+}: {
+  id: BentoCardId;
+  label: string;
+  span: BentoSpan;
+  editing: boolean;
+  first: boolean;
+  last: boolean;
+  dragging: BentoCardId | null;
+  onDragging(id: BentoCardId | null): void;
+  onDropOn(target: BentoCardId): void;
+  onStep(direction: -1 | 1): void;
+  onSpan(span: BentoSpan): void;
+  children: ReactNode;
+}) {
+  const slot = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+  // The edge follows the pointer across the grid's six columns and settles on the nearest width.
+  function resize(event: React.PointerEvent<HTMLButtonElement>) {
+    const grid = slot.current?.parentElement;
+    if (!grid || !slot.current) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const gap = Number.parseFloat(getComputedStyle(grid).columnGap) || 0;
+    const column = (grid.clientWidth - gap * 5) / 6;
+    const left = slot.current.getBoundingClientRect().left;
+    const move = (pointer: PointerEvent) => onSpan(nearestBentoSpan((pointer.clientX - left + gap) / (column + gap)));
+    const stop = () => { handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', stop); handle.removeEventListener('pointercancel', stop); };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', stop);
+    handle.addEventListener('pointercancel', stop);
+  }
+  return (
+    <div
+      ref={slot}
+      data-bento-card={id}
+      style={{ '--bento-span': span, '--bento-half': span >= 4 ? 2 : 1 } as React.CSSProperties}
+      className={cn(
+        'relative flex min-w-0 flex-col md:[grid-column:span_var(--bento-half)] xl:[grid-column:span_var(--bento-span)]',
+        editing && 'gap-1.5',
+        dragging === id && 'opacity-50',
+        over && dragging !== id && 'rounded-[12px] outline-2 outline-offset-2 outline-brand outline-dashed',
+      )}
+      onDragOver={editing && dragging ? (event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOver(true); } : undefined}
+      onDragLeave={editing ? () => setOver(false) : undefined}
+      onDrop={editing ? (event) => { event.preventDefault(); setOver(false); onDropOn(id); } : undefined}
+    >
+      {editing && (
+        <div className="flex items-center gap-1.5">
+          <span
+            draggable
+            onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', id); onDragging(id); }}
+            onDragEnd={() => onDragging(null)}
+            className="flex h-7 min-w-0 flex-1 cursor-grab items-center gap-1.5 rounded-[6px] border border-dashed border-control-edge bg-card/80 px-2 text-[12px] font-medium text-foreground active:cursor-grabbing max-md:hidden"
+          >
+            <DotsSixVerticalIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate">{label}</span>
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-foreground md:hidden">{label}</span>
+          <button type="button" className={editControl} disabled={first} onClick={() => onStep(-1)} aria-label={`Mover ${label} para antes`}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+          </button>
+          <button type="button" className={editControl} disabled={last} onClick={() => onStep(1)} aria-label={`Mover ${label} para depois`}>
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+          </button>
+          <button type="button" className={cn(editControl, 'max-md:hidden')} disabled={span === BENTO_SPANS[0]} onClick={() => onSpan(stepBentoSpan(span, -1))} aria-label={`Estreitar ${label}`}>
+            <ArrowsInIcon className="size-3.5" aria-hidden="true" />
+          </button>
+          <button type="button" className={cn(editControl, 'max-md:hidden')} disabled={span === BENTO_SPANS.at(-1)} onClick={() => onSpan(stepBentoSpan(span, 1))} aria-label={`Alargar ${label}`}>
+            <ArrowsOutIcon className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <div className={cn('min-h-0 flex-1', editing && 'pointer-events-none select-none')} inert={editing}>{children}</div>
+      {editing && (
+        <button
+          type="button"
+          onPointerDown={resize}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowLeft') { event.preventDefault(); onSpan(stepBentoSpan(span, -1)); }
+            if (event.key === 'ArrowRight') { event.preventDefault(); onSpan(stepBentoSpan(span, 1)); }
+          }}
+          aria-label={`Largura de ${label}: ${spanWords[span]}. Arraste, ou use as setas esquerda e direita.`}
+          className="group/edge absolute top-9 -right-2 bottom-0 z-[1] hidden w-4 cursor-ew-resize touch-none items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring xl:flex"
+        >
+          <span aria-hidden="true" className="h-10 w-1 rounded-full bg-border-strong transition-colors duration-150 ease-(--ease) group-hover/edge:bg-brand group-focus-visible/edge:bg-brand" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function CustomizeBentoMenu({
   prefs,
+  arranged,
 }: {
   prefs: Record<BentoCardId, boolean>;
+  arranged: boolean;
 }) {
-  const isDefault = isDefaultBentoPreferences(prefs);
+  const isDefault = isDefaultBentoPreferences(prefs) && !arranged;
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -175,7 +307,7 @@ function CustomizeBentoMenu({
           <button
             type="button"
             disabled={isDefault}
-            onClick={() => resetBentoPreferences()}
+            onClick={() => { resetBentoPreferences(); resetBentoArrangement(); }}
             className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] font-medium text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45"
           >
             <ArrowCounterClockwiseIcon className="size-3" aria-hidden="true" />
@@ -243,6 +375,10 @@ export function HorizonBento({
     readBentoPreferencesSnapshot,
     serverBentoPreferencesSnapshot,
   );
+  const layout = useSyncExternalStore(subscribeBentoLayout, readBentoLayoutSnapshot, serverBentoLayoutSnapshot);
+  const [editing, setEditing] = useState(false);
+  const [dragging, setDragging] = useState<BentoCardId | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const bridge = useConversationBridge();
   const shell = useShell();
   const { conversations, loading: conversationsLoading } = useConversationList();
@@ -1146,14 +1282,30 @@ export function HorizonBento({
     }
   };
 
-  const leftVisible = LEFT_COLUMN_ORDER.filter((id) => prefs[id]);
-  const rightVisible = RIGHT_COLUMN_ORDER.filter((id) => prefs[id]);
+  const shown = layout.order.filter((id) => prefs[id]);
   const totalVisible = visibleBentoCount(prefs);
+  const labelOf = (id: BentoCardId) => BENTO_CARDS.find((card) => card.id === id)?.label ?? id;
 
   return (
-    <div className="mx-auto flex w-full max-w-[980px] flex-col gap-3">
-      <div className="flex items-center justify-end">
-        <CustomizeBentoMenu prefs={prefs} />
+    <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {editing && <p className="mr-auto text-[12.5px] text-white/85 drop-shadow-[0_1px_6px_rgba(10,32,68,0.45)] dark:text-muted-foreground dark:drop-shadow-none">Arraste um bloco sobre outro para trocar de lugar e puxe a borda direita para mudar a largura.</p>}
+        <p role="status" className="sr-only">{announcement}</p>
+        {totalVisible > 0 && (
+          <button
+            type="button"
+            aria-pressed={editing}
+            onClick={() => { setEditing((value) => !value); setDragging(null); }}
+            className={cn(
+              'inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-medium outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring max-md:h-11',
+              editing ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/85' : 'border-control-edge bg-card text-foreground hover:bg-secondary',
+            )}
+          >
+            <DotsSixVerticalIcon className="size-3.5" aria-hidden="true" />
+            {editing ? 'Concluir' : 'Organizar'}
+          </button>
+        )}
+        <CustomizeBentoMenu prefs={prefs} arranged={!isDefaultBentoArrangement(layout)} />
       </div>
 
       {totalVisible === 0 ? (
@@ -1166,14 +1318,38 @@ export function HorizonBento({
             Restaurar padrão
           </Button>
         </div>
-      ) : leftVisible.length > 0 && rightVisible.length > 0 ? (
-        <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-3.5">{leftVisible.map(renderCard)}</div>
-          <div className="flex min-w-0 flex-col gap-3.5">{rightVisible.map(renderCard)}</div>
-        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3.5">
-          {[...leftVisible, ...rightVisible].map(renderCard)}
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-6">
+          {shown.map((id, index) => (
+            <BentoSlot
+              key={id}
+              id={id}
+              label={labelOf(id)}
+              span={layout.spans[id]}
+              editing={editing}
+              first={index === 0}
+              last={index === shown.length - 1}
+              dragging={dragging}
+              onDragging={setDragging}
+              onDropOn={(target) => {
+                if (!dragging || dragging === target) return;
+                writeBentoLayout({ order: moveBentoCard(layout.order, dragging, target) });
+                setAnnouncement(`${labelOf(dragging)} agora fica no lugar de ${labelOf(target)}.`);
+                setDragging(null);
+              }}
+              onStep={(direction) => {
+                writeBentoLayout({ order: stepBentoCard(layout.order, id, direction, (card) => prefs[card]) });
+                setAnnouncement(`${labelOf(id)} movido para ${direction < 0 ? 'antes' : 'depois'}.`);
+              }}
+              onSpan={(span) => {
+                if (span === layout.spans[id]) return;
+                writeBentoLayout({ spans: { ...layout.spans, [id]: span } });
+                setAnnouncement(`${labelOf(id)} ocupa ${spanWords[span]}.`);
+              }}
+            >
+              {renderCard(id)}
+            </BentoSlot>
+          ))}
         </div>
       )}
     </div>

@@ -6,7 +6,6 @@ import {
   CheckIcon,
   HouseIcon,
   LockIcon,
-  PlusIcon,
   QuestionIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
@@ -28,7 +27,6 @@ import { adminNavigation, lumeProfilePages, tutorialNavigation } from '@/lib/nav
 import { useWorkspacePrefetch } from '@/lib/query/prefetch';
 import { cn } from '@/lib/utils';
 import { opensInCanvas, type ShellAccess } from './modules';
-import { useNewRequest } from './office-sidebar';
 import {
   readOpenedTabsSnapshot,
   readPinnedTabsSnapshot,
@@ -67,7 +65,6 @@ export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
   const { href, resource } = useLumeState();
   const locked = useLockedModules();
   const prefetch = useWorkspacePrefetch();
-  const newRequest = useNewRequest();
   const pinned = useSyncExternalStore(subscribePinnedTabs, readPinnedTabsSnapshot, serverPinnedTabsSnapshot);
   const opened = useSyncExternalStore(subscribeOpenedTabs, readOpenedTabsSnapshot, serverPinnedTabsSnapshot);
 
@@ -210,11 +207,6 @@ export function ModeSwitcher({ access, className }: ModeSwitcherProps) {
           <HouseIcon aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Início</span>
           {isHomeActive && <CheckIcon className="ml-auto size-3.5 text-foreground" aria-hidden="true" />}
-        </DropdownMenuItem>
-
-        <DropdownMenuItem onSelect={() => newRequest()}>
-          <PlusIcon aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">Novo pedido</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
