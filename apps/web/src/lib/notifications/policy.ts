@@ -127,6 +127,19 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return data.fileKind === 'proof'
         ? { title: 'Comprovante enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um comprovante no portal do cliente.` }
         : { title: 'Documento enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um arquivo no portal do cliente.` };
+    case 'sign.envelope.signed':
+    case 'sign.envelope.declined': {
+      const who = typeof data.signerName === 'string' ? data.signerName : 'Um signatário';
+      const what = typeof data.title === 'string' ? `“${data.title}”` : 'um documento';
+      const counted = typeof data.signed === 'number' && typeof data.total === 'number';
+      if (type === 'sign.envelope.declined') {
+        return { title: 'Assinatura recusada', summary: `${who} recusou assinar ${what}. O envelope foi encerrado${counted ? ` com ${data.signed} de ${data.total} assinaturas` : ''}.` };
+      }
+      if (data.last === true) {
+        return { title: 'Todos assinaram', summary: `${who} assinou ${what}${counted && Number(data.total) > 1 ? `, a última das ${data.total} assinaturas` : ''}. O PDF está sendo selado.` };
+      }
+      return { title: 'Nova assinatura', summary: `${who} assinou ${what}.${counted ? ` ${data.signed} de ${data.total} já assinaram.` : ''}` };
+    }
     case 'system.push.test':
       return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos da Justisia.' };
     case 'system.security.new_device':

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Chip, StatusText } from '@/components/canvas/canvas-controls';
+import { StatusText } from '@/components/canvas/canvas-controls';
 import { viewTitle } from '@/components/canvas/canvas-page';
 import { BackLink } from '@/components/agenda-detail';
 import { RowsLoading } from '@/components/agenda-rows';
@@ -13,39 +13,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CircleNotchIcon, FilePdfIcon, PencilLineIcon, UsersThreeIcon, PaperPlaneTiltIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
-import { portalWorkDto, type PortalWork } from '@/lib/client-portal/work-contracts';
 import { clientHref, envelopeHref } from '@/lib/office-routes';
 import { capabilityQuery, queryErrorMessage, useCapabilityQuery } from '@/lib/query/workspace-query';
 import { cn } from '@/lib/utils';
 import { envelopeCall, envelopeSummaryDto, fromLocalInput, json, toLocalInput } from './office-envelope';
+import { SourcePicker, stripPdf, type ChosenSource } from './source-picker';
 
 /*
  * "Pedir assinatura": the first step of an envelope, before there is one. The office picks the PDF
- * (a Cofre PDF of the client's cases, a saved Justisia document or a PDF already in the portal), the
- * title the signers see, the case and an optional deadline. Creating it makes a draft, and the page
+ * (a Cofre PDF, a saved Justisia document, a PDF already in the portal or a fee proposal, or one sent
+ * from the computer), the title the signers see, the case and an optional deadline. Creating it makes a draft, and the page
  * moves to the draft's editor, where the signers and the fields are set.
  */
 
-type Kind = 'vault' | 'artifact' | 'portal';
-const kinds: [Kind, string][] = [['vault', 'Cofre'], ['artifact', 'Documento da Justisia'], ['portal', 'PDF do portal']];
 /** Where the page starts: a Cofre PDF (`documentId`, `name`) or a saved Justisia version (`artifact`), and a case. */
 export type NewEnvelopePreset = { documentId?: string; name?: string; caseId?: string; artifact?: { id: string; version: number } };
-
-const stripPdf = (name: string) => name.replace(/\.pdf$/i, '');
 
 export function NewEnvelope({ clientId, preset }: { clientId: string; preset: NewEnvelopePreset }) {
   const client = useQuery(capabilityQuery('k5_crm_get_client', { clientId }));
   const vault = useCapabilityQuery('k5_vault_list_cases', {});
-  const [portal, setPortal] = useState<{ manage: PortalManage; work: PortalWork } | null>(null);
+  const [manage, setManage] = useState<PortalManage | null>(null);
   const [portalError, setPortalError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const encoded = encodeURIComponent(clientId);
-    void Promise.all([
-      portalGet(`/api/client-portal/manage?clientId=${encoded}`, portalManageDto, controller.signal),
-      portalGet(`/api/client-portal/manage/${encoded}/work`, portalWorkDto, controller.signal),
-    ]).then(([manage, work]) => { setPortal({ manage, work }); setPortalError(''); })
+    void portalGet(`/api/client-portal/manage?clientId=${encoded}`, portalManageDto, controller.signal)
+      .then(value => { setManage(value); setPortalError(''); })
       .catch(cause => { if (!controller.signal.aborted) setPortalError(cause instanceof Error ? cause.message : 'Não foi possível carregar os documentos do cliente.'); });
     return () => controller.abort();
   }, [clientId, attempt]);
@@ -61,37 +55,25 @@ export function NewEnvelope({ clientId, preset }: { clientId: string; preset: Ne
 
   if (failure) return shell(<div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{failure}</p>
     <Button variant="outline" onClick={() => { void client.refetch(); setAttempt(value => value + 1); }}>Tentar novamente</Button></div>);
-  if (!data || !portal) return shell(<RowsLoading label="Carregando os documentos do cliente" rows={3} />);
+  if (!data || !manage) return shell(<RowsLoading label="Carregando os documentos do cliente" rows={3} />);
 
   const cases: PortalCase[] = data.caseIds.map(id => ({ id, name: vault.data?.cases.find(item => item.id === id)?.name ?? 'Caso sem nome' }));
-  return shell(<NewEnvelopeForm clientId={clientId} clientName={data.name} clientEmail={data.email ?? ''} portal={portal} cases={cases} preset={preset} />);
+  return shell(<NewEnvelopeForm clientId={clientId} clientName={data.name} clientEmail={data.email ?? ''} manage={manage} cases={cases} preset={preset} />);
 }
 
-function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, preset }: {
-  clientId: string; clientName: string; clientEmail: string; portal: { manage: PortalManage; work: PortalWork }; cases: PortalCase[]; preset: NewEnvelopePreset;
+function NewEnvelopeForm({ clientId, clientName, clientEmail, manage, cases, preset }: {
+  clientId: string; clientName: string; clientEmail: string; manage: PortalManage; cases: PortalCase[]; preset: NewEnvelopePreset;
 }) {
   const id = useId();
   const router = useRouter();
-  const { manage, work } = portal;
-  // A Cofre PDF chosen elsewhere may be older than the 50 the list holds: it shows by the name it came with.
-  const vaultItems = preset.documentId && !work.vaultDocuments.some(item => item.id === preset.documentId)
-    ? [{ id: preset.documentId, name: preset.name ?? 'PDF escolhido no Cofre' }, ...work.vaultDocuments] : work.vaultDocuments;
-  // A Justisia version chosen in the editor: the version asked for, which may be older than the document's last one.
-  const chosenArtifact = preset.artifact ? {
-    id: preset.artifact.id, version: preset.artifact.version,
+  // A PDF or a Justisia version chosen elsewhere starts chosen, by the name it came with; a Justisia version
+  // may be older than the document's last one.
+  const [chosen, setChosen] = useState<ChosenSource | null>(() => preset.artifact ? {
+    kind: 'artifact', id: preset.artifact.id, version: preset.artifact.version,
+    name: manage.artifacts.find(item => item.id === preset.artifact!.id)?.title ?? preset.name ?? 'Documento da Justisia',
     title: manage.artifacts.find(item => item.id === preset.artifact!.id)?.title ?? preset.name ?? 'Documento da Justisia',
-  } : null;
-  const artifacts = chosenArtifact ? [chosenArtifact, ...manage.artifacts.filter(item => item.id !== chosenArtifact.id)] : manage.artifacts;
-  const published = manage.files.filter(file => file.kind === 'published' && file.mimeType === 'application/pdf');
-  const lists: Record<Kind, { id: string; label: string; title: string }[]> = {
-    vault: vaultItems.map(item => ({ id: item.id, label: item.name, title: stripPdf(item.name) })),
-    artifact: artifacts.map(item => ({ id: item.id, label: `${item.title}, versão ${item.version}`, title: item.title })),
-    portal: published.map(file => ({ id: file.id, label: file.name, title: stripPdf(file.name) })),
-  };
-  const [kind, setKind] = useState<Kind>(chosenArtifact ? 'artifact' : 'vault');
-  const [itemId, setItemId] = useState(chosenArtifact?.id ?? preset.documentId ?? '');
-  const [title, setTitle] = useState(() => chosenArtifact ? chosenArtifact.title
-    : preset.documentId ? stripPdf(vaultItems.find(item => item.id === preset.documentId)?.name ?? preset.name ?? '') : '');
+  } : preset.documentId ? { kind: 'vault', id: preset.documentId, name: preset.name ?? 'PDF escolhido no Cofre', title: stripPdf(preset.name ?? '') } : null);
+  const [title, setTitle] = useState(() => chosen?.title ?? '');
   const [caseId, setCaseId] = useState(knownCase(cases, preset.caseId) || (cases.length === 1 ? cases[0].id : ''));
   const [deadline, setDeadline] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -101,27 +83,22 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
   const [openedAt] = useState(() => Date.now());
   useEffect(() => { if (preset.documentId || preset.artifact) titleField.current?.focus(); }, [preset.documentId, preset.artifact]);
 
-  const items = lists[kind];
-  const chosen = items.find(item => item.id === itemId) ?? null;
   const access = manage.access?.state === 'active' ? manage.access : null;
   const pastDeadline = deadline !== null && Date.parse(deadline) <= openedAt;
-  const empty = kind === 'vault' ? 'Nenhum PDF nos casos do cliente' : kind === 'artifact' ? 'Nenhum documento salvo da Justisia' : 'Nenhum PDF publicado no portal';
 
-  function changeKind(next: Kind) { setKind(next); setItemId(''); setError(''); }
-  function choose(next: string) {
-    setItemId(next); setError('');
-    const item = items.find(entry => entry.id === next);
-    if (item) setTitle(item.title);
+  function choose(next: ChosenSource) {
+    setChosen(next); setError('');
+    if (next.title) setTitle(next.title);
   }
 
   async function create(event: React.FormEvent) {
     event.preventDefault();
     if (!chosen || !title.trim() || pastDeadline || pending) return;
     setPending(true); setError('');
-    const artifact = kind === 'artifact' ? artifacts.find(item => item.id === chosen.id) : undefined;
-    const source = kind === 'vault' ? { kind, documentId: chosen.id }
-      : kind === 'portal' ? { kind, fileId: chosen.id }
-      : { kind, artifactId: chosen.id, version: artifact?.version ?? 1 };
+    const source = chosen.kind === 'vault' ? { kind: chosen.kind, documentId: chosen.id }
+      : chosen.kind === 'portal' ? { kind: chosen.kind, fileId: chosen.id }
+      : chosen.kind === 'proposal' ? { kind: chosen.kind, quoteId: chosen.id, version: chosen.version ?? 1 }
+      : { kind: chosen.kind, artifactId: chosen.id, version: chosen.version ?? 1 };
     try {
       const envelope = await envelopeCall('/api/sign/envelopes', envelopeSummaryDto, json('POST', {
         title: title.trim(), clientId, caseId: caseId || null, expiresAt: deadline, portalAccessId: access?.id ?? null, source,
@@ -137,17 +114,8 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
     <form noValidate className="flex min-w-0 flex-col gap-8" onSubmit={event => void create(event)}>
       <section aria-labelledby={`${id}-doc`} className="flex flex-col gap-4">
         <h2 id={`${id}-doc`} className="font-heading text-[20px] tracking-[-0.015em]">Documento</h2>
-        <div role="group" aria-label="De onde vem o PDF" className="flex flex-wrap gap-1.5">
-          {kinds.map(([value, label]) => <Chip key={value} pressed={kind === value} onClick={() => changeKind(value)}>{label}
-            <span className="ml-1 font-mono text-[11.5px] text-muted-foreground">{lists[value].length}</span></Chip>)}
-        </div>
-        <Labeled label="PDF" htmlFor={`${id}-item`}>
-          <select id={`${id}-item`} className={selectClass} value={itemId} disabled={pending || !items.length} onChange={event => choose(event.target.value)}>
-            <option value="">{items.length ? 'Escolha um documento' : empty}</option>
-            {items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </Labeled>
-        {kind === 'artifact' && <p className="text-[13px] text-muted-foreground">A Justisia gera o PDF da versão salva. O que mudar depois no documento não entra no envelope.</p>}
+        <SourcePicker clientId={clientId} cases={cases} uploadCaseId={caseId} chosen={chosen} onChoose={choose} disabled={pending}
+          initialKind={chosen?.kind ?? 'vault'} />
       </section>
 
       <section aria-label="Detalhes" className="grid gap-4 sm:grid-cols-2">
@@ -202,7 +170,6 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
   </div>;
 }
 
-const selectClass = 'h-11 w-full min-w-0 rounded-full border border-input bg-background px-4 pr-8 text-[16px] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 md:h-9 md:text-[13.5px]';
 
 function Labeled({ label, htmlFor, className, children }: { label: string; htmlFor: string; className?: string; children: React.ReactNode }) {
   return <div className={cn('flex min-w-0 flex-col gap-1.5', className)}><label htmlFor={htmlFor} className="text-xs text-muted-foreground">{label}</label>{children}</div>;

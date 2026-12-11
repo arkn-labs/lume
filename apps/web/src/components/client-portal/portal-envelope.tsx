@@ -90,7 +90,7 @@ export function EnvelopeView({ base, item, reload, headingRef }: { base: string;
   const signed = signer?.status === 'signed' || detail.status === 'finalizing' || detail.status === 'completed';
   if (signed) {
     return <SignedScreen title={detail.title} state={signedState(detail.status)} signedAt={signer?.signedAt}
-      headingRef={justSigned ? doneHeading : headingRef}
+      headingRef={justSigned ? doneHeading : headingRef} emailNote
       downloads={detail.status === 'completed' ? { signed: `${url}/downloads/signed`, certificate: `${url}/downloads/recipient-certificate` } : null} />;
   }
   if (detail.status === 'declined') return <ClosedScreen kind="declined" title={detail.title} headingRef={headingRef} />;

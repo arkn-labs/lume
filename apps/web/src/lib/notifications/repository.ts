@@ -5,7 +5,7 @@ import type { WorkspaceContext } from '@/lib/application/context';
 import { NotificationRequestError, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from './contracts';
 import { categoryForEvent, eventCopy, isTimeZone } from './policy';
 import { endpointHash, encryptPushSubscription, publicPushConfiguration, validatePushSubscription } from './subscriptions';
-import { calendarHref, clientHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, clientHref, envelopeHref, officeHref } from '@/lib/office-routes';
 
 const notificationAccess = `(e.source_kind<>'activity' AND e.office_id=r.office_id OR e.source_kind='activity' AND lume_activity_notification_allowed(e.source_id,r.user_id,e.event_type,e.source_version,e.data_json))`;
 
@@ -307,6 +307,12 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
     .get<{ source_kind: string; source_id: string | null; event_type: string; office_id: string; data_json: string }>(eventId, context.officeId, context.userId);
   if (!row) return null;
   await markNotificationRead(context, eventId, db);
+  if (row.event_type.startsWith('sign.') && row.source_id) {
+    // The envelope's page, read back in this office: a draft deleted since leaves the inbox link.
+    const envelope = await db.prepare('SELECT client_id FROM sign_envelope WHERE office_id=? AND id=? AND deleted_at IS NULL')
+      .get<{ client_id: string }>(context.officeId, row.source_id);
+    if (envelope) return envelopeHref(envelope.client_id, row.source_id);
+  }
   if (row.event_type.startsWith('portal.')) {
     // The client's page, on the tab of what happened. The client is read back in this office before the link is given.
     const clientId = parseData(row.data_json).clientId;

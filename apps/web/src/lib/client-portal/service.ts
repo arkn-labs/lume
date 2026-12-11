@@ -320,7 +320,7 @@ async function assertPortalPolicy(row: { content_policy: unknown; sha256: string
   if (missingRenderPolicy) throw missing();
   if (row.content_policy) return assertExternalDelivery(row.created_by, parsePolicy(row.content_policy, row.sha256));
 }
-async function visiblePortalFiles(rows: Record<string, unknown>[]) {
+export async function visiblePortalFiles(rows: Record<string, unknown>[]) {
   const visible = [];
   for (const row of rows) {
     try {

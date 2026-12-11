@@ -19,9 +19,10 @@ import {
 } from './support/sign-envelope-fixture';
 
 /*
- * Front B3b, after the last signature: download links for 30 days for the signers outside the
- * portal and the copy recipients, the e-mails that carry them, the portal notice, and the public
- * download route. Envelopes are completed through the signing core and the local finalization.
+ * Front B3b, after the last signature: download links for 30 days for every signer (the portal
+ * client included, whose e-mail also points to the portal) and the copy recipients, the e-mails that
+ * carry them, the older portal notice, and the public download route. Envelopes are completed
+ * through the signing core and the local finalization.
  */
 
 let world: Awaited<ReturnType<typeof signWorld>>;
@@ -83,11 +84,10 @@ function download(kind: string, token: string | null, { ip = randomIp(), header 
 const subjects = { download: 'Documento assinado disponível na Justisia', portal: 'Documento assinado disponível no portal do cliente' };
 const mailsOf = (email: string, subject: string) => mailTo(email).filter(mail => mail.subject === subject);
 
-test('completion creates one 30-day download link per external signer and copy recipient, once', slow, async () => {
+test('completion creates one 30-day download link per signer, the portal client included, and copy recipient, once', slow, async () => {
   const { sent, ana, bruno, portalSigner, copy } = await completed();
   const rows = await tokens(sent.key.envelopeId);
-  assert.deepEqual(rows.map(row => row.signer_id ?? row.copy_recipient_id).sort(), [ana.id, bruno.id, copy.id].sort());
-  assert.ok(!rows.some(row => row.signer_id === portalSigner.id), 'the portal signer downloads in the portal');
+  assert.deepEqual(rows.map(row => row.signer_id ?? row.copy_recipient_id).sort(), [ana.id, bruno.id, portalSigner.id, copy.id].sort());
   const { completed_at } = (await testDb.prepare('SELECT completed_at FROM sign_envelope WHERE id=?').get<{ completed_at: string }>(sent.key.envelopeId))!;
   for (const row of rows) {
     assert.equal(Number(row.days), 30);
@@ -105,8 +105,8 @@ test('completion creates one 30-day download link per external signer and copy r
   await assert.rejects(duplicate('copy_recipient_id', copy.id), { code: '23505' }, 'one link per copy recipient');
 });
 
-test('concurrent runners e-mail each recipient one download link and the portal client one notice', slow, async () => {
-  const { sent, client, ana, bruno, copy } = await completed();
+test('concurrent runners e-mail each recipient one download link; the portal client\'s also opens the portal', slow, async () => {
+  const { sent, client, ana, bruno, portalSigner, copy } = await completed();
   // A slow provider keeps the runners overlapping while each holds its claim.
   replyToMail(async mail => { await sleep(40); return accepted(mail); });
   try {
@@ -114,7 +114,7 @@ test('concurrent runners e-mail each recipient one download link and the portal 
     await deliverSignNotices(sent.key);
   } finally { replyToMail(accepted); }
   const rows = await tokens(sent.key.envelopeId);
-  for (const recipient of [ana, bruno, copy]) {
+  for (const recipient of [ana, bruno, portalSigner, copy]) {
     const mails = mailsOf(recipient.email, subjects.download);
     assert.equal(mails.length, 1, `${recipient.name} gets one e-mail`);
     const [mail] = mails;
@@ -127,30 +127,32 @@ test('concurrent runners e-mail each recipient one download link and the portal 
     assert.equal(sha256(token), row.token_hash, 'the e-mailed link is the stored one');
     assert.ok(row.notice_claimed_at);
   }
-  const portalMails = mailsOf(client.email, subjects.portal);
-  assert.equal(portalMails.length, 1, 'the portal client is told once');
-  assert.ok(!portalMails[0].text.includes('token='), 'the portal notice carries no download link');
+  const [portalMail] = mailsOf(client.email, subjects.download);
+  const portalLink = new URL('/client', origin);
+  portalLink.searchParams.set('acesso', client.accessId);
+  portalLink.searchParams.set('item', `assinatura:${sent.key.envelopeId}`);
+  assert.ok(portalMail.text.includes(portalLink.toString()), 'the portal client is also pointed to the envelope in the portal');
+  for (const recipient of [ana, bruno, copy]) assert.ok(!mailsOf(recipient.email, subjects.download)[0].text.includes('/client?'), `${recipient.name} gets no portal link`);
+  assert.equal(mailsOf(client.email, subjects.portal).length, 0, 'no second e-mail for the same moment');
   const before = outbox.length;
   assert.equal(await deliverSignNotices(sent.key), false);
   assert.equal(outbox.length, before, 'nothing is sent twice');
 });
 
-test('a throttled download or portal notice is requeued after a minute; an uncertain one is never sent again', slow, async () => {
+test('a throttled download notice is requeued after a minute; an uncertain one is never sent again', slow, async () => {
   const throttledRun = await completed();
   const sentBefore = outbox.length;
   replyToMail(throttled);
   try { await deliverSignNotices(throttledRun.sent.key); } finally { replyToMail(accepted); }
   const attempted = outbox.slice(sentBefore);
-  assert.equal(attempted.length, 4, 'three download links and the portal notice were attempted');
+  assert.equal(attempted.length, 4, 'four download links were attempted, the portal client\'s among them');
   for (const row of await tokens(throttledRun.sent.key.envelopeId)) {
     assert.equal(row.notice_claimed_at, null, 'the claim is released');
     assert.ok(row.notice_retry_in! > 55 && row.notice_retry_in! <= 60, `retry in a minute, got ${row.notice_retry_in}`);
   }
-  const portalRetry = (await testDb.prepare(`SELECT portal_completion_notice_at,
-    EXTRACT(EPOCH FROM portal_completion_retry_at-clock_timestamp())::float8 AS retry_in FROM sign_envelope WHERE id=?`)
-    .get<{ portal_completion_notice_at: string | null; retry_in: number }>(throttledRun.sent.key.envelopeId))!;
-  assert.equal(portalRetry.portal_completion_notice_at, null);
-  assert.ok(portalRetry.retry_in > 55 && portalRetry.retry_in <= 60, `portal retry in a minute, got ${portalRetry.retry_in}`);
+  const portalNotice = (await testDb.prepare('SELECT portal_completion_notice_at,portal_completion_retry_at FROM sign_envelope WHERE id=?')
+    .get<{ portal_completion_notice_at: string | null; portal_completion_retry_at: string | null }>(throttledRun.sent.key.envelopeId))!;
+  assert.deepEqual(portalNotice, { portal_completion_notice_at: null, portal_completion_retry_at: null }, 'the older portal notice is not used');
 
   const waiting = outbox.length;
   await deliverSignNotices(throttledRun.sent.key);
@@ -158,21 +160,33 @@ test('a throttled download or portal notice is requeued after a minute; an uncer
   await testDb.prepare('UPDATE sign_download_token SET notice_retry_at=clock_timestamp() WHERE envelope_id=?').run(throttledRun.sent.key.envelopeId);
   await testDb.prepare('UPDATE sign_envelope SET portal_completion_retry_at=clock_timestamp() WHERE id=?').run(throttledRun.sent.key.envelopeId);
   await deliverSignNotices(throttledRun.sent.key);
-  for (const recipient of [throttledRun.ana, throttledRun.bruno, throttledRun.copy]) {
+  for (const recipient of [throttledRun.ana, throttledRun.bruno, throttledRun.portalSigner, throttledRun.copy]) {
     assert.equal(mailsOf(recipient.email, subjects.download).length, 2, `${recipient.name}: the throttled try and the retry`);
     secrets.add(downloadLinkOf(recipient.email));
   }
-  assert.equal(mailsOf(throttledRun.client.email, subjects.portal).length, 2);
+  assert.equal(mailsOf(throttledRun.client.email, subjects.portal).length, 0);
 
   const unknownRun = await completed();
   replyToMail(uncertain);
   try { await deliverSignNotices(unknownRun.sent.key); } finally { replyToMail(accepted); }
   for (const row of await tokens(unknownRun.sent.key.envelopeId)) assert.ok(row.notice_claimed_at, 'an uncertain send keeps its claim');
-  for (const recipient of [unknownRun.ana, unknownRun.bruno, unknownRun.copy]) secrets.add(downloadLinkOf(recipient.email));
+  for (const recipient of [unknownRun.ana, unknownRun.bruno, unknownRun.portalSigner, unknownRun.copy]) secrets.add(downloadLinkOf(recipient.email));
   const afterUnknown = outbox.length;
   await testDb.prepare('UPDATE sign_download_token SET notice_retry_at=NULL WHERE envelope_id=?').run(unknownRun.sent.key.envelopeId);
   assert.equal(await deliverSignNotices(unknownRun.sent.key), false);
   assert.equal(outbox.length, afterUnknown, 'the provider may have accepted it: no second e-mail');
+});
+
+test('an envelope completed before the portal client had a download link still gets the portal notice, once', slow, async () => {
+  const { sent, client, portalSigner } = await completed();
+  // As the runner left envelopes sealed before this change: links only for the signers outside the portal.
+  await testDb.prepare('DELETE FROM sign_download_token WHERE envelope_id=? AND signer_id=?').run(sent.key.envelopeId, portalSigner.id);
+  await deliverSignNotices(sent.key);
+  await deliverSignNotices(sent.key);
+  const notices = mailsOf(client.email, subjects.portal);
+  assert.equal(notices.length, 1, 'the portal notice goes once');
+  assert.ok(!notices[0].text.includes('token='), 'the portal notice carries no download link');
+  assert.equal(mailsOf(client.email, subjects.download).length, 0);
 });
 
 test('the download route serves the signed PDF and the recipient certificate, never the internal one; expired and revoked links fail', slow, async () => {

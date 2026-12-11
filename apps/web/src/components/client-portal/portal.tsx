@@ -19,7 +19,9 @@ import { Thread } from './thread';
 type Access = { id: string; officeName: string; clientName: string };
 type Envelope = NonNullable<ClientWork['envelopes']>[number];
 type Charge = PortalView['charges'][number];
-type Row = { key: string; open: PortalItem | { href: string }; icon: AppIcon; title: string; label: string; detail: { text: string; tone: Tone }; end?: string; date: string | null; at: string };
+type Row = { key: string; open: PortalItem | { href: string }; icon: AppIcon; title: string; label: string; detail: { text: string; tone: Tone }; end?: string; date: string | null; at: string;
+  /** A sealed envelope's files, downloadable from the list without opening it. */
+  downloads?: { signed: string; certificate: string } };
 
 const itemKey = (item: PortalItem) => 'id' in item ? `${item.kind}:${item.id}` : item.kind;
 const initials = (name: string) => name.split(/\s+/).filter(word => word.length > 2 || /^[A-Z]/.test(word)).slice(0, 2).map(word => word[0]?.toUpperCase()).join('') || name.slice(0, 1).toUpperCase();
@@ -194,7 +196,11 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
   const office = ready ? officeRows(data, work) : [];
   const signed: Row[] = ready ? [
     ...(work.envelopes ?? []).filter(envelopeSigned).map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
-      label: row.title, detail: envelopeSignedDetail(row), date: null, at: row.completedAt ?? row.sentAt })),
+      label: row.title, detail: envelopeSignedDetail(row), date: null, at: row.completedAt ?? row.sentAt,
+      downloads: row.status === 'completed' ? {
+        signed: `${base}/envelopes/${encodeURIComponent(row.id)}/downloads/signed`,
+        certificate: `${base}/envelopes/${encodeURIComponent(row.id)}/downloads/recipient-certificate`,
+      } : undefined })),
     ...work.signatures.filter(row => row.state === 'signed').map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
       label: row.title, detail: { text: `Assinado ${row.signedAt ? whenLabel(row.signedAt) : ''}`.trim(), tone: 'done' }, date: null, at: row.signedAt ?? '' })),
   ].sort((a, b) => b.at.localeCompare(a.at)) : [];
@@ -212,6 +218,10 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
       }}>
         {shown.map(row => <li key={row.key} className="border-b last:border-b-0">
           {'href' in row.open ? <RowLink row={row as Row & { open: { href: string } }} /> : <ItemLink row={row} accessId={accessId} />}
+          {row.downloads && <div className="flex flex-wrap gap-2 pb-3 pl-8">
+            <Button asChild variant="outline" size="sm" className="rounded-full max-md:h-11"><a href={row.downloads.signed} download aria-label={`Baixar o PDF assinado de ${row.title}`}><DownloadSimpleIcon className="size-4" />PDF assinado</a></Button>
+            <Button asChild variant="outline" size="sm" className="rounded-full max-md:h-11"><a href={row.downloads.certificate} download aria-label={`Baixar o certificado de ${row.title}`}><DownloadSimpleIcon className="size-4" />Certificado</a></Button>
+          </div>}
         </li>)}
       </ul>
       {rows.length > limit && !showAll[id] && <Button variant="outline" className="mt-1 min-h-11 rounded-full" onClick={() => setShowAll(state => ({ ...state, [id]: true }))}>Mostrar todos ({rows.length})</Button>}

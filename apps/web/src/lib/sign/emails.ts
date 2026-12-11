@@ -46,7 +46,7 @@ export function signerNoticeEmail(kind: 'initial' | 'reminder' | 'deadline', inp
   });
 }
 
-export function signDownloadEmail(token: string, officeName: string, title: string) {
+export function signDownloadEmail(token: string, officeName: string, title: string, portalUrl?: string) {
   const origin = signEmailOrigin();
   const query = new URLSearchParams({ token });
   const base = `${origin}/api/sign/download`;
@@ -55,7 +55,10 @@ export function signDownloadEmail(token: string, officeName: string, title: stri
     paragraphs: [`O documento “${title}”, de ${officeName}, está assinado.`],
     action: { label: 'Baixar PDF assinado', url: `${base}/signed?${query}` },
     secondaryAction: { label: 'Baixar certificado de conclusão', url: `${base}/recipient-certificate?${query}` },
-    after: [`Para conferir o PDF, envie o arquivo em ${origin}/verify.`],
+    after: [
+      ...(portalUrl ? [`O PDF assinado e o certificado também ficam no portal do cliente, para baixar quando precisar: ${portalUrl}`] : []),
+      `Para conferir o PDF, envie o arquivo em ${origin}/verify.`,
+    ],
     footer: `Os links de download valem por ${SIGN_DOWNLOAD_DAYS} dias. Guarde uma cópia dos arquivos.`,
   });
 }

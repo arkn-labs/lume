@@ -177,11 +177,20 @@ até três lembretes, com três dias entre avisos regulares, e um aviso nas
 24 horas anteriores ao vencimento. Os clientes do portal recebem
 `assinatura:env-<uuid>` no e-mail.
 
-A transação de conclusão cria uma linha de download por signatário externo
-e destinatário de cópia. O link vale por 30 dias a partir da conclusão
-e o banco registra apenas o SHA-256 do token. O mesmo token abre o PDF
-assinado e o certificado do destinatário. O cliente vinculado ao portal
-recebe um aviso de conclusão com o link do envelope.
+A transação de conclusão cria uma linha de download por signatário, o
+cliente do portal inclusive (desde 11/12/2026), e por destinatário de
+cópia. O link vale por 30 dias a partir da conclusão e o banco registra
+apenas o SHA-256 do token. O mesmo token abre o PDF assinado e o
+certificado do destinatário. O e-mail do cliente do portal com acesso
+ativo leva também o link do envelope no portal. O aviso de conclusão do
+portal, sem links de download, só sai para envelopes concluídos antes
+disso, em que o cliente do portal não tem linha de download.
+
+Cada assinatura e cada recusa grava, na mesma transação, um aviso em
+Notificações para quem criou o envelope (`sign.envelope.signed` e
+`sign.envelope.declined`, `office-notices.ts`), com o título, o nome do
+signatário e a contagem; o da última assinatura tem `last` e diz que o PDF
+está sendo selado.
 
 O runner registra a tentativa antes de chamar o transporte, fora da
 transação. Concorrentes pulam o aviso já reservado. Se o provedor confirma

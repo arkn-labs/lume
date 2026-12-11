@@ -24,6 +24,7 @@ export const notificationEventTypes = [
   'judicial.publication.corrected',
   'judicial.collection.failed',
   'portal.message.received', 'portal.document.signed', 'portal.task.completed', 'portal.access.activated', 'portal.file.uploaded',
+  'sign.envelope.signed', 'sign.envelope.declined',
   'system.push.test',
   'system.feedback.resolved',
   'system.security.new_device',

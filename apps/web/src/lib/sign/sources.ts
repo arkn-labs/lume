@@ -7,6 +7,7 @@ import type { WorkspaceContext } from '@/lib/application/context';
 import { readPortalFile } from '@/lib/client-portal/service';
 import { artifactPolicy, assertExternalDelivery, vaultPolicy } from '@/lib/content-policy';
 import { database, type Transaction } from '@/lib/database';
+import { feeQuotePdf } from '@/lib/honorarios/quote-pdf';
 import { MAX_PDF_BYTES, MAX_PDF_PAGES } from '@/lib/pdf-limits';
 import { findVaultDocument, readVaultOriginal } from '@/lib/vault';
 import type { z } from 'zod';
@@ -54,6 +55,19 @@ export async function prepareSourcePdf(context: WorkspaceContext, clientId: stri
       bytes, filename: document.name,
       async authorize(tx) {
         if ((await authorize(tx, document.storedName)).digest !== digest) throw staleEnvelope();
+      },
+    };
+  }
+
+  if (source.kind === 'proposal') {
+    // The proposal's own client only: one client's fees never go to another for signature.
+    const pdf = await feeQuotePdf(context, { id: source.quoteId, version: source.version });
+    if (pdf.quote.clientId !== clientId) throw missingEnvelope();
+    return {
+      bytes: pdf.bytes, filename: pdf.name,
+      async authorize(tx) {
+        if (!await tx.prepare('SELECT 1 FROM fee_quote WHERE office_id=? AND created_by=? AND id=? AND client_id=? AND version>=? FOR SHARE')
+          .get(officeId, context.userId, source.quoteId, clientId, source.version)) throw staleEnvelope();
       },
     };
   }

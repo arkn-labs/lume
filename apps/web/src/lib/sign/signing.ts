@@ -2,7 +2,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { aclReadTransaction } from '@/lib/acl-transaction';
-import { notifyOffice } from '@/lib/client-portal/office-events';
 import { database, type Transaction } from '@/lib/database';
 import { recordAudit } from '@/lib/office-audit/record';
 import { currentAuditRequest } from '@/lib/office-audit/request';
@@ -12,6 +11,7 @@ import { MAX_SIGN_IMAGE_BYTES, MAX_SIGN_IMAGES, MAX_SIGN_IMAGES_BYTES, signerAct
 import { canonicalJson } from './engine/canonical-json';
 import { legalBr } from './engine/legal-br';
 import { enqueueSignFinalization } from './finalization';
+import { noticeSignerOutcome } from './office-notices';
 import { SignProcessorError } from './processor';
 import {
   type Envelope, type EnvelopeKey, type Field, type Signer, EnvelopeError, invalidEnvelopeState, invalidSignInput,
@@ -143,6 +143,7 @@ export async function recordSignerAction(authorize: (tx: Transaction) => Promise
         await tx.prepare(`UPDATE sign_envelope SET status='declined', declined_at=?, version=version+1, updated_at=?
           WHERE office_id=? AND id=?`).run(at, at, key.officeId, key.envelopeId);
         await appendSignAudit(tx, key, { ...evidence, event: 'declined', metadata: { signerId: signer.id, reason: action.reason } }, at);
+        await noticeSignerOutcome(tx, envelope, signer, signers, 'declined', at);
         return reply('declined', 'declined');
       }
 
@@ -177,9 +178,8 @@ export async function recordSignerAction(authorize: (tx: Transaction) => Promise
         authMethods: [access.method], signatureMethods,
       } }, at);
       if (last) await enqueueSignFinalization(tx, key, at);
+      await noticeSignerOutcome(tx, envelope, signer, signers, 'signed', at);
       if (access.method === 'account') {
-        await notifyOffice(tx, { officeId: key.officeId, clientId: envelope.client_id, clientName: access.clientName,
-          event: 'portal.document.signed', dedupeKey: `sign:${key.envelopeId}:${signer.id}` });
         await recordAudit(tx, { officeId: key.officeId, action: 'sign.envelope_signed', actorKind: 'client',
           actorUserId: access.userId, sessionId: access.sessionId, request,
           resource: { kind: 'sign_envelope', id: key.envelopeId, label: envelope.title, caseId: envelope.case_id } });

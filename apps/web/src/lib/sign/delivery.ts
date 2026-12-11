@@ -5,7 +5,8 @@ import { noticeClient } from '@/lib/client-portal/notify';
 import { database, type Transaction } from '@/lib/database';
 import { captureOperationalError } from '@/lib/observability/report';
 import { personalEmailSettings, sendPersonalEmail, type EmailTransportResult } from '@/lib/personal-chat/email-transport';
-import { SIGN_DOWNLOAD_DAYS, signDeadline, signDownloadEmail, signerNoticeEmail } from './emails';
+import { portalDeepLink } from '@/lib/client-portal/emails';
+import { SIGN_DOWNLOAD_DAYS, signDeadline, signDownloadEmail, signEmailOrigin, signerNoticeEmail } from './emails';
 import { readCopyRecipients, readSigners, type EnvelopeKey } from './records';
 import { newSignLinkHash, recoverSignLink, signKeyring } from './tokens';
 
@@ -23,13 +24,14 @@ export async function mintSignerLinks(tx: Transaction, key: EnvelopeKey, signers
     .run(JSON.stringify(tokens), key.officeId, key.envelopeId);
 }
 
+/** Every signer, the portal client included, gets the signed PDF by e-mail; the portal keeps it too. */
 export async function enqueueSignDownloads(tx: Transaction, key: EnvelopeKey, completedAt: string) {
-  const external = (await readSigners(tx, key)).filter(signer => !signer.portal_access_id);
+  const signers = await readSigners(tx, key);
   const copies = await readCopyRecipients(tx, key);
-  if (!external.length && !copies.length) return;
+  if (!signers.length && !copies.length) return;
   const secret = signKeyring().current.key;
   const recipients = [
-    ...external.map(({ id }) => ({ signer_id: id, copy_recipient_id: null })),
+    ...signers.map(({ id }) => ({ signer_id: id, copy_recipient_id: null })),
     ...copies.map(({ id }) => ({ signer_id: null, copy_recipient_id: id })),
   ].map(recipient => {
     const id = randomUUID();
@@ -123,15 +125,17 @@ async function processSigningNotice(scope?: EnvelopeKey) {
   return true;
 }
 
-type DownloadNotice = EnvelopeKey & { id: string; email: string; officeName: string; title: string; tokenHash: string };
+type DownloadNotice = EnvelopeKey & { id: string; email: string; officeName: string; title: string; tokenHash: string; accessId: string | null };
 async function processDownloadNotice(scope?: EnvelopeKey) {
   const row = await database.prepare(`WITH next_notice AS (
-    SELECT d.office_id,d.envelope_id,d.id,coalesce(s.email,c.email) AS email,o.name AS office_name,e.title
+    SELECT d.office_id,d.envelope_id,d.id,coalesce(s.email,c.email) AS email,o.name AS office_name,e.title,a.id AS access_id
     FROM sign_download_token d
     JOIN sign_envelope e ON e.office_id=d.office_id AND e.id=d.envelope_id AND e.status='completed'
     JOIN office o ON o.id=d.office_id
     LEFT JOIN sign_signer s ON s.office_id=d.office_id AND s.envelope_id=d.envelope_id AND s.id=d.signer_id
     LEFT JOIN sign_copy_recipient c ON c.office_id=d.office_id AND c.envelope_id=d.envelope_id AND c.id=d.copy_recipient_id
+    LEFT JOIN client_portal_access a ON a.office_id=e.office_id AND a.client_id=e.client_id AND a.id=s.portal_access_id
+      AND lower(a.email)=s.email AND a.revoked_at IS NULL AND a.accepted_at IS NOT NULL
     WHERE d.notice_claimed_at IS NULL AND d.revoked_at IS NULL AND d.expires_at>clock_timestamp()
       AND (d.notice_retry_at IS NULL OR d.notice_retry_at<=clock_timestamp())
       ${scope ? 'AND d.office_id=? AND d.envelope_id=?' : ''}
@@ -140,11 +144,13 @@ async function processDownloadNotice(scope?: EnvelopeKey) {
   UPDATE sign_download_token d SET notice_claimed_at=clock_timestamp() FROM next_notice n
   WHERE d.office_id=n.office_id AND d.envelope_id=n.envelope_id AND d.id=n.id
   RETURNING d.office_id AS "officeId",d.envelope_id AS "envelopeId",d.id,d.token_hash AS "tokenHash",
-    n.email,n.office_name AS "officeName",n.title`).get<DownloadNotice>(...(scope ? [scope.officeId, scope.envelopeId] : []));
+    n.email,n.office_name AS "officeName",n.title,n.access_id AS "accessId"`).get<DownloadNotice>(...(scope ? [scope.officeId, scope.envelopeId] : []));
   if (!row) return false;
 
   const token = recoverSignLink('download', row, row.id, row.tokenHash);
-  const result = token ? await sendPersonalEmail({ to: row.email, ...signDownloadEmail(token, row.officeName, row.title) })
+  // A portal client still with access is also told where the files stay after the links expire.
+  const portalUrl = row.accessId ? portalDeepLink(signEmailOrigin(), 'signature-completed', { accessId: row.accessId, itemId: row.envelopeId }) : undefined;
+  const result = token ? await sendPersonalEmail({ to: row.email, ...signDownloadEmail(token, row.officeName, row.title, portalUrl) })
     : { state: 'failed', code: 'link_unavailable' } satisfies EmailTransportResult;
   if (result.state === 'retry') {
     await database.prepare(`UPDATE sign_download_token SET notice_claimed_at=NULL,notice_retry_at=clock_timestamp()+interval '1 minute'
@@ -162,6 +168,9 @@ async function processPortalCompletionNotice(scope?: EnvelopeKey) {
     WHERE e.status='completed' AND e.portal_completion_notice_at IS NULL
       AND e.completed_at>clock_timestamp()-make_interval(days=>?)
       AND (e.portal_completion_retry_at IS NULL OR e.portal_completion_retry_at<=clock_timestamp())
+      -- Envelopes completed since the portal signer got a download link: that e-mail already links to the portal.
+      AND NOT EXISTS (SELECT 1 FROM sign_download_token d JOIN sign_signer s ON s.office_id=d.office_id AND s.envelope_id=d.envelope_id
+        AND s.id=d.signer_id WHERE d.office_id=e.office_id AND d.envelope_id=e.id AND s.portal_access_id IS NOT NULL)
       ${scope ? 'AND e.office_id=? AND e.id=?' : ''}
     ORDER BY e.completed_at,e.id LIMIT 1 FOR UPDATE OF e SKIP LOCKED
   )

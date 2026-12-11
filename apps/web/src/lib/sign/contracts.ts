@@ -32,7 +32,15 @@ export const createEnvelopeInput = z.strictObject({
     z.strictObject({ kind: z.literal('vault'), documentId: reference }),
     z.strictObject({ kind: z.literal('artifact'), artifactId: reference, version: z.number().int().positive() }),
     z.strictObject({ kind: z.literal('portal'), fileId: uuid }),
+    z.strictObject({ kind: z.literal('proposal'), quoteId: uuid, version: z.number().int().positive() }),
   ]),
+});
+export const signSourceKind = z.enum(['vault', 'artifact', 'portal', 'proposal']);
+/** The picker of "Pedir assinatura": one source at a time, searched and paged on the server. */
+export const signSourceSearchInput = z.strictObject({
+  clientId: reference, kind: signSourceKind, q: z.string().trim().max(120).default(''),
+  scope: z.enum(['client', 'all']).default('client'), caseId: reference.optional(),
+  offset: z.coerce.number().int().min(0).max(5_000).default(0), limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 export const versionInput = z.strictObject({ version: z.number().int().positive() });
 export const editEnvelopeInput = versionInput.extend({
