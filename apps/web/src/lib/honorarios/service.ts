@@ -106,6 +106,39 @@ export async function listHonorarios(context: WorkspaceContext, raw: z.input<typ
   });
 }
 
+/**
+ * The fee agreements of one client of the office, each summed from its installments. The client id
+ * comes from the browser: it is looked up inside the session's office, and another office's client
+ * is not found. Only agreements the person can see (`accessibleAgreements`) are summed.
+ */
+export async function clientHonorarios(context: WorkspaceContext, raw: z.input<typeof contract.clientHonorariosInput>) {
+  context = await authorize(context);
+  const input = contract.clientHonorariosInput.parse(raw);
+  const today = todayInSaoPaulo();
+  return withTransaction(async tx => {
+    await tx.prepare('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY').run();
+    const client = await tx.prepare('SELECT id,name FROM crm_client WHERE office_id=? AND id=?').get(context.officeId, input.clientId);
+    if (!client) throw missing();
+    const agreements = await tx.prepare(`${installmentRows}, agreements AS (
+      SELECT agreementId AS id, MIN(title) AS title, MIN(caseId) AS caseId, MIN(caseName) AS caseName, MIN(origin) AS origin,
+        BOOL_OR(status='cancelled') AS cancelled, COUNT(*)::int AS installmentCount,
+        COALESCE(SUM(amountCents),0)::bigint AS totalCents, COALESCE(SUM(receivedCents),0)::bigint AS receivedCents,
+        COALESCE(SUM(pendingCents),0)::bigint AS pendingCents,
+        COALESCE(SUM(CASE WHEN overdue THEN pendingCents ELSE 0 END),0)::bigint AS overdueCents,
+        MIN(dueOn) FILTER (WHERE status IN ('pending','partial')) AS nextDueOn
+      FROM installments WHERE clientId=? GROUP BY agreementId
+    ) SELECT id,title,caseId,caseName,origin,installmentCount,totalCents,receivedCents,
+        CASE WHEN cancelled THEN 0 ELSE pendingCents END AS pendingCents,
+        CASE WHEN cancelled THEN 0 ELSE overdueCents END AS overdueCents,
+        CASE WHEN cancelled THEN NULL ELSE nextDueOn END AS nextDueOn,
+        CASE WHEN cancelled THEN 'cancelled' WHEN pendingCents=0 THEN 'settled' ELSE 'active' END AS status
+      FROM agreements
+      ORDER BY CASE WHEN cancelled THEN 2 WHEN pendingCents=0 THEN 1 ELSE 0 END, nextDueOn NULLS LAST, title, id LIMIT 100`)
+      .all(...accessParams(context), today, input.clientId);
+    return contract.clientHonorariosDto.parse({ client, agreements, today });
+  });
+}
+
 export async function honorariosOptions(context: WorkspaceContext, raw: z.input<typeof contract.honorariosOptionsInput> = {}) {
   context = await authorize(context);
   const input = contract.honorariosOptionsInput.parse(raw);

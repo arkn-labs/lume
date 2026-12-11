@@ -31,6 +31,15 @@ export const honorarioReceiptDto = z.object({
 export const honorarioDetailDto = z.object({ agreement: honorarioAgreementDto, installments: z.array(honorarioInstallmentDto), receipts: z.array(honorarioReceiptDto) });
 const aggregateCents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 export const honorariosListDto = z.object({ installments: z.array(honorarioInstallmentDto), total: z.number().int().nonnegative(), summary: z.object({ totalCents: aggregateCents, receivedCents: aggregateCents, pendingCents: aggregateCents, overdueCents: aggregateCents }), today: civilDate });
+/** One fee agreement of a client, summed from its installments: `settled` once nothing is left to receive. */
+export const clientAgreementDto = z.object({
+  id, title: z.string(), caseId: id.nullable(), caseName: z.string().nullable(),
+  status: z.enum(['active', 'settled', 'cancelled']), origin: z.enum(['fee', 'reimbursement']).default('fee'),
+  installmentCount: z.number().int().positive(), totalCents: aggregateCents, receivedCents: aggregateCents,
+  pendingCents: aggregateCents, overdueCents: aggregateCents, nextDueOn: civilDate.nullable(),
+});
+export const clientHonorariosInput = z.object({ clientId: id });
+export const clientHonorariosDto = z.object({ client: z.object({ id, name: z.string() }), agreements: z.array(clientAgreementDto), today: civilDate });
 export const honorariosOptionsDto = z.object({ clients: z.array(z.object({ id, name: z.string() })), cases: z.array(z.object({ id, name: z.string() })) });
 export const listHonorariosInput = z.object({
   view: z.enum(['pending', 'received', 'cancelled']).default('pending'), query: z.string().trim().max(180).optional(),
@@ -53,3 +62,5 @@ export type HonorarioReceipt = z.output<typeof honorarioReceiptDto>;
 export type HonorarioDetail = z.output<typeof honorarioDetailDto>;
 export type HonorariosList = z.output<typeof honorariosListDto>;
 export type HonorariosOptions = z.output<typeof honorariosOptionsDto>;
+export type ClientAgreement = z.output<typeof clientAgreementDto>;
+export type ClientHonorarios = z.output<typeof clientHonorariosDto>;

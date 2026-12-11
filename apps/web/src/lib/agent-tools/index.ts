@@ -134,6 +134,7 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_honorarios_charge_prepare: honorarioCharges.prepareCharge,
   k5_honorarios_charge_sent: honorarioCharges.recordChargeSent,
   k5_honorarios_get: honorarios.getHonorario,
+  k5_honorarios_client: honorarios.clientHonorarios,
   k5_honorarios_options: honorarios.honorariosOptions,
   k5_honorarios_create: honorarios.createHonorario,
   k5_honorarios_receive: honorarios.receiveHonorario,

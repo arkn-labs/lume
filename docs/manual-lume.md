@@ -93,6 +93,8 @@ Clientes fica em Escritório, em `/app/office`, e o detalhe abre em `/app/office
 
 Clientes podem ser vinculados a casos do escritório e a tarefas e reuniões. Buscar por nome e filtrar por etapa, área ou caso ajuda a encontrar o registro. Antes de cadastrar, consulte para evitar duplicação. Atualizações preservam campos omitidos e verificam a versão do registro para evitar sobrescrever a edição de outra pessoa.
 
+A página do cliente tem duas abas. **Visão geral** reúne contato, portal, casos, tarefas, reuniões e observações. **Honorários** mostra a situação financeira só desse cliente: quanto foi contratado, recebido, falta receber e está em atraso, as próximas parcelas, os honorários contratados e as propostas feitas para ele. Dali você cadastra um honorário para o cliente, abre uma parcela para preparar a cobrança ou registrar o recebimento e abre a lista completa no Financeiro. O endereço `/app/office/clients/<id>?tab=honorarios` abre direto nessa aba.
+
 Arquivar um cliente muda sua etapa e mantém o histórico. Honorários não são uma etapa nem uma observação financeira do cliente. Para registrar recebimento, use Honorários. A exclusão anterior de um caso vinculado não deve impedir uma atualização de contato ou observações do cliente.
 
 ## Tarefas e reuniões do escritório
@@ -222,6 +224,8 @@ A Justisia pode consultar fontes disponíveis, vínculos, publicações, alertas
 Em Processos, o escritório também pode acompanhar uma OAB no Diário de Justiça Eletrônico Nacional (DJEN). As publicações encontradas ficam guardadas no escritório, mesmo sem caso vinculado. A Justisia lê o texto delas e pode resumir as novidades do dia, apontar o tipo de ato e sugerir tarefas. Só aparecem as OABs que o próprio escritório acompanha.
 
 A tela de Processos agrupa as publicações por dia e por processo, com tribunal, vara e o ato de cada uma (notificação, despacho, sentença). O Início mostra as publicações disponibilizadas no dia, uma linha por processo.
+
+Dentro de um caso, a aba **Análise de publicações** (antes chamada Triagem) faz a Justisia ler sozinha cada publicação nova de um processo confirmado e vinculado ao caso. Para cada uma, ela deixa na própria aba um resumo do ato, o que fazer, um trecho literal da publicação e, quando couber, uma minuta para conferir. Só valem as publicações que chegarem depois de ligar a análise, e só quem criou o caso vê os resultados. Ligar exige o aviso de IA aceito, a Justisia permitida no caso e o módulo Processos aberto. A análise não lança prazos, não cria tarefas e não protocola; quando há dúvida sobre prazo ou providência, o resultado aparece como "Confira nos autos". O escritório tem um limite diário de análises automáticas.
 
 Uma publicação coletada não equivale automaticamente a intimação válida para contagem de prazo. O aplicativo não substitui a conferência nos sistemas oficiais. Documentos e regras das fontes limitam o que pode ser obtido e reutilizado.
 

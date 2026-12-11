@@ -118,7 +118,7 @@ export function AiDataNoticeContent({ triage = false, onAccepted }: { triage?: b
   return (
     <div className="grid min-w-0 gap-4 text-[15px] leading-relaxed text-pretty">
       <p>{triage
-        ? "Quando a triagem usa inteligência artificial, a Justisia pode enviar trechos autorizados das publicações ao provedor de IA."
+        ? "Na análise de publicações, a Justisia envia ao provedor de inteligência artificial o texto das publicações novas do caso e o nome e a descrição do caso."
         : "Para responder, a Justisia envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados."}
         {" Esse conteúdo é processado como enviado, "}<strong className="font-medium">sem anonimização</strong>.</p>
       <p>Inclua somente os dados pessoais e as informações sigilosas necessários à tarefa. Antes de tratar dados de clientes ou de terceiros, considere o sigilo profissional e a base legal aplicável. Dados sensíveis, como informações de saúde ou de crianças e adolescentes, pedem cuidado redobrado.</p>

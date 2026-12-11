@@ -52,6 +52,7 @@ const labels: Record<string, string> = {
   k5_honorarios_charge_prepare: 'Preparou uma cobrança',
   k5_honorarios_charge_sent: 'Registrou o envio de uma cobrança',
   k5_honorarios_get: 'Consultou um honorário e seus recebimentos',
+  k5_honorarios_client: 'Consultou os honorários de um cliente',
   k5_honorarios_options: 'Consultou clientes e casos para honorários',
   k5_honorarios_create: 'Cadastrou honorários',
   k5_honorarios_receive: 'Registrou o recebimento da parcela',

@@ -63,7 +63,7 @@ export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<st
   k5_messages_revoke_share: { shareId: id },
   k5_notifications_list: {}, k5_notifications_read: { notificationId: id }, k5_notifications_archive: { notificationId: id },
   k5_notifications_get_preferences: {}, k5_notifications_update_preferences: { quietEnabled: false }, k5_notifications_follow_case: { caseId: id, following: true },
-  k5_honorarios_list: {}, k5_honorarios_get: { agreementId: id }, k5_honorarios_options: {},
+  k5_honorarios_list: {}, k5_honorarios_get: { agreementId: id }, k5_honorarios_client: { clientId: id }, k5_honorarios_options: {},
   k5_honorarios_charge_get: { installmentId: id },
   k5_honorarios_charge_prepare: { installmentId: id, version: 0, pixKey: 'financeiro@example.test', idempotencyKey: id },
   k5_honorarios_charge_sent: { installmentId: id, version: 1, channel: 'whatsapp', idempotencyKey: id },

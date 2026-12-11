@@ -269,3 +269,36 @@ test('honorários: summaries support multiple maximum-value agreements and schem
     assert.doesNotThrow(() => z.toJSONSchema(capability.output));
   }
 });
+
+test('honorários: a client page sums its own agreements and never another office\'s client', async () => {
+  const f = await fixture(); const other = await fixture();
+  const open = dto.honorarioDetailDto.parse(await runCapability(f.context, 'k5_honorarios_create', { ...creation(f), title: 'Contrato em aberto', installments: [{ amountCents: 5000, dueOn: '2024-02-29' }, { amountCents: 5001, dueOn: '2099-01-10' }] }));
+  await receive(f, open, 2000);
+  const settled = dto.honorarioDetailDto.parse(await runCapability(f.context, 'k5_honorarios_create', { ...creation(f, 3000), title: 'Consulta paga', caseId: null }));
+  await receive(f, settled, 3000);
+  const cancelled = await create(f, 4000);
+  await runCapability(f.context, 'k5_honorarios_cancel', { agreementId: cancelled.agreement.id, reason: 'Contrato desfeito', idempotencyKey: randomUUID() });
+  await create(other, 7000);
+
+  const result = dto.clientHonorariosDto.parse(await runCapability(f.context, 'k5_honorarios_client', { clientId: f.clientId }));
+  assert.deepEqual(result.client, { id: f.clientId, name: 'Maria Silva' });
+  assert.deepEqual(result.agreements.map(a => [a.id, a.status]), [[open.agreement.id, 'active'], [settled.agreement.id, 'settled'], [cancelled.agreement.id, 'cancelled']]);
+  assert.deepEqual(result.agreements[0], { id: open.agreement.id, title: 'Contrato em aberto', caseId: f.caseId, caseName: 'Caso próprio', status: 'active', origin: 'fee',
+    installmentCount: 2, totalCents: 10001, receivedCents: 2000, pendingCents: 8001, overdueCents: 3000, nextDueOn: '2024-02-29' });
+  assert.equal(result.agreements[1].caseId, null);
+  assert.equal(result.agreements[1].nextDueOn, null);
+  assert.deepEqual([result.agreements[2].pendingCents, result.agreements[2].overdueCents, result.agreements[2].nextDueOn], [0, 0, null]);
+  const sums = await service.listHonorarios(f.context, { clientId: f.clientId, limit: 5 });
+  assert.deepEqual(sums.summary, { totalCents: 13001, receivedCents: 5000, pendingCents: 8001, overdueCents: 3000 }, 'the tab\'s sums leave the cancelled agreement out');
+
+  await assert.rejects(runCapability(other.context, 'k5_honorarios_client', { clientId: f.clientId }), { code: 'NOT_FOUND' });
+  await assert.rejects(service.clientHonorarios(f.context, { clientId: other.clientId }), { code: 'NOT_FOUND' });
+  await assert.rejects(service.clientHonorarios(f.context, { clientId: randomUUID() }), { code: 'NOT_FOUND' });
+  const quiet = randomUUID();
+  await testDb.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,?,'prospect',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(quiet, f.context.officeId, 'João Souza');
+  assert.deepEqual((await service.clientHonorarios(f.context, { clientId: quiet })).agreements, []);
+  await assert.rejects(runCapability({ ...f.context, caseScope: { caseId: f.caseId, homeOfficeId: f.context.officeId } }, 'k5_honorarios_client', { clientId: f.clientId }), { code: 'FORBIDDEN' });
+  assert.equal(agentTools(f.context).k5_honorarios_client, undefined, 'the tab reads it; the agent keeps k5_honorarios_list');
+  await testDb.prepare('DELETE FROM office_member WHERE user_id=?').run(f.context.userId);
+  await assert.rejects(service.clientHonorarios(f.context, { clientId: f.clientId }), { code: 'FORBIDDEN' });
+});

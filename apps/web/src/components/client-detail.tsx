@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@/components/lume/canvas-navigation';
+import { useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
+import { sectionTab, sectionTabRow } from './section-tabs';
+import { ClientHonorarios } from './honorarios/client-tab';
 import dynamic from 'next/dynamic';
 import { PlusIcon } from '@/components/ui/icons';
 import { MoreButton } from '@/components/ui/more-button';
@@ -36,9 +38,28 @@ function address(client: CrmClient) {
   return <>{client.addressLine && <span className="block">{client.addressLine}</span>}{place && <span className="block">{place}</span>}</>;
 }
 
-/** A client as a page of the canvas: contact, the client portal, cases, tasks and meetings, and notes. */
+/** The client page's tabs; `?tab=honorarios` opens Honorários, anything else the overview. */
+type ClientTab = 'overview' | 'honorarios';
+const clientTabs: [ClientTab, string][] = [['overview', 'Visão geral'], ['honorarios', 'Honorários']];
+const clientTabOf = (value: string | null): ClientTab => value === 'honorarios' ? 'honorarios' : 'overview';
+
+/**
+ * A client as a page of the canvas, in two tabs: Visão geral (contact, the client portal, cases,
+ * tasks and meetings, and notes) and Honorários (how the client stands financially).
+ */
 export function ClientDetail({ clientId }: { clientId: string }) {
   const router = useRouter();
+  const params = useSearchParams();
+  const linkedTab = clientTabOf(params.get('tab'));
+  const [tab, setTab] = useState<ClientTab>(linkedTab);
+  const [tabSource, setTabSource] = useState(linkedTab);
+  if (tabSource !== linkedTab) { setTabSource(linkedTab); setTab(linkedTab); }
+  function show(next: ClientTab) {
+    setTab(next);
+    const url = new URL(window.location.href);
+    if (next === 'overview') url.searchParams.delete('tab'); else url.searchParams.set('tab', next);
+    window.history.replaceState(null, '', url);
+  }
   const [offset, setOffset] = useState(0);
   const [editing, setEditing] = useState(false);
   const queryClient = useQueryClient();
@@ -71,7 +92,6 @@ export function ClientDetail({ clientId }: { clientId: string }) {
 
   const today = localDate(new Date());
   const areas = client.legalAreas.map(area => legalAreaLabels[area]);
-  const encoded = encodeURIComponent(clientId);
   return <CanvasPage className="gap-8 md:gap-10">
     <CanvasMeta title={client.name} subject={{ kind: 'module', slug: 'office', title: client.name }} />
     <div className="flex flex-col gap-3">
@@ -82,7 +102,6 @@ export function ClientDetail({ clientId }: { clientId: string }) {
           <DropdownMenuTrigger asChild><MoreButton label="Mais ações do cliente" className="mt-0.5 md:mt-1.5" /></DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => setEditing(true)}>Editar cliente</DropdownMenuItem>
-            <DropdownMenuItem asChild><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -100,6 +119,10 @@ export function ClientDetail({ clientId }: { clientId: string }) {
         Adicionar {!client.email ? 'e-mail' : !client.phone ? 'telefone' : 'endereço'}
       </button>}
     </p>
+    <div role="group" aria-label="Seção do cliente" className={cn(sectionTabRow, '-mb-2 md:-mb-4')}>
+      {clientTabs.map(([value, label]) => <button key={value} type="button" className={sectionTab(tab === value)} aria-pressed={tab === value} onClick={() => show(value)}>{label}</button>)}
+    </div>
+    {tab === 'honorarios' ? <ClientHonorarios key={clientId} clientId={clientId} /> : <>
     {/* The portal comes first: what waits with the client is what the lawyer opens the page for. */}
     <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''}
       cases={client.caseIds.map(id => ({ id, name: driveCases.data?.folders.find(item => item.id === id)?.name ?? cases.find(item => item.id === id)?.name ?? 'Caso sem nome' }))} />
@@ -131,6 +154,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
         : <Button variant="outline" className="self-start" onClick={() => setEditing(true)}>Adicionar observação</Button>}
     </CanvasSection>
+    </>}
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => setEditing(false)} />}
   </CanvasPage>;

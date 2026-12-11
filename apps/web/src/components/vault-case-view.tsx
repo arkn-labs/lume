@@ -50,12 +50,12 @@ import { formatCnjNumber } from "@/lib/judicial/normalization/cnj";
 
 export type { CaseSection } from "@/components/casos/case-page-model";
 
-const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas'], ['triage', 'Triagem']];
+const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas'], ['triage', 'Análise de publicações']];
 const tabHints: Record<CaseTab, string> = {
   files: 'As pastas e os arquivos do caso, com os documentos da Justisia ligados a ele.',
   conversations: 'Suas conversas com a Justisia que citaram este caso ou produziram documentos para ele.',
   notes: 'Minutas, pareceres e outros textos do caso.',
-  triage: 'Suas análises privadas das publicações do caso.',
+  triage: 'A Justisia lê as publicações novas dos processos deste caso e sugere o que fazer. Só você vê.',
 };
 const panelTitles: Record<CasePanel, string> = { processes: 'Processos vinculados', honorarios: 'Honorários' };
 
@@ -348,7 +348,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
             : tab === 'notes' ? <CasePages caseId={vaultCase.id} folderId={folderId} view={noteView} filter={filter} />
             : tab === 'triage' ? (
               !processesOpen ? <PublicationTriageUnavailable external={external} />
-                : caseActive && !policyOpen && <CasePublicationTriage key={vaultCase.id} caseId={vaultCase.id} />
+                : caseActive && !policyOpen && <CasePublicationTriage key={vaultCase.id} caseId={vaultCase.id} onShowProcesses={() => show(tab, 'processes')} onShowPolicy={() => setPolicyOpen(true)} />
             )
             : <CaseConversations caseId={vaultCase.id} artifacts={artifacts.items} error={artifacts.error} filter={needle} />}
         </div>
