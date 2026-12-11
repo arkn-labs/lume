@@ -851,6 +851,10 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
             <p className="flex items-start gap-2 rounded-[14px] border border-destructive/30 bg-card/95 px-3.5 py-2.5 text-[13.5px] leading-snug text-destructive shadow-(--shadow-float)" role="alert">
               <WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">{error}</span>
+              <button type="button" onClick={() => setError('')} aria-label="Fechar aviso"
+                className="-my-1 -mr-1.5 grid size-7 shrink-0 place-items-center rounded-[6px] text-destructive/80 outline-none transition-colors duration-150 ease-(--ease) hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring max-md:size-9">
+                <XIcon className="size-4" aria-hidden="true" />
+              </button>
             </p>
           </div>
         )}
@@ -972,12 +976,6 @@ function ConversationTitle({
           <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-ink">
             <span className="size-1.5 rounded-full bg-warning" aria-hidden="true" />
             aguardando
-          </span>
-        )}
-        {shell?.activity.state === 'working' && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] bg-brand-soft px-1.5 py-0.5 text-[11px] font-medium text-brand-ink">
-            <span className="size-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" aria-hidden="true" />
-            trabalhando
           </span>
         )}
       </div>

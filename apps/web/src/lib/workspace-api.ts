@@ -83,7 +83,7 @@ export function apiError(error: unknown) {
       return Response.json({ error: 'A Justisia não está disponível para esta tarefa. Fale com o suporte da plataforma.' }, { status: 409 });
     }
     if (error.code === 'credential') return Response.json({ error: 'Serviço de IA temporariamente indisponível. Fale com o suporte da plataforma.' }, { status: 503 });
-    return Response.json({ error: 'Não foi possível concluir. Confira a configuração ou tente novamente.' }, { status: 500 });
+    return Response.json({ error: 'Não foi possível concluir agora. Tente de novo em instantes; se o erro continuar, fale com o suporte.' }, { status: 500 });
   }
   if (error instanceof CredentialKeyError) {
     captureOperationalError(error, 'ai.credentials');
@@ -97,7 +97,7 @@ export function apiError(error: unknown) {
   // to diagnose production-only adapter failures without logging request bodies or credentials.
   captureOperationalError(error, 'api.unhandled');
   console.error('[api] erro não tratado', error instanceof Error ? error.name : typeof error);
-  return Response.json({ error: 'Não foi possível concluir. Confira a configuração ou tente novamente.' }, { status: 500 });
+  return Response.json({ error: 'Não foi possível concluir agora. Tente de novo em instantes; se o erro continuar, fale com o suporte.' }, { status: 500 });
 }
 
 /**
