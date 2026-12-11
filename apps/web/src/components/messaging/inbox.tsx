@@ -14,6 +14,7 @@ import { Conversation, type SendAttempt } from './conversation';
 import { jsonPost, messageError, messageRequest, MessageRequestError, messageWhen, useMessagePoll } from './client';
 import { NewConversation } from './new-conversation';
 import { SharePicker } from './share-picker';
+import { ClientConversation, ClientThreads, clientThreadsHref } from './client-threads';
 
 type ThreadPage = z.infer<typeof threadPageDto>;
 const threadHref = (id: string) => `/app/messages?thread=${encodeURIComponent(id)}`;
@@ -23,9 +24,10 @@ function mergeThreads(current: Thread[], incoming: Thread[]) {
 }
 
 /** Mensagens also leads to the office's other channels: E-mails, and WhatsApp where the office has it. */
-function MessageChannels({ whatsappEnabled }: { whatsappEnabled: boolean }) {
+function MessageChannels({ whatsappEnabled, clients = false }: { whatsappEnabled: boolean; clients?: boolean }) {
   const channels = [
-    { href: '/app/messages', label: 'Mensagens', current: true },
+    { href: '/app/messages', label: 'Mensagens', current: !clients },
+    { href: clientThreadsHref, label: 'Clientes', current: clients },
     { href: '/app/email', label: 'E-mails', current: false },
     ...(whatsappEnabled ? [{ href: '/app/whatsapp', label: 'WhatsApp', current: false }] : []),
   ];
@@ -36,7 +38,10 @@ function MessageChannels({ whatsappEnabled }: { whatsappEnabled: boolean }) {
 
 export function MessagesInbox({ whatsappEnabled = false }: { whatsappEnabled?: boolean }) {
   const router = useRouter();
-  const selectedId = useSearchParams().get('thread');
+  const params = useSearchParams();
+  const selectedId = params.get('thread');
+  const clientId = params.get('cliente');
+  const clientsTab = params.get('aba') === 'clientes';
   const [threads, setThreads] = useState<ThreadPage | null>(null);
   const [detail, setDetail] = useState<Thread | null>(null);
   const [error, setError] = useState('');
@@ -130,7 +135,13 @@ export function MessagesInbox({ whatsappEnabled = false }: { whatsappEnabled?: b
   const status = 'text-[13.5px] text-muted-foreground';
   return <>
     <CanvasMeta title="Mensagens" subject={{ kind: 'module', slug: 'messages', title: 'Mensagens' }} />
-    {selected ? <Conversation key={selected.id} thread={selected} draft={drafts[selected.id] ?? ''} attempt={attempts[selected.id]} revision={revision} onDraft={text => updateDraft(selected.id, text)} onSend={text => void send(selected, text)} onBack={back} onShare={() => setShare(current => current ? { ...current, open: true } : { thread: selected, open: true })} onRead={read} onChanged={refresh} />
+    {clientId ? <ClientConversation key={clientId} clientId={clientId} />
+      : clientsTab ? <CanvasPage className="md:gap-6">
+        <CanvasHeader title="Mensagens" />
+        <MessageChannels whatsappEnabled={whatsappEnabled} clients />
+        <ClientThreads />
+      </CanvasPage>
+      : selected ? <Conversation key={selected.id} thread={selected} draft={drafts[selected.id] ?? ''} attempt={attempts[selected.id]} revision={revision} onDraft={text => updateDraft(selected.id, text)} onSend={text => void send(selected, text)} onBack={back} onShare={() => setShare(current => current ? { ...current, open: true } : { thread: selected, open: true })} onRead={read} onChanged={refresh} />
       : selectedId ? <CanvasPage>
         <p role={detailError ? 'alert' : 'status'} className={detailError ? 'text-[13.5px] text-destructive' : status}>{detailError || 'Abrindo conversa…'}</p>
         <div className="flex flex-wrap gap-2">

@@ -3,20 +3,20 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import { portalThreadDto, type PortalThread } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { PaperPlaneTiltIcon } from '@/components/ui/icons';
 import { Failure } from '@/components/honorarios/fields';
 import { cn } from '@/lib/utils';
-import { dateTime, toSignIn, useAction } from './client';
+import { toSignIn, useAction } from './client';
 
 const POLL_MS = 20_000;
 const errorSchema = z.object({ error: z.string() });
 
 /**
- * The conversation between a client and the office, the same on both sides. The person's own
- * messages are the `muted` bubbles; the other side's have none (DESIGN.md, Mensagens). It reads
+ * The conversation between a client and the office, the same on both sides: the person's own
+ * messages in ink on the right, the other side's on a card on the left, grouped by day. It reads
  * again every 20 seconds while the page is visible, and marks the other side's messages as read.
  */
-export function Thread({ mine, load, url, send, markRead, onUnread, otherName }: {
+export function Thread({ mine, load, url, send, markRead, onUnread, otherName, fill = false }: {
   mine: 'client' | 'office';
   load: (signal: AbortSignal, etag?: string) => Promise<PortalThread | null>;
   url?: string;
@@ -24,6 +24,8 @@ export function Thread({ mine, load, url, send, markRead, onUnread, otherName }:
   markRead: () => Promise<unknown>;
   onUnread?: (count: number) => void;
   otherName: string;
+  /** The conversation takes the height its parent gives, instead of its own. */
+  fill?: boolean;
 }) {
   const [thread, setThread] = useState<PortalThread | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -114,27 +116,45 @@ export function Thread({ mine, load, url, send, markRead, onUnread, otherName }:
     if (ok) { setBody(''); attempt.current = crypto.randomUUID(); etags.current.clear(); setTick(value => value + 1); }
   }
 
-  return <div className="flex min-w-0 flex-col gap-4">
-    <div className="flex max-h-[min(60dvh,520px)] min-h-40 min-w-0 flex-col gap-3 overflow-y-auto rounded-xl border p-3 md:p-4" aria-live="polite" aria-busy={!thread && !loadError} role="log" aria-label="Conversa">
+  // Messages of one day sit under that day's name, so a long conversation reads as a timeline.
+  const days = new Map<string, PortalThread['messages']>();
+  for (const message of thread?.messages ?? []) {
+    const day = new Date(message.createdAt).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    days.set(day, [...(days.get(day) ?? []), message]);
+  }
+  const time = (value: string) => new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  return <div className={cn('flex min-h-0 min-w-0 flex-col', fill ? 'h-full' : 'h-[min(70dvh,640px)]')}>
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pb-4" aria-live="polite" aria-busy={!thread && !loadError} role="log" aria-label="Conversa">
       {!thread && !loadError && <p role="status" className="py-6 text-sm text-muted-foreground">Carregando a conversa…</p>}
       {loadError && <p role="alert" className="py-6 text-sm text-destructive">{loadError}</p>}
-      {thread && !thread.messages.length && <p className="py-6 text-sm text-muted-foreground">Nenhuma mensagem ainda. Escreva abaixo para {otherName}.</p>}
-      {thread?.messages.map(message => {
-        const own = message.from === mine;
-        return <div key={message.id} className={cn('flex min-w-0 flex-col gap-1', own ? 'items-end' : 'items-start')}>
-          <p className={cn('max-w-[85%] break-words whitespace-pre-wrap text-[14.5px] leading-relaxed md:text-sm', own ? 'rounded-2xl bg-muted px-3.5 py-2' : 'px-1')}>{message.body}</p>
-          <p className="px-1 text-xs text-muted-foreground">{own ? 'Você' : message.senderName} · {dateTime(message.createdAt)}{own && message.readAt ? ' · lida' : ''}</p>
-        </div>;
-      })}
+      {thread && !thread.messages.length && <p className="m-auto max-w-[36ch] py-6 text-center text-[14.5px] leading-relaxed text-muted-foreground">Nenhuma mensagem ainda. Escreva abaixo para {otherName}.</p>}
+      {[...days].map(([day, messages]) => <section key={day} aria-label={day} className="flex min-w-0 flex-col gap-2.5">
+        <h3 className="sticky top-0 z-[1] mx-auto rounded-full bg-background/95 px-3 py-1 text-[12px] text-muted-foreground first-letter:uppercase">{day}</h3>
+        {messages.map(message => {
+          const own = message.from === mine;
+          return <div key={message.id} className={cn('flex min-w-0 flex-col gap-1', own ? 'items-end' : 'items-start')}>
+            {!own && <p className="px-1 text-[12px] font-medium text-foreground">{message.senderName}</p>}
+            <p className={cn('max-w-[min(85%,62ch)] break-words whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-[14.5px] leading-relaxed',
+              own ? 'rounded-br-md bg-primary text-primary-foreground' : 'rounded-bl-md border border-border bg-card text-foreground')}>{message.body}</p>
+            <p className="px-1 text-[11.5px] text-muted-foreground tabular-nums">{time(message.createdAt)}{own && message.readAt ? ' · lida' : ''}</p>
+          </div>;
+        })}
+      </section>)}
       <div ref={bottom} />
     </div>
-    <form onSubmit={event => void submit(event)} className="flex min-w-0 flex-col gap-3">
+    <form onSubmit={event => void submit(event)} className="flex min-w-0 shrink-0 flex-col gap-2 border-t border-border pt-3">
       <label htmlFor={id} className="sr-only">Mensagem para {otherName}</label>
-      <Textarea id={id} value={body} onChange={event => setBody(event.target.value)} maxLength={4000} rows={3} placeholder="Escreva sua mensagem" disabled={action.pending} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Failure message={action.error} />
-        <Button type="submit" className="ml-auto" disabled={action.pending || !body.trim()}>{action.pending ? 'Enviando…' : 'Enviar mensagem'}</Button>
+      <div className="flex min-w-0 items-end gap-2 rounded-[14px] border border-input bg-card p-1.5 pl-3 transition-colors duration-150 ease-(--ease) focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+        <textarea id={id} value={body} onChange={event => setBody(event.target.value)} maxLength={4000} rows={1} placeholder={`Mensagem para ${otherName}`} disabled={action.pending}
+          // Enter sends, as in any chat; Shift+Enter breaks the line. A phone's keyboard keeps Enter for the line break.
+          onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
+          className="field-sizing-content max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 text-[14.5px] leading-relaxed outline-none placeholder:text-muted-foreground disabled:opacity-60 max-md:min-h-11 max-md:py-2.5 max-md:text-base" />
+        <Button type="submit" size="icon" className="shrink-0 rounded-[10px] max-md:size-11" disabled={action.pending || !body.trim()} aria-label={action.pending ? 'Enviando' : 'Enviar mensagem'}>
+          <PaperPlaneTiltIcon aria-hidden="true" />
+        </Button>
       </div>
+      <Failure message={action.error} />
     </form>
   </div>;
 }

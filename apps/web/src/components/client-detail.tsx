@@ -7,12 +7,12 @@ import { useRouter, useSearchParams } from '@/components/lume/canvas-navigation'
 import { sectionTab, sectionTabRow } from './section-tabs';
 import { ClientHonorarios } from './honorarios/client-tab';
 import dynamic from 'next/dynamic';
-import { PlusIcon } from '@/components/ui/icons';
+import { ChatCircleIcon, PlusIcon } from '@/components/ui/icons';
 import { MoreButton } from '@/components/ui/more-button';
 import { folderStatus } from '@/components/drive/drive-model';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { DriveListing } from '@/lib/drive';
-import { StatusText } from '@/components/canvas/canvas-controls';
+import { StatusText, textAction } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasSection, CanvasSectionLink, viewTitle } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabilityQuery, useWorkspaceQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
@@ -24,7 +24,8 @@ import { BreakableEmail } from './breakable-email';
 import { PortalManager } from './client-portal/manager';
 import { BackLink } from './agenda-detail';
 import { AgendaRow, EmptyRows, RowsLoading, stageLabels } from './agenda-rows';
-import { calendarHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, clientHref, newEnvelopeHref, officeHref } from '@/lib/office-routes';
+import { clientThreadHref } from '@/components/messaging/client-threads';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 
@@ -39,18 +40,20 @@ function address(client: CrmClient) {
 }
 
 /** The client page's tabs; `?tab=honorarios` opens Honorários, anything else the overview. */
-type ClientTab = 'overview' | 'honorarios';
-const clientTabs: [ClientTab, string][] = [['overview', 'Visão geral'], ['honorarios', 'Honorários']];
-const clientTabOf = (value: string | null): ClientTab => value === 'honorarios' ? 'honorarios' : 'overview';
+type ClientTab = 'overview' | 'portal' | 'honorarios';
+const clientTabs: [ClientTab, string][] = [['overview', 'Visão geral'], ['portal', 'Portal do cliente'], ['honorarios', 'Honorários']];
+// An address that names a part of the portal (`?portal=documentos`, from a case or a notification) opens the portal's tab.
+const clientTabOf = (tab: string | null, portal: string | null): ClientTab => tab === 'honorarios' ? 'honorarios' : tab === 'portal' || portal ? 'portal' : 'overview';
 
 /**
- * A client as a page of the canvas, in two tabs: Visão geral (contact, the client portal, cases,
- * tasks and meetings, and notes) and Honorários (how the client stands financially).
+ * A client as a page of the canvas, in three tabs: Visão geral (cases, tasks and meetings in the
+ * main column; contact and notes beside them), Portal do cliente (access, documents and requests)
+ * and Honorários (how the client stands financially).
  */
 export function ClientDetail({ clientId }: { clientId: string }) {
   const router = useRouter();
   const params = useSearchParams();
-  const linkedTab = clientTabOf(params.get('tab'));
+  const linkedTab = clientTabOf(params.get('tab'), params.get('portal'));
   const [tab, setTab] = useState<ClientTab>(linkedTab);
   const [tabSource, setTabSource] = useState(linkedTab);
   if (tabSource !== linkedTab) { setTabSource(linkedTab); setTab(linkedTab); }
@@ -58,6 +61,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     setTab(next);
     const url = new URL(window.location.href);
     if (next === 'overview') url.searchParams.delete('tab'); else url.searchParams.set('tab', next);
+    if (next !== 'portal') url.searchParams.delete('portal');
     window.history.replaceState(null, '', url);
   }
   const [offset, setOffset] = useState(0);
@@ -92,7 +96,16 @@ export function ClientDetail({ clientId }: { clientId: string }) {
 
   const today = localDate(new Date());
   const areas = client.legalAreas.map(area => legalAreaLabels[area]);
-  return <CanvasPage className="gap-8 md:gap-10">
+  const place = address(client);
+  const facts: [string, React.ReactNode][] = [
+    ['E-mail', client.email ? <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a> : null],
+    ['Telefone', client.phone ? <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a> : null],
+    [client.document && client.document.length > 14 ? 'CNPJ' : 'CPF', client.document ? <span className="tabular-nums">{client.document}</span> : null],
+    ['Endereço', place === 'Não informado' ? null : place],
+    ['Áreas', areas.length ? andList.format(areas) : null],
+  ];
+  const onlyCase = client.caseIds.length === 1 ? client.caseIds[0] : null;
+  return <CanvasPage width="wide" className="gap-8 md:gap-8">
     <CanvasMeta title={client.name} subject={{ kind: 'module', slug: 'office', title: client.name }} />
     <div className="flex flex-col gap-3">
       {back}
@@ -106,26 +119,21 @@ export function ClientDetail({ clientId }: { clientId: string }) {
         </DropdownMenu>
       </div>
     </div>
-    <p className="-mt-4 flex flex-wrap gap-x-2 text-[14px]">
-      <StatusText tone={client.stage === 'active' ? 'success' : client.stage === 'prospect' ? 'warning' : 'muted'}>{stageLabels[client.stage]}</StatusText>
-      {areas.length > 0 && <span className="text-muted-foreground">{andList.format(areas)}</span>}
-    </p>
-    <p className="-mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14.5px]">
-      {client.email && <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a>}
-      {client.phone && <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a>}
-      {client.document && <span className="tabular-nums">{client.document.length > 14 ? 'CNPJ' : 'CPF'} {client.document}</span>}
-      {address(client) !== 'Não informado' && <span>{address(client)}</span>}
-      {(!client.email || !client.phone || address(client) === 'Não informado') && <button type="button" className="rounded-sm text-[14px] text-brand-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setEditing(true)}>
-        Adicionar {!client.email ? 'e-mail' : !client.phone ? 'telefone' : 'endereço'}
-      </button>}
-    </p>
+    <div className="-mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <StatusText tone={client.stage === 'active' ? 'success' : client.stage === 'prospect' ? 'warning' : 'muted'} className="text-[14px]">{stageLabels[client.stage]}</StatusText>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild><Link href={newEnvelopeHref(clientId, onlyCase ? { caso: onlyCase } : {})}>Pedir assinatura</Link></Button>
+        <Button asChild variant="outline"><Link href={`${clientHref(clientId)}?portal=pendencias&arquivo=1`}>Pedir documento</Link></Button>
+        <Button asChild variant="outline"><Link href={clientThreadHref(clientId)}><ChatCircleIcon aria-hidden="true" />Mensagens</Link></Button>
+      </div>
+    </div>
     <div role="group" aria-label="Seção do cliente" className={cn(sectionTabRow, '-mb-2 md:-mb-4')}>
       {clientTabs.map(([value, label]) => <button key={value} type="button" className={sectionTab(tab === value)} aria-pressed={tab === value} onClick={() => show(value)}>{label}</button>)}
     </div>
-    {tab === 'honorarios' ? <ClientHonorarios key={clientId} clientId={clientId} /> : <>
-    {/* The portal comes first: what waits with the client is what the lawyer opens the page for. */}
-    <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''}
+    {tab === 'honorarios' ? <ClientHonorarios key={clientId} clientId={clientId} /> : tab === 'portal' ? <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''}
       cases={client.caseIds.map(id => ({ id, name: driveCases.data?.folders.find(item => item.id === id)?.name ?? cases.find(item => item.id === id)?.name ?? 'Caso sem nome' }))} />
+    : <div className="grid min-w-0 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="flex min-w-0 flex-col gap-10">
     <CanvasSection title="Casos">
       {client.caseIds.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{client.caseIds.map(id => {
         const folder = driveCases.data?.folders.find(item => item.id === id);
@@ -150,11 +158,27 @@ export function ClientDetail({ clientId }: { clientId: string }) {
         {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="outline" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="outline" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
       </div>
     </CanvasSection>
-    <CanvasSection title="Observações">
-      {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
-        : <Button variant="outline" className="self-start" onClick={() => setEditing(true)}>Adicionar observação</Button>}
-    </CanvasSection>
-    </>}
+    </div>
+    <aside aria-label="Dados do cliente" className="flex min-w-0 flex-col gap-8 lg:border-l lg:border-border lg:pl-8">
+      <section aria-labelledby="client-contact" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="client-contact" className="font-heading text-[17px] tracking-[-0.01em]">Contato</h2>
+          <button type="button" className={textAction} onClick={() => setEditing(true)}>Editar</button>
+        </div>
+        <dl className="flex flex-col">
+          {facts.map(([label, value]) => <div key={label} className="flex flex-col gap-0.5 border-t border-border py-2.5 first:border-t-0 first:pt-0">
+            <dt className="text-[12px] text-muted-foreground">{label}</dt>
+            <dd className="min-w-0 text-[14px] break-words">{value ?? <span className="text-muted-foreground">Não informado</span>}</dd>
+          </div>)}
+        </dl>
+      </section>
+      <section aria-labelledby="client-notes" className="flex flex-col gap-3">
+        <h2 id="client-notes" className="font-heading text-[17px] tracking-[-0.01em]">Observações</h2>
+        {client.notes ? <p className="text-[14px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
+          : <Button variant="outline" className="self-start" onClick={() => setEditing(true)}>Adicionar observação</Button>}
+      </section>
+    </aside>
+    </div>}
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => setEditing(false)} />}
   </CanvasPage>;

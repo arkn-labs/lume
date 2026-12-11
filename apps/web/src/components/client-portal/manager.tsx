@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
-import { portalThreadDto, portalWorkDto, type PortalWork } from '@/lib/client-portal/work-contracts';
+import { portalWorkDto, type PortalWork } from '@/lib/client-portal/work-contracts';
+import { clientThreadHref } from '@/components/messaging/client-threads';
 import { Button } from '@/components/ui/button';
 import { StatusText } from '@/components/canvas/canvas-controls';
 import { localDate } from '@/lib/calendar-days';
@@ -12,16 +13,15 @@ import { envelopeNeedsSomeone } from '@/components/sign/envelope-list';
 import { listEnvelopes, type EnvelopeSummary } from '@/components/sign/office-envelope';
 import { newEnvelopeHref } from '@/lib/office-routes';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
-import { portalGet, portalPost } from './client';
+import { portalGet } from './client';
 import { AccessPanel } from './office-access';
 import { portalCountLines, portalStateLine } from './office-status';
 import { DocumentsPanel, type DocumentPreset } from './office-documents';
 import { TasksPanel, type TaskHint } from './office-tasks';
 import type { PortalCase } from './office-vault';
-import { Thread } from './thread';
 import type { PortalContact } from './whatsapp';
 
-const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pedidos']] as const;
+const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['pendencias', 'Pedidos']] as const;
 type Tab = typeof tabs[number][0];
 const asTab = (value: string | null): Tab | null => tabs.some(([id]) => id === value) ? value as Tab : null;
 // The first field of the tab's form; the checkboxes and the file field are never where a request starts.
@@ -65,6 +65,9 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
   const signing = requested === 'documentos' && params.get('documento') && params.get('assinar') !== 'nao'
     ? newEnvelopeHref(clientId, { documento: params.get('documento') ?? '', nome: params.get('nome') ?? '', caso: params.get('caso') ?? '' }) : null;
   useEffect(() => { if (signing) router.push(signing); }, [signing, router]);
+  // The conversation lives in Mensagens now; addresses that asked for the old tab (notifications, saved links) follow it.
+  const toMessages = params.get('portal') === 'mensagens';
+  useEffect(() => { if (toMessages) router.replace(clientThreadHref(clientId)); }, [toMessages, clientId, router]);
   const [data, setData] = useState<PortalManage | null>(null);
   // The office's name comes with the portal's data; until it loads the messages speak in the lawyer's voice.
   const contact: PortalContact = { clientName, phone: clientPhone, officeName: data?.officeName };
@@ -94,7 +97,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
   const overdueTasks = work?.tasks.filter(item => item.state === 'open' && item.dueOn && item.dueOn < today).length ?? 0;
   // With no tab asked for, the portal opens where there is something: new messages, the documents of
   // an active portal, or the access while there is none.
-  const tab: Tab | null = chosen ?? (!data || !work ? null : unread ? 'mensagens' : data.access?.state === 'active' ? 'documentos' : 'acesso');
+  const tab: Tab | null = chosen ?? (!data || !work ? null : data.access?.state === 'active' ? 'documentos' : 'acesso');
   const state = data ? portalStateLine(data.access?.state ?? 'none', data.access?.lastAccessAt ?? null, { long: true }) : null;
   const lines = work ? portalCountLines({ overdueTasks, unreadMessages: unread, pendingSignatures }) : [];
   const noAccess = data !== null && (!data.access || data.access.state === 'revoked');
@@ -116,12 +119,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
     field.focus({ preventScroll: true });
     field.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [tab, data, work]);
-  const counts: Record<Tab, string | null> = { acesso: null, documentos: pendingSignatures ? `${pendingSignatures} para assinar` : null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: openTasks ? `${openTasks} ${openTasks === 1 ? 'aberto' : 'abertos'}` : null };
-
-  const loadThread = useCallback((signal: AbortSignal) => portalGet(`${base}/messages`, portalThreadDto, signal), [base]);
-  const send = useCallback((body: string, idempotencyKey: string) => portalPost('/api/client-portal/manage', { operation: 'send-message', data: { clientId, body, idempotencyKey } }), [clientId]);
-  const markRead = useCallback(() => portalPost('/api/client-portal/manage', { operation: 'mark-read', data: { clientId } }), [clientId]);
-  const clearUnread = useCallback(() => setWork(current => current && current.messages.unread ? { ...current, messages: { ...current.messages, unread: 0 } } : current), []);
+  const counts: Record<Tab, string | null> = { acesso: null, documentos: pendingSignatures ? `${pendingSignatures} para assinar` : null, pendencias: openTasks ? `${openTasks} ${openTasks === 1 ? 'aberto' : 'abertos'}` : null };
 
   return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="outline" size="sm" onClick={reload}>Atualizar portal</Button>}>
     <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -133,15 +131,10 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
             {noAccess && <button type="button" className="rounded-sm font-medium text-brand-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11" onClick={() => request('acesso')}>Liberar portal</button>}
           </>}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={() => router.push(newEnvelopeHref(clientId, onlyCase ? { caso: onlyCase } : {}))}>Pedir assinatura</Button>
-        <Button variant="outline" onClick={() => request('pendencias')}>Pedir documento</Button>
-      </div>
     </div>
     <div role="tablist" aria-label="Seções do portal do cliente" className={sectionTabRow}>
       {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`portal-tab-${id}`} aria-selected={tab === id} aria-controls={`portal-panel-${id}`} className={sectionTab(tab === id)} onClick={() => setChosen(id)}>
         {label}{counts[id] && <span className="ml-2 font-mono text-[12px] text-muted-foreground">{counts[id]}</span>}
-        {id === 'mensagens' && unread > 0 && <span aria-hidden="true" className="ml-1.5 size-1.5 rounded-full bg-brand" />}
       </button>)}
     </div>
     <div ref={panel} role="tabpanel" id={tab ? `portal-panel-${tab}` : undefined} aria-labelledby={tab ? `portal-tab-${tab}` : undefined} className="pt-4">
@@ -149,8 +142,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
         : !data || !work || !tab ? <RowsLoading label="Carregando o portal" rows={2} />
         : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} contact={contact} data={data} onData={next => { setData(next); reload(); }} />
         : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} cases={cases} preset={documentPreset} envelopes={envelopes} reload={reload} />
-        : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} cases={cases} hint={taskHint} reload={reload} />
-        : <Thread mine="office" otherName={clientName} load={loadThread} url={`${base}/messages`} send={send} markRead={markRead} onUnread={clearUnread} />}
+        : <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} cases={cases} hint={taskHint} reload={reload} />}
     </div>
   </CanvasSection>;
 }
