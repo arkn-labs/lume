@@ -122,7 +122,7 @@ export function ItemMenu({ label, children }: { label: string; children: ReactNo
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={label} className="group/more grid size-11 place-items-center rounded-[7px] outline-none focus-visible:outline-2 focus-visible:outline-ring md:size-7">
+        <button type="button" aria-label={label} className="group/more grid size-11 place-items-center rounded-[7px] focus-visible:outline-2 focus-visible:outline-ring md:size-7">
           <span aria-hidden="true" className="grid size-8 place-items-center rounded-[7px] border border-control-edge bg-card text-foreground transition-colors duration-150 ease-(--ease) group-hover/more:bg-secondary group-active/more:bg-secondary-hover group-aria-expanded/more:bg-secondary md:size-7">
             <DotsThreeIcon className="size-[18px]" />
           </span>
