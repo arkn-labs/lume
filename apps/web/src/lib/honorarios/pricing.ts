@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { D, cents } from '@/lib/calc/math';
 import { oabCatalog, oabReference } from './catalog';
+import { quoteStates, quoteStatuses } from './negotiation';
 
 const money = z.number().int().min(0).max(99_999_999_999);
 const percentage = z.string().regex(/^\d{1,3}(\.\d{1,4})?$/).refine(value => Number(value) <= 100);
@@ -16,6 +17,13 @@ export const feeTerms = z.object({
   components: z.array(feeComponent).min(1).max(20),
   allocations: z.array(z.object({ name: z.string().trim().min(2).max(180), percent: percentage })).max(20).default([]),
   calculation: z.object({ id: z.string().uuid(), version: z.number().int().positive() }).nullable().default(null),
+  /** Until when the client may accept it. Absent on proposals saved before validity existed. */
+  validUntil: z.iso.date().nullable().optional(),
+  /**
+   * What the office writes to the client, printed and shown in the portal. Absent on proposals saved
+   * before it existed: those printed `justification`, and keep doing so (quote-document.ts).
+   */
+  clientNotes: z.string().max(2000).optional(),
 }).superRefine((value, ctx) => {
   if (value.components.some(item => item.due === 'success' && item.condition.trim().length < 5)) ctx.addIssue({ code: 'custom', message: 'Descreva o evento que torna o êxito exigível.' });
   if (value.allocations.length && value.allocations.reduce((sum, item) => sum.plus(item.percent), new D(0)).gt(100)) ctx.addIssue({ code: 'custom', message: 'O rateio não pode exceder 100%.' });
@@ -46,7 +54,13 @@ export function priceFees(raw: FeeTerms): FeePricing {
 }
 export const saveFeeQuoteInput = z.object({ id: z.string().uuid().optional(), expectedVersion: z.number().int().nonnegative(), title: z.string().trim().min(3).max(180), clientId: z.string().min(1).max(64), caseId: z.string().max(64).nullable().default(null), terms: feeTerms, idempotencyKey: z.string().uuid() });
 export const getFeeQuoteInput = z.object({ id: z.string().uuid(), version: z.number().int().positive().optional() });
-export const feeQuoteDto = z.object({ id: z.string(), title: z.string(), clientId: z.string(), caseId: z.string().nullable(), version: z.number().int(), latestVersion: z.number().int(), pricing: feePricing, createdAt: z.string(), billed: z.array(z.object({ component: z.number().int(), agreementId: z.string(), amountCents: money, evidence: z.string() })) });
+export const feeQuoteDto = z.object({ id: z.string(), title: z.string(), clientId: z.string(), caseId: z.string().nullable(), version: z.number().int(), latestVersion: z.number().int(), pricing: feePricing, createdAt: z.string(), billed: z.array(z.object({ component: z.number().int(), agreementId: z.string(), amountCents: money, evidence: z.string() })),
+  clientName: z.string().nullable().default(null), caseName: z.string().nullable().default(null),
+  /** Where the proposal stands with its client (negotiation.ts); `state` adds "expired" by today's date in São Paulo. */
+  status: z.enum(quoteStatuses).default('draft'), state: z.enum(quoteStates).default('draft'),
+  sentVersion: z.number().int().nullable().default(null), sentAt: z.string().nullable().default(null), sentValidUntil: z.string().nullable().default(null),
+  acceptedVersion: z.number().int().nullable().default(null),
+});
 export type FeeQuote = z.infer<typeof feeQuoteDto>;
 export const feeQuoteListDto = z.object({ items: z.array(feeQuoteDto) });
 export const billFeeQuoteInput = z.object({ id: z.string().uuid(), version: z.number().int().positive(), component: z.number().int().min(0).max(19), firstDueOn: z.iso.date(), count: z.number().int().min(1).max(120), realizedBaseCents: money.optional(), evidence: z.string().trim().min(5).max(2000), idempotencyKey: z.string().uuid() });

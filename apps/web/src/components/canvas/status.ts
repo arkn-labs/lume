@@ -39,6 +39,20 @@ export const ENVELOPE_TONES = {
   expired: "danger",
 } as const satisfies Record<string, StatusTone>;
 
+/**
+ * A fee proposal with its client: sent waits on the client in amber, the client's answer is new for the
+ * person and their turn (Justisia's blue, as a new publication), accepted green, refused or lapsed red.
+ */
+export const QUOTE_TONES = {
+  draft: "muted",
+  sent: "warning",
+  negotiating: "lume",
+  accepted: "success",
+  declined: "danger",
+  expired: "danger",
+  withdrawn: "muted",
+} as const satisfies Record<string, StatusTone>;
+
 /** A fee installment, by where it stands. One coming due today or tomorrow is amber through `dueTone`. */
 export const INSTALLMENT_TONES = {
   pending: "muted",

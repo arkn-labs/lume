@@ -9,7 +9,7 @@ import { FileTypeTile } from '@/components/casos/file-thumbnail';
 import { fileKind, type FileKind } from '@/components/inicio/drive-recents';
 import { Button } from '@/components/ui/button';
 import { money } from '@/components/honorarios/editor';
-import { ArrowLeftIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, DownloadSimpleIcon, FilePdfIcon, PencilLineIcon, UploadSimpleIcon, WalletIcon, WarningCircleIcon, type AppIcon } from '@/components/ui/icons';
+import { ArrowLeftIcon, CaretRightIcon, ChatCircleIcon, CheckCircleIcon, DownloadSimpleIcon, FilePdfIcon, FileTextIcon, PencilLineIcon, UploadSimpleIcon, WalletIcon, WarningCircleIcon, type AppIcon } from '@/components/ui/icons';
 import { PaperFrame } from '@/components/sign/paper-frame';
 import { breakable } from '@/components/sign/sign-outcome';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,7 @@ import { PortalSignOut } from './auth-form';
 import { SignatureView } from './portal-signatures';
 import { EnvelopeView } from './portal-envelope';
 import { TaskView, Uploader } from './portal-tasks';
+import { ProposalView, proposalLine } from './portal-proposal';
 import { Thread } from './thread';
 
 /*
@@ -31,6 +32,7 @@ import { Thread } from './thread';
 type Access = { id: string; officeName: string; clientName: string };
 type Envelope = NonNullable<ClientWork['envelopes']>[number];
 type Charge = PortalView['charges'][number];
+type Proposal = ClientWork['proposals'][number];
 type Row = { key: string; open: PortalItem | { href: string }; icon: AppIcon; title: string; label: string; detail: { text: string; tone: Tone }; end?: string; date: string | null; at: string;
   /** What the client does with it, as the lead card's button says it ("Assinar", "Enviar documento", "Pagar"). */
   verb?: string;
@@ -85,6 +87,11 @@ function todoRows(data: PortalView, work: ClientWork): Row[] {
       detail: task.reviewState === 'returned' ? { text: 'O escritório pediu de novo', tone: 'late' }
         : due ? { text: due.text, tone: task.overdue ? 'late' : due.tone } : { text: task.wantsFile ? 'Falta enviar' : 'Falta fazer', tone: 'quiet' }, date: task.dueOn, at: task.createdAt });
   }
+  // A proposal waits on the client while it is with them and still valid: amber, red once its date passes.
+  for (const proposal of work.proposals) if (proposal.state === 'sent') {
+    rows.push({ key: `proposal:${proposal.id}`, open: { kind: 'proposal', id: proposal.id }, icon: FileTextIcon, title: proposal.title, label: `Ler a proposta ${proposal.title}`,
+      verb: 'Ler a proposta', detail: proposalLine(proposal.state, proposal.validUntil), end: money(proposal.totalCents), date: proposal.validUntil, at: proposal.sentAt });
+  }
   for (const charge of data.charges) if (chargeOpen(charge) && !proofOf(data, charge)) {
     const due = dueLabel(charge.dueOn, 'Vence');
     rows.push({ key: `charge:${charge.id}`, open: { kind: 'charge', id: charge.id }, icon: WalletIcon, title: `Parcela ${charge.number} · ${charge.title}`, label: `Pagar parcela ${charge.number} de ${charge.title}`,
@@ -104,6 +111,11 @@ function officeRows(data: PortalView, work: ClientWork): Row[] {
     const detail: Row['detail'] = envelope.status === 'declined' ? { text: 'Recusado', tone: 'late' } : envelope.status === 'expired' ? { text: 'Prazo encerrado', tone: 'late' }
       : envelope.status === 'voided' ? { text: 'Cancelado pelo escritório', tone: 'quiet' } : { text: 'Aguardando outra pessoa', tone: 'pending' };
     rows.push({ key: `signature:${envelope.id}`, open: { kind: 'signature', id: envelope.id }, icon: PencilLineIcon, title: envelope.title, label: envelope.title, detail, date: null, at: envelope.sentAt });
+  }
+  // The proposals the client already answered, accepted, refused, or that lapsed or were withdrawn.
+  for (const proposal of work.proposals) if (proposal.state !== 'sent') {
+    rows.push({ key: `proposal:${proposal.id}`, open: { kind: 'proposal', id: proposal.id }, icon: FileTextIcon, title: proposal.title, label: `Proposta ${proposal.title}`,
+      detail: proposalLine(proposal.state, proposal.validUntil), end: money(proposal.totalCents), date: null, at: proposal.updatedAt });
   }
   for (const charge of data.charges) {
     const proof = proofOf(data, charge);
@@ -241,6 +253,7 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
     : item.kind === 'signature' ? (isEnvelopeId(item.id) ? work.envelopes?.find(row => row.id === item.id) : work.signatures.find(row => row.id === item.id)) ?? null
     : item.kind === 'task' ? work.tasks.find(row => row.id === item.id && row.state !== 'cancelled') ?? null
     : item.kind === 'charge' ? data.charges.find(row => row.id === item.id) ?? null
+    : item.kind === 'proposal' ? work.proposals.find(row => row.id === item.id) ?? null
     : true;
   const view = ready && item && found ? item : null;
   useEffect(() => {
@@ -328,6 +341,7 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
         : <SignatureView key={view.id} base={base} item={found as ClientWork['signatures'][number]} reload={reload} headingRef={heading} />)}
       {view.kind === 'task' && <TaskView key={view.id} base={base} task={found as ClientWork['tasks'][number]} reload={reload} headingRef={heading} />}
       {view.kind === 'charge' && <ChargeView key={view.id} base={base} data={data} charge={found as Charge} reload={reload} headingRef={heading} />}
+      {view.kind === 'proposal' && <ProposalView key={view.id} base={base} summary={found as Proposal} officeName={data.officeName} reload={reload} headingRef={heading} />}
       {view.kind === 'messages' && <section aria-labelledby="portal-messages" className="grid gap-5">
         <h2 id="portal-messages" ref={heading} tabIndex={-1} className={itemTitle}>Mensagens</h2>
         <Thread mine="client" otherName={data.officeName} load={loadThread} url={`${base}/messages`} send={send} markRead={markRead} onUnread={clearUnread} />

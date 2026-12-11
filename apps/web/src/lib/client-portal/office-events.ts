@@ -6,7 +6,10 @@ export type PortalOfficeEvent =
   | 'portal.document.signed'
   | 'portal.task.completed'
   | 'portal.access.activated'
-  | 'portal.file.uploaded';
+  | 'portal.file.uploaded'
+  | 'portal.proposal.answered'
+  | 'portal.proposal.accepted'
+  | 'portal.proposal.declined';
 
 /**
  * An in-app notification for the office's people (Notificações). It carries the client's name and
@@ -22,12 +25,15 @@ export async function notifyOffice(
     event: PortalOfficeEvent;
     dedupeKey: string;
     fileKind?: 'upload' | 'proof';
+    /** A fee proposal the event is about; the notification opens it. */
+    quoteId?: string;
   },
 ) {
   const members = await db.prepare('SELECT user_id FROM office_member WHERE office_id=?').all<{ user_id: string }>(input.officeId);
   if (!members.length) return;
   const data: Record<string, unknown> = { clientId: input.clientId, clientName: input.clientName };
   if (input.fileKind) data.fileKind = input.fileKind;
+  if (input.quoteId) data.quoteId = input.quoteId;
   await db.prepare(`INSERT INTO notification_event (
     id,office_id,event_type,payload_version,source_kind,source_id,source_version,actor_user_id,
     intended_recipients_json,data_json,dedupe_key,historical,push_eligible,created_at,expires_at

@@ -7,7 +7,7 @@
 import { emailFrame } from '../email-frame';
 
 export type PortalNoticeKind = 'message' | 'signature' | 'signature-reminder' | 'signature-deadline' | 'signature-completed'
-  | 'task' | 'task-returned' | 'file' | 'charge';
+  | 'task' | 'task-returned' | 'file' | 'charge' | 'proposal' | 'proposal-reply';
 
 export const INVITATION_DAYS = 7;
 export const PORTAL_OTP_MINUTES = 10;
@@ -15,11 +15,11 @@ export const PORTAL_OTP_MINUTES = 10;
 /**
  * How a notice names its item in the portal's link (`parsePortalLink` in
  * `components/client-portal/client.ts` reads it): `assinatura:<id>`, `pedido:<id>`, `cobranca:<id>`,
- * or `mensagens`. A file has no screen of its own, so its link opens the list.
+ * `proposta:<id>`, or `mensagens`. A file has no screen of its own, so its link opens the list.
  */
 const itemPrefix: Partial<Record<PortalNoticeKind, string>> = {
   signature: 'assinatura', 'signature-reminder': 'assinatura', 'signature-deadline': 'assinatura', 'signature-completed': 'assinatura',
-  task: 'pedido', 'task-returned': 'pedido', charge: 'cobranca',
+  task: 'pedido', 'task-returned': 'pedido', charge: 'cobranca', proposal: 'proposta', 'proposal-reply': 'proposta',
 };
 const linkId = /^[A-Za-z0-9-]{1,64}$/;
 
@@ -87,6 +87,8 @@ const notices: Record<PortalNoticeKind, { subject: (office: string) => string; l
   'task-returned': { subject: office => `${office} devolveu uma pendência`, line: 'Confira o motivo e veja o que precisa ajustar no portal do cliente.' },
   file: { subject: office => `${office} compartilhou um documento`, line: 'Há um novo documento disponível para você no portal do cliente.' },
   charge: { subject: office => `${office} enviou uma cobrança`, line: 'Há uma cobrança disponível para consulta no portal do cliente.' },
+  proposal: { subject: office => `${office} enviou uma proposta de honorários`, line: 'Há uma proposta de honorários para você ler no portal do cliente. Lá você pode aceitar, responder com seus pontos ou recusar.' },
+  'proposal-reply': { subject: office => `${office} respondeu sobre a proposta de honorários`, line: 'O escritório respondeu sobre a proposta de honorários no portal do cliente.' },
 };
 
 export function portalNoticeEmail(raw: { kind: PortalNoticeKind; officeName: string; clientName: string; url: string; deadline?: string }) {

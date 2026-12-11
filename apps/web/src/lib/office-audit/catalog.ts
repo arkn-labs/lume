@@ -97,6 +97,13 @@ export const auditCatalog = {
   'portal.task_cancelled': entry('compartilhamento', 'normal', label => label ? `cancelou a pendência “${label}”` : 'cancelou uma pendência no Portal do cliente'),
   'portal.task_reopened': entry('compartilhamento', 'normal', label => label ? `reabriu a pendência “${label}”` : 'reabriu uma pendência no Portal do cliente'),
   'portal.message_sent': entry('compartilhamento', 'normal', label => named(label ? `para ${label}` : null, 'enviou uma mensagem no Portal do cliente')),
+  // Fee proposals negotiated in the portal; the label is the proposal's title.
+  'portal.proposal_sent': entry('compartilhamento', 'sensivel', label => `enviou ${quoted(label, 'uma proposta de honorários')} ao Portal do cliente`),
+  'portal.proposal_replied': entry('compartilhamento', 'normal', label => `respondeu ao cliente sobre ${quoted(label, 'uma proposta de honorários')}`),
+  'portal.proposal_withdrawn': entry('compartilhamento', 'normal', label => `retirou ${quoted(label, 'uma proposta de honorários')} do Portal do cliente`),
+  'portal.proposal_answered': entry('compartilhamento', 'normal', label => `respondeu ${quoted(label, 'a uma proposta de honorários')} no Portal do cliente`),
+  'portal.proposal_accepted': entry('compartilhamento', 'sensivel', label => `aceitou ${quoted(label, 'uma proposta de honorários')} no Portal do cliente`),
+  'portal.proposal_declined': entry('compartilhamento', 'normal', label => `recusou ${quoted(label, 'uma proposta de honorários')} no Portal do cliente`),
   'vault.folder_access_changed': entry('compartilhamento', 'sensivel', (label, details) => `mudou quem vê a pasta${label ? ` “${label}”` : ''}${details.visibility ? ` para ${visibilityLabels[details.visibility as string] ?? details.visibility}` : ''}`, z.object({ visibility: z.enum(['public', 'private', 'restricted']).optional(), members: z.number().int().min(0).max(50).optional() })),
   'google.drive_shared': entry('compartilhamento', 'sensivel', label => `compartilhou ${quoted(label, 'um arquivo')} do Google Drive`),
   'google.drive_unshared': entry('compartilhamento', 'normal', label => `retirou um acesso a ${quoted(label, 'um arquivo')} do Google Drive`),

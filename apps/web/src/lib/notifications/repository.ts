@@ -5,7 +5,7 @@ import type { WorkspaceContext } from '@/lib/application/context';
 import { NotificationRequestError, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from './contracts';
 import { categoryForEvent, eventCopy, isTimeZone } from './policy';
 import { endpointHash, encryptPushSubscription, publicPushConfiguration, validatePushSubscription } from './subscriptions';
-import { calendarHref, clientHref, envelopeHref, officeHref } from '@/lib/office-routes';
+import { FINANCE_PATH, calendarHref, clientHref, envelopeHref, officeHref } from '@/lib/office-routes';
 
 const notificationAccess = `(e.source_kind<>'activity' AND e.office_id=r.office_id OR e.source_kind='activity' AND lume_activity_notification_allowed(e.source_id,r.user_id,e.event_type,e.source_version,e.data_json))`;
 
@@ -312,6 +312,13 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
     const envelope = await db.prepare('SELECT client_id FROM sign_envelope WHERE office_id=? AND id=? AND deleted_at IS NULL')
       .get<{ client_id: string }>(context.officeId, row.source_id);
     if (envelope) return envelopeHref(envelope.client_id, row.source_id);
+  }
+  if (row.event_type.startsWith('portal.proposal.')) {
+    // The proposal, read back among the person's own in this office; otherwise the client's page below.
+    const quoteId = parseData(row.data_json).quoteId;
+    if (typeof quoteId === 'string' && await db.prepare('SELECT 1 FROM fee_quote WHERE office_id=? AND created_by=? AND id=?').get(context.officeId, context.userId, quoteId)) {
+      return `${FINANCE_PATH}/propostas?proposta=${encodeURIComponent(quoteId)}`;
+    }
   }
   if (row.event_type.startsWith('portal.')) {
     // The client's page, on the tab of what happened. The client is read back in this office before the link is given.

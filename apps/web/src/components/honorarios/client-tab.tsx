@@ -6,7 +6,7 @@ import { PlusIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { SegmentedBar, StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
-import { INSTALLMENT_TONES, dueTone } from '@/components/canvas/status';
+import { INSTALLMENT_TONES, QUOTE_TONES, dueTone } from '@/components/canvas/status';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { FINANCE_PATH, financeHref } from '@/lib/office-routes';
 import { invalidateWorkspaceAreas, queryErrorMessage, useCapabilityQuery } from '@/lib/query/workspace-query';
@@ -18,10 +18,13 @@ import { DetailHonorarioDialog } from './detail-dialog';
 import { money } from './editor';
 import { Failure } from './fields';
 import { installmentStatus } from './status';
+import { quoteStateWord } from './quote-negotiation';
 
 const UPCOMING = 5;
 const shortDate = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
-const newProposalHref = `${FINANCE_PATH}/propostas?nova=1`;
+/** "Nova proposta" opens the form with this client chosen; a row opens its proposal. */
+const newProposalHref = (clientId: string) => `${FINANCE_PATH}/propostas?nova=1&clientId=${encodeURIComponent(clientId)}`;
+const proposalHref = (quoteId: string) => `${FINANCE_PATH}/propostas?proposta=${encodeURIComponent(quoteId)}`;
 
 type Dialog = { kind: 'closed' } | { kind: 'create' } | { kind: 'detail'; agreementId: string };
 
@@ -35,11 +38,11 @@ function agreementStatus(agreement: ClientAgreement, today: string): { tone: Sta
   return { tone: dueTone(days), text: days === 0 ? 'Próxima parcela vence hoje' : days === 1 ? 'Próxima parcela vence amanhã' : `Próxima parcela em ${shortDate(agreement.nextDueOn)}` };
 }
 
-/** A proposal's state: whether it already became installments. */
+/** A proposal's state with the client, and whether it already became installments. */
 function quoteStatus(quote: FeeQuote): { tone: StatusTone; text: string } {
   const billed = quote.billed.length;
-  if (!billed) return { tone: 'muted', text: 'Sem parcelas geradas' };
-  return billed >= quote.pricing.components.length ? { tone: 'success', text: 'Parcelas geradas' } : { tone: 'muted', text: 'Parcelas geradas em parte' };
+  if (billed) return billed >= quote.pricing.components.length ? { tone: 'success', text: 'Parcelas geradas' } : { tone: 'muted', text: 'Parcelas geradas em parte' };
+  return { tone: QUOTE_TONES[quote.state], text: quoteStateWord(quote.state) };
 }
 
 /**
@@ -88,7 +91,7 @@ export function ClientHonorarios({ clientId }: { clientId: string }) {
   const create = <Button onClick={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setDialog({ kind: 'create' }); }}>
     <PlusIcon aria-hidden="true" />Novo honorário
   </Button>;
-  const propose = <Button variant="outline" asChild><Link href={newProposalHref}>Nova proposta</Link></Button>;
+  const propose = <Button variant="outline" asChild><Link href={newProposalHref(clientId)}>Nova proposta</Link></Button>;
 
   if (!fees.length && !proposals.length) return <div className="flex flex-col items-start gap-4">
     <p className="text-[15px] text-muted-foreground">Nenhum honorário com este cliente.</p>
@@ -148,11 +151,11 @@ export function ClientHonorarios({ clientId }: { clientId: string }) {
         : proposals.length ? <div className="flex flex-col gap-0.5">
           {proposals.map(quote => {
             const status = quoteStatus(quote);
-            return <CanvasRow key={quote.id} stacked href={`${FINANCE_PATH}/propostas`} title={quote.title}
-              detail={`Versão ${quote.version}`}
+            return <CanvasRow key={quote.id} stacked href={proposalHref(quote.id)} title={quote.title}
+              detail={[quote.caseName ? `Caso ${quote.caseName}` : '', `versão ${quote.version}`].filter(Boolean).join(', ')}
               meta={<span className="text-sm font-medium text-foreground tabular-nums">{money(quote.pricing.totalCents)}</span>}
               status={<StatusText tone={status.tone} className="text-[13px]">{status.text}</StatusText>}
-              label={`Abrir as propostas, ${quote.title}`} />;
+              label={`Abrir a proposta ${quote.title}`} />;
           })}
         </div> : <EmptyRows>Nenhuma proposta para este cliente.</EmptyRows>}
     </CanvasSection>

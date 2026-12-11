@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { portalEnvelopeDto } from '@/lib/sign/portal-contract';
+import { portalProposalSummaryDto } from '@/lib/honorarios/negotiation-contracts';
 import { clientId, optionalPortalCaseId, portalCaseId } from './contracts';
 
 /*
@@ -42,7 +43,9 @@ export const portalTaskDto = z.object({
 export const portalMessageDto = z.object({ id, from: z.enum(['client', 'office']), senderName: z.string(), body: z.string(), createdAt: instant, readAt: instant.nullable() });
 export const portalThreadDto = z.object({ messages: z.array(portalMessageDto), unread: z.number().int().nonnegative() });
 
-export const clientWorkDto = z.object({ signatures: z.array(clientSignatureDto), envelopes: z.array(portalEnvelopeDto).optional(), tasks: z.array(portalTaskDto), unreadMessages: z.number().int().nonnegative() });
+export const clientWorkDto = z.object({ signatures: z.array(clientSignatureDto), envelopes: z.array(portalEnvelopeDto).optional(), tasks: z.array(portalTaskDto), unreadMessages: z.number().int().nonnegative(),
+  /** Fee proposals the office sent to this client (lib/honorarios/quote-negotiation.ts). */
+  proposals: z.array(portalProposalSummaryDto).default([]) });
 export const portalWorkDto = z.object({
   signatures: z.array(officeSignatureDto), tasks: z.array(portalTaskDto),
   vaultDocuments: z.array(z.object({ id: z.string(), name: z.string() })),

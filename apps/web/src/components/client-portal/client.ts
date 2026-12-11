@@ -55,15 +55,15 @@ export const dayLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleD
 
 /** What a portal link opens: one item of "Para você", the conversation, or a free upload. */
 export type PortalItem =
-  | { kind: 'signature' | 'task' | 'charge'; id: string }
+  | { kind: 'signature' | 'task' | 'charge' | 'proposal'; id: string }
   | { kind: 'messages' | 'upload' };
 
-const itemKinds = { assinatura: 'signature', pedido: 'task', cobranca: 'charge' } as const;
-const kindNames = { signature: 'assinatura', task: 'pedido', charge: 'cobranca' } as const;
+const itemKinds = { assinatura: 'signature', pedido: 'task', cobranca: 'charge', proposta: 'proposal' } as const;
+const kindNames = { signature: 'assinatura', task: 'pedido', charge: 'cobranca', proposal: 'proposta' } as const;
 const itemId = /^[A-Za-z0-9-]{1,64}$/;
 
 /**
- * Reads `?acesso=<accessId>&item=<tipo>:<id>` (tipo: assinatura, pedido or cobranca; also
+ * Reads `?acesso=<accessId>&item=<tipo>:<id>` (tipo: assinatura, pedido, cobranca or proposta; also
  * `item=mensagens` and `item=enviar`). Anything else opens the list.
  * TODO(A1): the notices' links (front A1) fix the final format; keep this the only parser.
  */

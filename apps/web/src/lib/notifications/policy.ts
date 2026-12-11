@@ -127,6 +127,12 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return data.fileKind === 'proof'
         ? { title: 'Comprovante enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um comprovante no portal do cliente.` }
         : { title: 'Documento enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um arquivo no portal do cliente.` };
+    case 'portal.proposal.answered':
+      return { title: 'Cliente respondeu à proposta', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} respondeu a uma proposta de honorários no portal do cliente.` };
+    case 'portal.proposal.accepted':
+      return { title: 'Proposta aceita', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} aceitou uma proposta de honorários no portal do cliente.` };
+    case 'portal.proposal.declined':
+      return { title: 'Proposta recusada', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} recusou uma proposta de honorários no portal do cliente.` };
     case 'sign.envelope.signed':
     case 'sign.envelope.declined': {
       const who = typeof data.signerName === 'string' ? data.signerName : 'Um signatário';

@@ -137,7 +137,7 @@ export function CaseHonorarios({caseId}:{caseId:string}) {
   const [view,setView]=useState('pending'),[offset,setOffset]=useState(0);
   const {data,error,loading,load}=useCaseData<FeeProjection>(`/api/cases/${caseId}/honorarios?view=${view}&offset=${offset}`);
   const feeStates:Record<string,string>={pending:'Pendente',partial:'Recebido em parte',received:'Recebido',cancelled:'Cancelado'};
-  return <section aria-label="Honorários do caso" className="min-w-0"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Honorários</h2><Button variant="outline" asChild><Link href={`/app/honorarios?caseId=${encodeURIComponent(caseId)}`}>Abrir Honorários</Link></Button></div>
+  return <section aria-label="Honorários do caso" className="min-w-0"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Honorários</h2><div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link href={`/app/finance/propostas?nova=1&caseId=${encodeURIComponent(caseId)}`}>Nova proposta</Link></Button><Button variant="outline" asChild><Link href={`/app/honorarios?caseId=${encodeURIComponent(caseId)}`}>Abrir Honorários</Link></Button></div></div>
     <p className="mt-2 text-sm text-muted-foreground">Os participantes consultam os valores. Só quem criou gerencia os honorários.</p>
     <ChoiceGroup label="Estado dos honorários" className="mt-4" value={view} options={[{value:'pending',label:'Pendentes'},{value:'received',label:'Recebidos'},{value:'cancelled',label:'Cancelados'}]} onChange={value=>{setView(value);setOffset(0);}} />
     {loading && <p role="status" className="py-4 text-sm">Carregando honorários…</p>}<Failure error={error} retry={()=>void load()} />

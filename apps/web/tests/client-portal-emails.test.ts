@@ -17,8 +17,10 @@ test('portal notices say that something waits, never what it is, and link to the
     task: `?acesso=${access}&item=pedido%3A${item}`,
     charge: `?acesso=${access}&item=cobranca%3A${item}`,
     file: `?acesso=${access}`,
+    proposal: `?acesso=${access}&item=proposta%3A${item}`,
+    'proposal-reply': `?acesso=${access}&item=proposta%3A${item}`,
   } as const;
-  for (const kind of ['message', 'signature', 'task', 'file', 'charge'] as const) {
+  for (const kind of ['message', 'signature', 'task', 'file', 'charge', 'proposal', 'proposal-reply'] as const) {
     const url = portalDeepLink('https://lume.example', kind, { accessId: access, itemId: item });
     const mail = portalNoticeEmail({ kind, officeName: 'Silva Advogados', clientName: 'Maria', url });
     assert.equal(url, `https://lume.example/client${expected[kind]}`);

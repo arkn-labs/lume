@@ -6,23 +6,39 @@ import { assertCapabilityAllowed, type WorkspaceContext } from '@/lib/applicatio
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { getCalculation } from '@/lib/calc/service';
 import { feeQuoteDto, feeQuoteListDto, getFeeQuoteInput, saveFeeQuoteInput, billFeeQuoteInput, priceFees, type FeePricing } from './pricing';
+import { nextStatus, quoteState, type QuoteStatus } from './negotiation';
 
-async function authorize(context: WorkspaceContext) {
+export async function authorizeFeeQuotes(context: WorkspaceContext, tx?: Transaction) {
   if (context.caseScope) throw new CapabilityError('FORBIDDEN', 'Propostas exigem o escritório pessoal.');
-  await assertCapabilityAllowed(context, 'k5_honorarios_quote_list');
+  await assertCapabilityAllowed(context, 'k5_honorarios_quote_list', tx);
 }
+const authorize = authorizeFeeQuotes;
+export const todayInSaoPaulo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const versionSnapshot = z.object({ title: z.string(), clientId: z.string(), caseId: z.string().nullable(), pricing: feeQuoteDto.shape.pricing });
+/** The proposal's row, its names and where it stands with the client: the same for every version read. */
+const quoteRow = `SELECT q.id,q.title,q.client_id AS "clientId",q.case_id AS "caseId",q.version,q.version AS "latestVersion",q.pricing,q.created_at AS "createdAt",
+  c.name AS "clientName",k.name AS "caseName",q.status,q.sent_version AS "sentVersion",q.sent_at AS "sentAt",p.valid_until AS "sentValidUntil",a.version AS "acceptedVersion"
+  FROM fee_quote q JOIN crm_client c ON c.office_id=q.office_id AND c.id=q.client_id
+  LEFT JOIN vault_case k ON k.office_id=q.office_id AND k.id=q.case_id AND k.deleted_at IS NULL
+  LEFT JOIN fee_quote_publication p ON p.office_id=q.office_id AND p.quote_id=q.id AND p.version=q.sent_version
+  LEFT JOIN fee_quote_acceptance a ON a.office_id=q.office_id AND a.quote_id=q.id
+  WHERE q.office_id=? AND q.created_by=? AND q.id=?`;
 async function detail(tx: Transaction, context: WorkspaceContext, id: string, version?: number) {
-  const row = await tx.prepare('SELECT id,title,client_id AS clientId,case_id AS caseId,version,version AS latestVersion,pricing,created_at AS createdAt FROM fee_quote WHERE office_id=? AND created_by=? AND id=?').get(context.officeId, context.userId, id);
+  const row = await tx.prepare(quoteRow).get<Record<string, unknown> & { version: number; status: QuoteStatus; sentValidUntil: string | null }>(context.officeId, context.userId, id);
   if (!row) throw new CapabilityError('NOT_FOUND', 'Proposta não encontrada.');
+  const state = quoteState(row.status, row.sentValidUntil, todayInSaoPaulo());
   if (version !== undefined && version !== row.version) {
-    const historical = await tx.prepare('SELECT snapshot,created_at AS createdAt FROM fee_quote_version WHERE office_id=? AND quote_id=? AND version=?').get(context.officeId, id, version);
+    const historical = await tx.prepare('SELECT snapshot,created_at AS "createdAt" FROM fee_quote_version WHERE office_id=? AND quote_id=? AND version=?').get(context.officeId, id, version);
     if (!historical) throw new CapabilityError('NOT_FOUND', 'Versão da proposta não encontrada.');
-    const snapshot = z.object({ title: z.string(), clientId: z.string(), caseId: z.string().nullable(), pricing: feeQuoteDto.shape.pricing }).parse(historical.snapshot);
-    return feeQuoteDto.parse({ ...snapshot, id, version, latestVersion: row.version, createdAt: historical.createdAt, billed: [] });
+    const snapshot = versionSnapshot.parse(historical.snapshot);
+    // The names read now belong to the current client and case; an older version may have named others.
+    return feeQuoteDto.parse({ ...row, ...snapshot, clientName: snapshot.clientId === row.clientId ? row.clientName : null, caseName: snapshot.caseId === row.caseId ? row.caseName : null,
+      id, version, latestVersion: row.version, createdAt: historical.createdAt, billed: [], state });
   }
   const billed = await tx.prepare('SELECT component,agreement_id AS agreementId,amount_cents AS amountCents,evidence FROM fee_quote_billing WHERE office_id=? AND quote_id=? ORDER BY component').all(context.officeId, id);
-  return feeQuoteDto.parse({ ...row, billed });
+  return feeQuoteDto.parse({ ...row, billed, state });
 }
+export { detail as feeQuoteDetail };
 export async function getFeeQuote(context: WorkspaceContext, raw: z.input<typeof getFeeQuoteInput>) {
   await authorize(context);
   const input = getFeeQuoteInput.parse(raw);
@@ -59,9 +75,14 @@ export async function saveFeeQuote(context: WorkspaceContext, raw: z.input<typeo
     const id = input.id ?? randomUUID();
     let version = 1;
     if (input.id) {
-      const current = await tx.prepare('SELECT version FROM fee_quote WHERE office_id=? AND created_by=? AND id=? FOR UPDATE').get(context.officeId, context.userId, id);
+      const current = await tx.prepare('SELECT version,status,sent_version,client_id FROM fee_quote WHERE office_id=? AND created_by=? AND id=? FOR UPDATE')
+        .get<{ version: number; status: QuoteStatus; sent_version: number | null; client_id: string }>(context.officeId, context.userId, id);
       if (!current) throw new CapabilityError('NOT_FOUND', 'Proposta não encontrada.');
       if (current.version !== input.expectedVersion) throw new CapabilityError('CONFLICT', 'A proposta mudou. Abra a versão atual.');
+      // A version the client has stays as it was: a change is a new version, and an accepted proposal does not change.
+      const edit = nextStatus({ status: current.status, sentVersion: current.sent_version, sentValidUntil: null, latestVersion: current.version }, 'edit', todayInSaoPaulo());
+      if (!edit.ok) throw new CapabilityError(edit.code, edit.message);
+      if (current.status !== 'draft' && current.client_id !== input.clientId) throw new CapabilityError('CONFLICT', 'Esta proposta já foi enviada a um cliente. Para outro cliente, crie uma nova proposta.');
       if (await tx.prepare('SELECT 1 FROM fee_quote_billing WHERE office_id=? AND quote_id=?').get(context.officeId, id)) throw new CapabilityError('CONFLICT', 'Esta proposta já gerou parcelas. Preserve-a e crie um aditivo como nova proposta.');
       version = input.expectedVersion + 1;
       await tx.prepare('UPDATE fee_quote SET title=?,client_id=?,case_id=?,version=?,pricing=?::jsonb,updated_at=CURRENT_TIMESTAMP WHERE office_id=? AND id=?').run(input.title, input.clientId, input.caseId, version, JSON.stringify(pricing), context.officeId, id);
@@ -77,11 +98,15 @@ export async function billFeeQuote(context: WorkspaceContext, raw: z.input<typeo
   await authorize(context);
   const input = billFeeQuoteInput.parse(raw);
   return mutation(context, 'bill', input, async tx => {
-    const lock = await tx.prepare('SELECT version FROM fee_quote WHERE office_id=? AND created_by=? AND id=? FOR UPDATE').get(context.officeId, context.userId, input.id);
+    const lock = await tx.prepare(`SELECT q.version,a.version AS accepted FROM fee_quote q LEFT JOIN fee_quote_acceptance a ON a.office_id=q.office_id AND a.quote_id=q.id
+      WHERE q.office_id=? AND q.created_by=? AND q.id=? FOR UPDATE OF q`).get<{ version: number; accepted: number | null }>(context.officeId, context.userId, input.id);
     if (!lock) throw new CapabilityError('NOT_FOUND', 'Proposta não encontrada.');
-    if (lock.version !== input.version) throw new CapabilityError('CONFLICT', 'A proposta mudou. Abra a versão atual.');
-    const quote = await detail(tx, context, input.id);
-    if (quote.billed.some(item => item.component === input.component)) throw new CapabilityError('CONFLICT', 'Este componente já gerou parcelas.');
+    // Once the client accepted, the installments come from the version they accepted, even if a later one was saved.
+    const billable = lock.accepted ?? lock.version;
+    if (billable !== input.version) throw new CapabilityError('CONFLICT', lock.accepted ? `Gere as parcelas da versão ${lock.accepted}, a que o cliente aceitou.` : 'A proposta mudou. Abra a versão atual.');
+    const quote = await detail(tx, context, input.id, billable);
+    const billed = await tx.prepare('SELECT 1 FROM fee_quote_billing WHERE office_id=? AND quote_id=? AND component=?').get(context.officeId, input.id, input.component);
+    if (billed) throw new CapabilityError('CONFLICT', 'Este componente já gerou parcelas.');
     const component = quote.pricing.terms.components[input.component];
     if (!component) throw new CapabilityError('INVALID', 'Componente não encontrado.');
     if (component.due === 'success' && component.kind === 'percentage' && !input.realizedBaseCents) throw new CapabilityError('INVALID', 'Informe a base efetivamente obtida no êxito.');

@@ -11,13 +11,15 @@ import {
 } from './emails';
 import type { PortalInvitationDelivery } from './contracts';
 
-/** Minimum interval between rapid message or task notice e-mails for the same (office, client). */
+/** Minimum interval between rapid message, proposal-reply or task notice e-mails for the same (office, client). */
 export const PORTAL_NOTICE_DEBOUNCE_MINUTES = 15;
 
-const DEBOUNCE_COLUMNS = {
+const DEBOUNCE_COLUMNS: Partial<Record<PortalNoticeKind, string>> = {
   message: 'last_message_notice_at',
+  // The office's answers on a proposal are messages too: one notice per burst, shared with the conversation's.
+  'proposal-reply': 'last_message_notice_at',
   task: 'last_task_notice_at',
-} as const;
+};
 
 /** The public origin of the links in the e-mails; the same one the other messages use (docs/mensagens.md). */
 const origin = () => (personalChatEnvironment().BETTER_AUTH_URL || process.env.BETTER_AUTH_URL || 'http://localhost:3000').replace(/\/+$/, '');
@@ -62,7 +64,7 @@ export async function noticeClient(
   kind: PortalNoticeKind,
   options?: { itemId?: string | null; accessId?: string; email?: string; deadline?: string },
 ) {
-  const column = kind === 'message' || kind === 'task' ? DEBOUNCE_COLUMNS[kind] : null;
+  const column = DEBOUNCE_COLUMNS[kind] ?? null;
   let claimedAt: string | null = null;
   const releaseClaim = async () => {
     if (!column || !claimedAt) return;
