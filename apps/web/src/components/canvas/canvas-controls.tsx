@@ -3,6 +3,9 @@ import Link from "next/link";
 import { CaretDownIcon } from "@/components/ui/icons";
 import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import type { StatusTone } from "./status";
+
+export type { StatusTone } from "./status";
 
 /**
  * The controls of the prototype's module and administration views (`Main.dc.html`, `admBloco` and
@@ -41,6 +44,13 @@ export const trailAction = "h-11 gap-1.5 px-2.5 text-[13px] text-muted-foregroun
 
 /** Hover and focus change color only, over the landing's 150ms and its curve. */
 export const colorShift = "transition-colors duration-150 ease-(--ease)";
+
+/**
+ * A text action that is not a button ("Ver todas as 9", "Mostrar menos", "Limpar filtros"): 13px
+ * medium in the text color, underlined in the control edge at rest, the underline taking the text
+ * color on hover. Muted text never acts (DESIGN.md, "Controls"). 44px tall on a phone.
+ */
+export const textAction = "inline-flex items-center gap-1 rounded-sm text-[13px] font-medium text-foreground underline decoration-control-edge underline-offset-4 transition-colors duration-150 ease-(--ease) hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 max-md:min-h-11";
 
 /**
  * The landing's module pill, for a choice or a filter: 36px (44px on a phone), 14px, `secondary`
@@ -97,8 +107,6 @@ export function ChoiceGroup<Value extends string>({ label, value, options, onCha
     </div>
   );
 }
-
-export type StatusTone = "success" | "warning" | "danger" | "lume" | "muted";
 
 const statusText: Record<StatusTone, string> = {
   success: "text-success-ink font-medium",

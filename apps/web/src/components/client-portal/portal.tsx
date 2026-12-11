@@ -214,7 +214,7 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
           {'href' in row.open ? <RowLink row={row as Row & { open: { href: string } }} /> : <ItemLink row={row} accessId={accessId} />}
         </li>)}
       </ul>
-      {rows.length > limit && !showAll[id] && <Button variant="ghost" className="-ml-3 mt-1 min-h-11 rounded-full text-muted-foreground" onClick={() => setShowAll(state => ({ ...state, [id]: true }))}>Mostrar todos ({rows.length})</Button>}
+      {rows.length > limit && !showAll[id] && <Button variant="outline" className="mt-1 min-h-11 rounded-full" onClick={() => setShowAll(state => ({ ...state, [id]: true }))}>Mostrar todos ({rows.length})</Button>}
     </>;
   };
 

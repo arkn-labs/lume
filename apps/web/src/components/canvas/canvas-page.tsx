@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CaretRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { textAction } from "./canvas-controls";
 
 type Width = "default" | "wide" | "full";
 
@@ -43,10 +45,10 @@ export function CanvasSection({ title, action, label, className, children }: { t
   );
 }
 
-/** The quiet text action of a section header. */
+/** The text action of a section header ("Ver todos"): medium, underlined in the control edge at rest (`textAction`). */
 export function CanvasSectionLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Link href={href} className={cn(textAction, "h-7")}>
       {children}
     </Link>
   );
@@ -78,7 +80,10 @@ type RowProps = RowLead & {
   className?: string;
 };
 
-/** One row of a canvas list: 8px corners (10px on the phone), a quiet hover, the icon in the secondary ink. */
+/**
+ * One row of a canvas list: 8px corners (10px on the phone), a quiet hover, the icon in the secondary
+ * ink. A row with `href` ends in a 14px caret, so it reads as a way somewhere before the pointer finds it.
+ */
 export function CanvasRow({ icon, control, title, detail, meta, status, urgent = false, stacked = false, href, onClick, label, className }: RowProps) {
   const interactive = Boolean(href || onClick);
   // A link or a button cannot hold another control, so with one the title takes the action and stretches over the row.
@@ -103,6 +108,8 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
           {status && <span className="text-xs text-muted-foreground">{status}</span>}
         </span>
       )}
+      {/* A row that leads to another place says so at rest, as the Cofre's folder rows do. */}
+      {href && <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />}
     </>
   );
   const rowClass = cn("-mx-2 flex items-center gap-3 rounded-[10px] px-2 text-left transition-colors duration-150 ease-(--ease) md:-mx-3 md:rounded-md md:px-3",

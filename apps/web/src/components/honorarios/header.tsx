@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import type { ReactNode, Ref } from 'react';
-import { DotsThreeIcon, FileTextIcon, PlusIcon, TableIcon, WalletIcon } from '@/components/ui/icons';
+import { FileTextIcon, PlusIcon, TableIcon, WalletIcon } from '@/components/ui/icons';
 import { viewTitle } from '@/components/canvas/canvas-page';
 import { SearchField } from '@/components/agenda-filters';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/more-button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { oabCatalog } from '@/lib/honorarios/catalog';
 import { FINANCE_PATH, financeHref } from '@/lib/office-routes';
@@ -55,7 +56,7 @@ export function HonorariosHeader({ tab, titleRef, keep, onNewHonorario, onNewPro
       <h1 ref={titleRef} tabIndex={-1} className={cn(viewTitle, 'min-w-0 flex-1 outline-none')}>Honorários</h1>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Mais ações de Honorários" className="text-muted-foreground"><DotsThreeIcon aria-hidden="true" /></Button>
+          <MoreButton label="Mais ações de Honorários" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Tabelas OAB 2026</DropdownMenuLabel>

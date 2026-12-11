@@ -249,7 +249,7 @@ export function EnvelopeEditor({ envelope, client, portal, caseName, onLeft }: {
 function SaveLine({ save, incomplete, retry }: { save: Save; incomplete: number; retry: () => void }) {
   return <p aria-live="polite" className="flex min-h-6 items-center gap-2 text-[13px]">
     {save.state === 'error' ? <><WarningCircleIcon aria-hidden="true" className="size-4 text-destructive" /><span className="text-destructive">{save.message}</span>
-      <Button variant="ghost" size="sm" onClick={retry}>Tentar de novo</Button></>
+      <Button variant="outline" size="sm" onClick={retry}>Tentar de novo</Button></>
       : save.state === 'saving' ? <><CircleNotchIcon aria-hidden="true" className="size-3.5 animate-spin text-muted-foreground motion-reduce:animate-none" /><span className="text-muted-foreground">Salvando…</span></>
       : save.state === 'pending' ? <span className="text-muted-foreground">Alterações por salvar</span>
       : <><CheckCircleIcon aria-hidden="true" className="size-4 text-success" /><span className="text-muted-foreground">
@@ -465,7 +465,7 @@ function ReviewStep({ envelope, caseName, title, expiresAt, layout, problems, se
           : <div className="grid aspect-[1/1.414] place-items-center rounded-sm bg-card text-muted-foreground"><FilePdfIcon aria-hidden="true" className="size-10" /></div>}
       </div>
       <p className="text-[13px] break-words text-muted-foreground">{envelope.source.filename}, {envelope.source.pages === 1 ? '1 página' : `${envelope.source.pages} páginas`}</p>
-      <Button asChild variant="ghost" size="sm" className="-ml-3 self-start text-muted-foreground"><a href={envelopeUrl(envelope.id, '/downloads/source')}>Baixar o original</a></Button>
+      <Button asChild variant="outline" size="sm" className="self-start"><a href={envelopeUrl(envelope.id, '/downloads/source')}>Baixar o original</a></Button>
     </div>
 
     <div className="flex min-w-0 max-w-[640px] flex-col gap-10">
@@ -486,7 +486,7 @@ function ReviewStep({ envelope, caseName, title, expiresAt, layout, problems, se
       <section aria-labelledby={`${id}-order`} className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id={`${id}-order`} className="font-heading text-[20px] tracking-[-0.015em]">Ordem de assinatura</h2>
-          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => goTo('signatarios')}>Editar</Button>
+          <Button variant="outline" size="sm" onClick={() => goTo('signatarios')}>Editar</Button>
         </div>
         {orders.length ? <ol className="flex flex-col gap-4">{orders.map((order, step) => <li key={order} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3">
           <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-muted text-[13px] tabular-nums">{step + 1}</span>

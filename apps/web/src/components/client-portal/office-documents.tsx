@@ -167,13 +167,13 @@ function SignatureRow({ clientId, accessId, contact, signature, reload }: { clie
   return <div className="flex min-w-0 flex-col">
     <CanvasRow stacked title={signature.title} detail={signatureStatus(signature)} meta={dateTime(signature.requestedAt)} urgent={signature.state === 'pending'}
       status={`Aceite simples, ${signature.state === 'signed' ? 'assinado' : signature.state === 'cancelled' ? 'cancelado' : 'pendente'}`} />
-    <div className="flex flex-wrap items-center gap-1 pb-2">
-      <Button asChild variant="ghost" size="sm"><a href={signature.documentUrl}>Baixar documento</a></Button>
-      {signature.state === 'signed' && <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Ocultar registro' : 'Ver registro da assinatura'}</Button>}
-      {link && <WhatsAppButton variant="ghost" size="sm" contact={contact} text={whatsappText.signature(contact, signature.title, link)} />}
-      {link && <Button variant="ghost" size="sm" disabled={action.pending}
+    <div className="flex flex-wrap items-center gap-2 pb-2">
+      <Button asChild variant="outline" size="sm"><a href={signature.documentUrl}>Baixar documento</a></Button>
+      {signature.state === 'signed' && <Button variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Ocultar registro' : 'Ver registro da assinatura'}</Button>}
+      {link && <WhatsAppButton variant="outline" size="sm" contact={contact} text={whatsappText.signature(contact, signature.title, link)} />}
+      {link && <Button variant="outline" size="sm" disabled={action.pending}
         onClick={() => void action.run(async () => { await navigator.clipboard.writeText(link); return 'Link copiado.'; })}>Copiar link</Button>}
-      {signature.state === 'pending' && <Button variant="ghost" size="sm" disabled={action.pending}
+      {signature.state === 'pending' && <Button variant="outline" size="sm" disabled={action.pending}
         onClick={() => void action.run(async () => { await portalMutation('cancel-signature', { clientId, requestId: signature.id }); reload(); })}>Cancelar pedido</Button>}
     </div>
     {action.notice && <p role="status" className="pb-2 text-[13px]">{action.notice}</p>}

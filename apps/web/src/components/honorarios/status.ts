@@ -1,4 +1,5 @@
 import type { StatusTone } from '@/components/canvas/canvas-controls';
+import { INSTALLMENT_TONES, dueTone } from '@/components/canvas/status';
 import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
 
 const shortDate = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
@@ -12,10 +13,10 @@ function nextDay(day: string) {
 /** An installment's due date in words and color: red once it is late, amber today and tomorrow, neutral after. */
 export function installmentStatus(row: Pick<HonorarioInstallment, 'dueOn' | 'overdue'>, view: 'pending' | 'received' | 'cancelled', today: string): { tone: StatusTone; text: string } {
   const on = shortDate(row.dueOn);
-  if (view === 'received') return { tone: 'success', text: `Recebida, venceu em ${on}` };
-  if (view === 'cancelled') return { tone: 'muted', text: `Cancelada, vencia em ${on}` };
-  if (row.overdue) return { tone: 'danger', text: `Venceu em ${on}` };
-  if (row.dueOn === today) return { tone: 'warning', text: 'Vence hoje' };
-  if (row.dueOn === nextDay(today)) return { tone: 'warning', text: 'Vence amanhã' };
-  return { tone: 'muted', text: `Vence em ${on}` };
+  if (view === 'received') return { tone: INSTALLMENT_TONES.received, text: `Recebida, venceu em ${on}` };
+  if (view === 'cancelled') return { tone: INSTALLMENT_TONES.cancelled, text: `Cancelada, vencia em ${on}` };
+  if (row.overdue) return { tone: INSTALLMENT_TONES.overdue, text: `Venceu em ${on}` };
+  if (row.dueOn === today) return { tone: dueTone(0), text: 'Vence hoje' };
+  if (row.dueOn === nextDay(today)) return { tone: dueTone(1), text: 'Vence amanhã' };
+  return { tone: INSTALLMENT_TONES.pending, text: `Vence em ${on}` };
 }

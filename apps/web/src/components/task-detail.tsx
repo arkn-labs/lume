@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
+import { StatusText } from '@/components/canvas/canvas-controls';
+import { TASK_TONES } from '@/components/canvas/status';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { localDate } from '@/lib/calendar-days';
@@ -74,7 +76,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
     {partial && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">Alguns vínculos não puderam ser carregados e aparecem sem nome.</p><Button variant="outline" onClick={retry}>Tentar novamente</Button></div>}
     <CanvasSection title="Detalhes">
       <Facts items={[
-        { label: 'Situação', value: statusWords[activity.status] },
+        { label: 'Situação', value: TASK_TONES[activity.status] === 'muted' ? statusWords[activity.status] : <StatusText tone={TASK_TONES[activity.status]}>{statusWords[activity.status]}</StatusText> },
         { label: 'Data', value: activity.dueOn ? dateLabel(activity.dueOn) : 'Sem data', mono: Boolean(activity.dueOn) },
         { label: 'Responsável', value: activity.assigneeId ? memberList.find(member => member.id === activity.assigneeId)?.name ?? 'Responsável anterior' : 'Sem responsável' },
         { label: 'Cliente', value: activity.clientId ? <Link href={clientHref(activity.clientId)} className={linkClass}>{clientRecord?.name ?? 'Abrir cliente'}</Link> : 'Sem cliente' },

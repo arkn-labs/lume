@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { CheckIcon, XIcon } from '@/components/ui/icons';
 import { InitialsAvatar, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasRow } from '@/components/canvas/canvas-page';
+import { dueTone } from '@/components/canvas/status';
+import { daysUntil } from '@/components/casos/case-page-model';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Choice } from '@/lib/agenda-client';
 import { localDate } from '@/lib/calendar-days';
@@ -55,10 +57,10 @@ export function contextOf(activity: AgendaActivity, names: Names) {
 /** What a row says under its title: the case, or the client when it has no case. */
 const aboutOf = (activity: AgendaActivity, names: Names) => nameIn(names.cases, activity.caseId) ?? nameIn(names.clients, activity.clientId);
 
-/** A deadline in color: late in red, today or tomorrow in amber, anything else quiet. */
-function dueTone(date: string, today: string, open: boolean) {
+/** A deadline in color, as everywhere (`dueTone`): late in red, today or tomorrow in amber, anything else or a closed task quiet. */
+function openDueTone(date: string, today: string, open: boolean) {
   if (!open) return 'muted' as const;
-  return date < today ? 'danger' as const : date <= addDays(today, 1) ? 'warning' as const : 'muted' as const;
+  return dueTone(daysUntil(date, today));
 }
 
 export type TaskGroup = { key: string; title: string; tone: 'danger' | 'warning' | 'muted'; tasks: AgendaActivity[] };
@@ -106,7 +108,7 @@ export function TaskRow({ activity, today, names, busy, onToggle }: { activity: 
     : { control: <TaskCheck activity={activity} disabled={busy} onToggle={() => onToggle(activity)} /> };
   return (
     <CanvasRow stacked {...lead} title={activity.title} detail={[about, state].filter(Boolean).join(', ') || undefined}
-      meta={activity.dueOn ? <StatusText tone={dueTone(activity.dueOn, today, open)}>{activity.dueOn === today ? 'Hoje' : dayMonth(activity.dueOn)}</StatusText> : undefined}
+      meta={activity.dueOn ? <StatusText tone={openDueTone(activity.dueOn, today, open)}>{activity.dueOn === today ? 'Hoje' : dayMonth(activity.dueOn)}</StatusText> : undefined}
       href={taskHref(activity.id)} label={activity.title} />
   );
 }
@@ -122,7 +124,7 @@ export function AgendaRow({ activity, today, names, onOpen }: { activity: Agenda
   const word = date ? dayWord(date, today, { withDate: true }) : '';
   return (
     <CanvasRow stacked title={activity.title} detail={detail}
-      meta={date ? <StatusText tone={meeting ? 'muted' : dueTone(date, today, isOpen(activity))}>{word.charAt(0).toUpperCase() + word.slice(1)}</StatusText> : undefined}
+      meta={date ? <StatusText tone={meeting ? 'muted' : openDueTone(date, today, isOpen(activity))}>{word.charAt(0).toUpperCase() + word.slice(1)}</StatusText> : undefined}
       label={activity.title}
       {...(meeting ? { onClick: () => onOpen(activity) } : { href: taskHref(activity.id) })} />
   );

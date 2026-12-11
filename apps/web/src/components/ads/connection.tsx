@@ -2,11 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { ArrowUpRightIcon, DotsThreeIcon } from '@/components/ui/icons';
+import { ArrowUpRightIcon } from '@/components/ui/icons';
 import { CanvasPage, CanvasSection, viewTitle } from '@/components/canvas/canvas-page';
 import { StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/more-button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -101,7 +102,7 @@ export function AdsConnection() {
       <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Anúncios</h1>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Mais ações de Anúncios" className="text-muted-foreground"><DotsThreeIcon aria-hidden="true" /></Button>
+          <MoreButton label="Mais ações de Anúncios" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer"><ArrowUpRightIcon aria-hidden="true" />Abrir OpenAI Ads<span className="sr-only">, abre em nova aba</span></a></DropdownMenuItem>

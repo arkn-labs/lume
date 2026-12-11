@@ -105,7 +105,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
         </span>
       </span>
       {menu && (
-        <span className="absolute top-1/2 right-0 z-10 -translate-y-1/2 md:top-2 md:right-2 md:translate-y-0 md:opacity-0 md:group-focus-within/card:opacity-100 md:group-hover/card:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">
+        <span className="absolute top-1/2 right-0 z-10 -translate-y-1/2 md:top-2 md:right-2 md:translate-y-0">
           {menu}
         </span>
       )}
@@ -113,14 +113,19 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
   );
 }
 
-/** The ••• of an item: 44px on a phone, a small floating pill over the preview on a desktop. */
+/**
+ * The "⋯" of an item, shown at rest (DESIGN.md, "Controls"): a 28px card-white square with the
+ * control edge and the glyph in the text color (32px drawn inside a 44px target on a phone), over a
+ * card's preview or at a row's end.
+ */
 export function ItemMenu({ label, children }: { label: string; children: ReactNode }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={label} className={cn("flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-          "md:h-[26px] md:w-[30px] md:rounded-full md:bg-card md:shadow-(--shadow-float)")}>
-          <DotsThreeIcon aria-hidden="true" className="size-4" />
+        <button type="button" aria-label={label} className="group/more grid size-11 place-items-center rounded-[7px] outline-none focus-visible:outline-2 focus-visible:outline-ring md:size-7">
+          <span aria-hidden="true" className="grid size-8 place-items-center rounded-[7px] border border-control-edge bg-card text-foreground transition-colors duration-150 ease-(--ease) group-hover/more:bg-secondary group-active/more:bg-secondary-hover group-aria-expanded/more:bg-secondary md:size-7">
+            <DotsThreeIcon className="size-[18px]" />
+          </span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>

@@ -5,7 +5,6 @@ import type { ReactNode, Ref } from 'react';
 import {
   ArrowsClockwiseIcon,
   CreditCardIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
   FileTextIcon,
   PlusIcon,
@@ -15,6 +14,7 @@ import {
 import { viewTitle } from '@/components/canvas/canvas-page';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/more-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,9 +62,7 @@ export function FinanceHeader({
         </h1>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Mais ações do Financeiro" className="text-muted-foreground">
-              <DotsThreeIcon aria-hidden="true" />
-            </Button>
+            <MoreButton label="Mais ações do Financeiro" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild>

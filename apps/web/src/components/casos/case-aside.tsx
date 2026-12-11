@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CheckSquareIcon, PlusIcon, SquareIcon } from "@/components/ui/icons";
-import { SegmentedBar, StatusText } from "@/components/canvas/canvas-controls";
+import { SegmentedBar, StatusText, textAction } from "@/components/canvas/canvas-controls";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Avatar } from "@/components/profile/avatar";
@@ -25,7 +25,7 @@ function AsideSection({ title, add, addLabel, action, id, children }: { title: s
       <div className="flex min-h-7 items-center justify-between gap-2">
         <h2 className="font-heading text-[17px] tracking-[-0.01em]">{title}</h2>
         {action}
-        {add && addLabel && <Hint label={addLabel}><Button variant="ghost" size="icon-sm" aria-label={addLabel} onClick={add}><PlusIcon aria-hidden="true" className="size-4" /></Button></Hint>}
+        {add && addLabel && <Hint label={addLabel}><Button variant="outline" size="icon-sm" aria-label={addLabel} onClick={add}><PlusIcon aria-hidden="true" className="size-4" /></Button></Hint>}
       </div>
       {children}
     </section>
@@ -37,12 +37,12 @@ function Quiet({ children, role }: { children: ReactNode; role?: "status" }) {
 }
 
 function Failure({ error, retry }: { error: string; retry: () => void }) {
-  return <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{error}</p><Button variant="ghost" size="sm" onClick={retry}>Tentar novamente</Button></div>;
+  return <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{error}</p><Button variant="outline" size="sm" onClick={retry}>Tentar novamente</Button></div>;
 }
 
 function More({ total, open, onToggle }: { total: number; open: boolean; onToggle: () => void }) {
   if (total <= SHOWN) return null;
-  return <button type="button" onClick={onToggle} className="self-start rounded-full px-1 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{open ? "Mostrar menos" : `Ver todas as ${total}`}</button>;
+  return <button type="button" onClick={onToggle} className={cn(textAction, "self-start")}>{open ? "Mostrar menos" : `Ver todas as ${total}`}</button>;
 }
 
 /**

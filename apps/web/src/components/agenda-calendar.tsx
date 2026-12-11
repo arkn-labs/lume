@@ -32,9 +32,9 @@ export function MonthCard({ day, markers, marks, onChange, showMarkers, status }
   return (
     <section aria-label="Calendário mensal" className="rounded-[24px] bg-canvas p-3.5">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <Button variant="ghost" size="icon-sm" aria-label="Mês anterior" onClick={() => onChange(localDate(new Date(year, month - 1, 1)))}><CaretLeftIcon /></Button>
+        <Button variant="outline" size="icon-sm" aria-label="Mês anterior" onClick={() => onChange(localDate(new Date(year, month - 1, 1)))}><CaretLeftIcon /></Button>
         <h2 className="font-heading text-[15px] font-normal" aria-live="polite">{monthLabel(date)}</h2>
-        <Button variant="ghost" size="icon-sm" aria-label="Próximo mês" onClick={() => onChange(localDate(new Date(year, month + 1, 1)))}><CaretRightIcon /></Button>
+        <Button variant="outline" size="icon-sm" aria-label="Próximo mês" onClick={() => onChange(localDate(new Date(year, month + 1, 1)))}><CaretRightIcon /></Button>
       </div>
       <div className="grid grid-cols-7 text-center text-[11px] text-subtle-foreground" aria-hidden="true">{weekLetters.map((label, i) => <span key={i} className="py-1.5">{label}</span>)}</div>
       <div className="grid grid-cols-7 gap-y-0.5">
@@ -66,7 +66,7 @@ export function MonthCard({ day, markers, marks, onChange, showMarkers, status }
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
         {showMarkers ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1 rounded-full bg-muted-foreground" aria-hidden="true" />Dias com atividades</p> : <span />}
-        <Button variant="ghost" size="sm" onClick={() => onChange(today)}>Hoje</Button>
+        <Button variant="outline" size="sm" onClick={() => onChange(today)}>Hoje</Button>
       </div>
       {status}
     </section>

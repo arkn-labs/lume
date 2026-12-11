@@ -40,7 +40,7 @@ export function AddNote({ caseId, folderId, onError, compact = false }: { caseId
     finally { setBusy(false); }
   }
   const icon = busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlusIcon aria-hidden="true" />;
-  if (compact) return <Hint label={busy ? 'Criando a nota…' : 'Nova nota'}><Button variant="ghost" size="icon-lg" aria-label="Nova nota" onClick={() => void create()} disabled={busy}>{icon}</Button></Hint>;
+  if (compact) return <Hint label={busy ? 'Criando a nota…' : 'Nova nota'}><Button variant="outline" size="icon-lg" aria-label="Nova nota" onClick={() => void create()} disabled={busy}>{icon}</Button></Hint>;
   return <Button onClick={() => void create()} disabled={busy}>{icon}{busy ? 'Criando…' : 'Adicionar'}</Button>;
 }
 

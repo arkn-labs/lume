@@ -1,5 +1,6 @@
 import { driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from '@/lib/drive';
 import { daysUntil } from '@/components/casos/case-page-model';
+import { dueTone } from '@/components/canvas/status';
 import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive-recents';
 
 /**
@@ -90,8 +91,8 @@ export function folderStatus(entry: DriveFolderEntry, today: string | null): { t
   const due = entry.kind === 'case' && !entry.meta.ownerOfficeName ? entry.meta.nextDueOn : null;
   if (due && today) {
     const days = daysUntil(due, today);
-    if (days < 0) return { text: days === -1 ? 'Prazo venceu ontem' : `Prazo venceu em ${due.slice(8, 10)}/${due.slice(5, 7)}`, tone: 'danger' };
-    if (days <= 1) return { text: days === 0 ? 'Prazo hoje' : 'Prazo amanhã', tone: 'warning' };
+    if (days < 0) return { text: days === -1 ? 'Prazo venceu ontem' : `Prazo venceu em ${due.slice(8, 10)}/${due.slice(5, 7)}`, tone: dueTone(days) };
+    if (days <= 1) return { text: days === 0 ? 'Prazo hoje' : 'Prazo amanhã', tone: dueTone(days) };
   }
   return { text: folderMeta(entry), tone: 'muted' };
 }
@@ -116,6 +117,9 @@ export function driveItemKind(item: DriveItem): 'lume' | FileKind {
   if (item.mediaType.startsWith('image/')) return 'image';
   if (item.mediaType.includes('spreadsheet') || item.mediaType === 'text/csv') return 'sheet';
   if (item.mediaType.includes('wordprocessing') || item.mediaType === 'text/plain') return 'doc';
+  if (item.mediaType.includes('presentation')) return 'slides';
+  if (item.mediaType.startsWith('audio/')) return 'audio';
+  if (item.mediaType.startsWith('video/')) return 'video';
   return 'file';
 }
 
@@ -142,7 +146,9 @@ export function itemPlace(item: DriveItem, tab: DriveTab): string {
   return tab === 'compartilhados' ? 'Recebido em Mensagens' : 'Cofre';
 }
 
-const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };
+// Presentations, audio and video got their own icon and color in the visual pass of 10/12/2026; their
+// row text stays "Arquivo", as before, until the copy is reviewed.
+const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', slides: 'Arquivo', image: 'Imagem', audio: 'Arquivo', video: 'Arquivo', file: 'Arquivo' };
 
 /**
  * A card's one line: who reads it when that is worth saying ("Só você vê"), otherwise when it changed.

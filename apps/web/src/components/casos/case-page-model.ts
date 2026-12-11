@@ -1,4 +1,5 @@
 import type { CaseTask } from '@/lib/case-tasks/contracts';
+import { dueTone } from '@/components/canvas/status';
 
 /** The tabs of a case, including personal publication triage. */
 export type CaseTab = 'files' | 'conversations' | 'notes' | 'triage';
@@ -49,11 +50,10 @@ export function daysUntil(dueOn: string, today: string) {
   return Math.round((civil(dueOn) - civil(today)) / DAY);
 }
 
-/** How a deadline reads in color: late in red, today or tomorrow in amber, later neutral. */
-export type DeadlineTone = 'danger' | 'warning' | 'muted';
+/** How a deadline reads in color: late in red, today or tomorrow in amber, later neutral (`dueTone`). */
+export type DeadlineTone = ReturnType<typeof dueTone>;
 export function deadlineTone(dueOn: string, today: string): DeadlineTone {
-  const days = daysUntil(dueOn, today);
-  return days < 0 ? 'danger' : days <= 1 ? 'warning' : 'muted';
+  return dueTone(daysUntil(dueOn, today));
 }
 
 /** How many deadlines the line of a case's Prazos draws before the rest fold into a list. */

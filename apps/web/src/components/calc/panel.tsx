@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { z } from 'zod';
-import { CalculatorIcon, CopyIcon, DotsThreeIcon, NotePencilIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import { CalculatorIcon, CopyIcon, NotePencilIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
 import { CanvasPage, CanvasRow, CanvasSection, viewTitle } from '@/components/canvas/canvas-page';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { SearchField } from '@/components/agenda-filters';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { VersionTabs } from '@/components/version-tabs';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/more-button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -81,7 +82,7 @@ export function CalcPanel() {
           <div className="flex items-start gap-1">
             <h1 className={cn(viewTitle, 'min-w-0 break-words')}>{value.title}</h1>
             <DropdownMenu modal={false}>
-              <Hint label="Mais ações do cálculo" side="bottom"><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1" aria-label="Mais ações do cálculo"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
+              <Hint label="Mais ações do cálculo" side="bottom"><DropdownMenuTrigger asChild><MoreButton label="Mais ações do cálculo" className="mt-0.5 md:mt-1" /></DropdownMenuTrigger></Hint>
               <DropdownMenuContent align="start">
                 <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} (cópia)`, latestVersion: 0 }, key: Date.now() })}><CopyIcon aria-hidden="true" />Duplicar cenário</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: value, key: Date.now() })}><SlidersHorizontalIcon aria-hidden="true" />Revisar parâmetros</DropdownMenuItem>
@@ -145,7 +146,7 @@ export function CalcPanel() {
           onClick={busy ? undefined : () => void open(item.id)} label={item.title} />)}</div>}
       {list && list.total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
         <span className="font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, list.total)} de {list.total}</span>
-        <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - PAGE))}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= list.total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>
+        <div className="flex gap-1"><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - PAGE))}>Anterior</Button><Button variant="outline" disabled={offset + PAGE >= list.total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>
       </div>}
     </section>}
   </CanvasPage>;

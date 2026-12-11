@@ -176,7 +176,7 @@ export function EnvelopeFollow({ initial, client, notice, caseName, cases }: {
         })}
       </ol>
       {portalSigner?.portalAccessId && <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="sm" className="-ml-3 text-muted-foreground [&_svg]:size-3.5" onClick={() => void copyPortalLink(portalSigner.portalAccessId!)}><CopyIcon aria-hidden="true" />Copiar o link do portal para {portalSigner.name}</Button>
+        <Button variant="outline" size="sm" className="[&_svg]:size-3.5" onClick={() => void copyPortalLink(portalSigner.portalAccessId!)}><CopyIcon aria-hidden="true" />Copiar o link do portal para {portalSigner.name}</Button>
         {copied && <span role="status" className="text-[13px] text-muted-foreground">{copied}</span>}
       </div>}
       {envelope.copyRecipients.length > 0 && <p className="text-[13.5px] text-muted-foreground">Cópia ao final para {envelope.copyRecipients.map(copy => copy.name).join(', ')}.</p>}
@@ -188,7 +188,7 @@ export function EnvelopeFollow({ initial, client, notice, caseName, cases }: {
         {completed && <Button asChild className="[&_svg]:size-4"><a href={download('signed')}><DownloadSimpleIcon aria-hidden="true" />PDF assinado</a></Button>}
         {completed && <Button asChild variant="outline" className="[&_svg]:size-4"><a href={download('certificate')}><ShieldCheckIcon aria-hidden="true" />Certificado interno</a></Button>}
         <Button asChild variant="outline" className="[&_svg]:size-4"><a href={download('source')}><FilePdfIcon aria-hidden="true" />Original</a></Button>
-        {completed && <Button asChild variant="ghost" className="text-muted-foreground [&_svg]:size-4"><a href="/verify" target="_blank" rel="noopener">Conferir em /verify<ArrowSquareOutIcon aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>}
+        {completed && <Button asChild variant="outline" className="[&_svg]:size-4"><a href="/verify" target="_blank" rel="noopener">Conferir em /verify<ArrowSquareOutIcon aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>}
       </div>
       <p className="max-w-[56ch] text-[13.5px] leading-relaxed text-muted-foreground">
         {completed ? 'O certificado interno traz e-mails, IPs e navegadores de quem assinou. Quem assinou recebe uma versão sem esses dados.'

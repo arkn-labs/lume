@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import dynamic from 'next/dynamic';
-import { DotsThreeIcon, PlusIcon } from '@/components/ui/icons';
+import { PlusIcon } from '@/components/ui/icons';
+import { MoreButton } from '@/components/ui/more-button';
 import { folderStatus } from '@/components/drive/drive-model';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { DriveListing } from '@/lib/drive';
@@ -78,7 +79,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       <div className="flex items-start gap-1">
         <h1 className={cn(viewTitle, 'min-w-0 break-words')}>{client.name}</h1>
         <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1.5" aria-label="Mais ações do cliente"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild><MoreButton label="Mais ações do cliente" className="mt-0.5 md:mt-1.5" /></DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => setEditing(true)}>Editar cliente</DropdownMenuItem>
             <DropdownMenuItem asChild><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></DropdownMenuItem>
@@ -122,13 +123,13 @@ export function ClientDetail({ clientId }: { clientId: string }) {
           : <EmptyRows>Nenhuma tarefa ou reunião deste cliente.</EmptyRows>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><PlusIcon aria-hidden="true" />Nova tarefa</Link></Button>
-        {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
+        <Button asChild variant="outline" className="[&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><PlusIcon aria-hidden="true" />Nova tarefa</Link></Button>
+        {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="outline" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="outline" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
       </div>
     </CanvasSection>
     <CanvasSection title="Observações">
       {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
-        : <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>Adicionar observação</Button>}
+        : <Button variant="outline" className="self-start" onClick={() => setEditing(true)}>Adicionar observação</Button>}
     </CanvasSection>
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => setEditing(false)} />}

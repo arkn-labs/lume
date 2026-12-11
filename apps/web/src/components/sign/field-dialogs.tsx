@@ -94,7 +94,7 @@ function DrawPad({ onChange, label }: { onChange: (canvas: HTMLCanvasElement | n
       {empty && <span aria-hidden="true" className="pointer-events-none absolute inset-x-6 bottom-10 border-b border-dashed border-border-strong" />}
       {empty && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[13px] text-subtle-foreground">Desenhe aqui com o dedo ou o mouse</span>}
     </div>
-    <Button type="button" variant="ghost" className="min-h-11 w-fit rounded-full text-muted-foreground" onClick={clear} disabled={empty}><EraserIcon className="size-4" />Limpar</Button>
+    <Button type="button" variant="outline" className="min-h-11 w-fit rounded-full" onClick={clear} disabled={empty}><EraserIcon className="size-4" />Limpar</Button>
   </div>;
 }
 

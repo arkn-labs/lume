@@ -14,7 +14,8 @@ import { queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-quer
 import { cn } from "@/lib/utils";
 
 const row = "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:h-11";
-const more = "grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
+// The "⋯" keeps its edge at rest, as every menu trigger does (DESIGN.md, "Controls").
+const more = "grid size-7 shrink-0 place-items-center rounded-[6px] border border-control-edge bg-card text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-secondary aria-expanded:bg-secondary focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 type SaveSource = { kind: "document"; id: string; version: number; title: string; includeOfficeHeader: boolean; includeOfficeTemplate: boolean } | { kind: "attachment"; id: string; title: string };
 
@@ -73,7 +74,7 @@ export function ConversationFiles({ conversationId, revision, references, open, 
   const saveMenu = (source: SaveSource) => (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={more} aria-label={`Mais opções de ${source.title}`}><DotsThreeIcon className="size-4" aria-hidden="true" /></button>
+        <button type="button" className={more} aria-label={`Mais opções de ${source.title}`}><DotsThreeIcon className="size-[18px]" aria-hidden="true" /></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => { onOpenChange(false); setSaved(null); setSaving(source); }}>Salvar no Cofre</DropdownMenuItem>
@@ -86,7 +87,7 @@ export function ConversationFiles({ conversationId, revision, references, open, 
       <Hint label="O que a Justisia criou, os arquivos enviados e o que a conversa citou.">
         <PopoverTrigger asChild>
           <button type="button" aria-label={label}
-            className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-[6px] px-1.5 text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground">
+            className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-[6px] border border-control-edge bg-card px-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-secondary-hover">
             <FilesIcon className="size-[15px]" aria-hidden="true" />
             {count > 0 && <span aria-hidden="true" className="font-mono text-[11.5px] tabular-nums">{count}</span>}
           </button>

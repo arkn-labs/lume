@@ -12,8 +12,9 @@ import { useCanvasActive } from "@/components/lume/canvas-host";
 import { clearReads } from "@/components/lume/lume-reads";
 import { useAskSig, useConversationBridge, useConversationList } from "@/components/lume/conversation-bridge";
 import { useShell } from "@/components/shell/shell-context";
-import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, DotsThreeIcon, FileIcon, FilePlusIcon, FileTextIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, ImageIcon, MagnifyingGlassIcon, PencilLineIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, FilePlusIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, MagnifyingGlassIcon, PencilLineIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { MoreButton } from "@/components/ui/more-button";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,7 +41,7 @@ import { CaseDeadlines } from "@/components/casos/case-deadlines";
 import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
 import { CasePublicationTriage, PublicationTriageUnavailable } from "@/components/casos/publication-triage";
 import { dayMonth, documentMeta, fileCount, isImage } from "@/components/casos/labels";
-import { fileKind } from "@/components/inicio/drive-recents";
+import { fileKind, type FileKind } from "@/components/inicio/drive-recents";
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
 import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
 import type { CaseArtifact } from "@/lib/case-artifacts";
@@ -249,13 +250,13 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       : !visibleFolders.length && !entries.length ? <p className="py-8 text-sm text-muted-foreground">{needle ? 'Nada com esse nome aqui.' : folderId ? "Esta pasta está vazia." : "Nenhum arquivo neste caso ainda."}</p>
       : fileView === 'list' ? <div role="list" aria-label="Arquivos do caso">
         {visibleFolders.map(folderRow)}
-        {entries.map((entry) => <DriveRow key={entry.key} icon={entryIcon(entry)} title={entryTitle(entry)} href={entryHref(entry)} detail={entryDetail(entry)}
+        {entries.map((entry) => <DriveRow key={entry.key} kind={entryKind(entry)} title={entryTitle(entry)} href={entryHref(entry)} detail={entryDetail(entry)}
           at={entry.at} alert={failed(entry)} menu={entryMenu(entry)} />)}
       </div>
       : <div className="flex flex-col gap-4">
         {visibleFolders.length > 0 && <div role="list" aria-label="Pastas do caso">{visibleFolders.map(folderRow)}</div>}
         {entries.length > 0 && <DriveCardGrid label="Arquivos do caso">{entries.map((entry) => <DriveCard key={entry.key}
-          kind={entry.kind === 'artifact' ? 'lume' : fileKind(entry.document.name)} title={entryTitle(entry)} href={entryHref(entry)}
+          kind={entryKind(entry)} title={entryTitle(entry)} href={entryHref(entry)}
           detail={entryDetail(entry)} alert={failed(entry)} menu={entryMenu(entry)} />)}</DriveCardGrid>}
       </div>}
     <div className="mt-4"><DocumentPagination {...pagination} /></div>
@@ -263,7 +264,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
   const searchLabel = tab === 'notes' ? 'Procurar nas notas' : tab === 'conversations' ? 'Procurar nas conversas' : 'Procurar nos arquivos';
   const iconAction = (label: string, icon: ReactNode, onClick: () => void, pressed?: boolean) => <Hint label={label}>
-    <Button variant="ghost" size="icon-lg" aria-label={label} aria-pressed={pressed} onClick={onClick} className={cn(pressed && "bg-selected")}>{icon}</Button>
+    <Button variant="outline" size="icon-lg" aria-label={label} aria-pressed={pressed} onClick={onClick} className={cn(pressed && "bg-secondary-hover")}>{icon}</Button>
   </Hint>;
 
   return <div className="@container flex min-h-0 flex-1 flex-col">
@@ -286,7 +287,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
             {/* The record's name stays whole on a phone (DESIGN.md, "Mobile"). */}
             <h1 className={cn(viewTitle, "min-w-0 break-words")}>{vaultCase.name}</h1>
             <DropdownMenu modal={false}>
-              <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1.5" aria-label="Mais ações do caso"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
+              <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><MoreButton ref={moreActions} label="Mais ações do caso" className="mt-0.5 md:mt-1.5" /></DropdownMenuTrigger></Hint>
               <DropdownMenuContent align="start" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
                 <DropdownMenuItem onSelect={() => setSharing(true)}><ShareNetworkIcon aria-hidden="true" />Compartilhar</DropdownMenuItem>
                 {!external && <DropdownMenuItem onSelect={() => void askSignature.start({ caseId: vaultCase.id, subject: vaultCase.name })}><PencilLineIcon aria-hidden="true" />Pedir assinatura</DropdownMenuItem>}
@@ -317,7 +318,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
             {iconAction(searching ? 'Fechar a busca' : searchLabel, <MagnifyingGlassIcon aria-hidden="true" />, toggleSearch, searching)}
             {tab === 'files' && <UploadControl iconOnly scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />}
             {tab === 'files' && !external && <Hint label={newDocument.busy ? 'Criando o documento…' : 'Novo documento'}>
-              <Button variant="ghost" size="icon-lg" aria-label="Novo documento" disabled={newDocument.busy} onClick={() => void newDocument.create()}>
+              <Button variant="outline" size="icon-lg" aria-label="Novo documento" disabled={newDocument.busy} onClick={() => void newDocument.create()}>
                 {newDocument.busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <FilePlusIcon aria-hidden="true" />}</Button>
             </Hint>}
             {tab === 'files' && iconAction('Nova pasta', <FolderPlusIcon aria-hidden="true" />, toggleFolderForm, creatingFolder)}
@@ -375,9 +376,11 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   </div>;
 }
 
-function entryIcon(entry: Entry) {
-  if (entry.kind === 'artifact') return FileTextIcon;
-  return isImage(entry.document) ? ImageIcon : FileIcon;
+/** What a row or card draws for an entry: a Justisia document's sheet, or the file's type (an image by its media type too). */
+function entryKind(entry: Entry): 'lume' | FileKind {
+  if (entry.kind === 'artifact') return 'lume';
+  const byName = fileKind(entry.document.name);
+  return byName === 'file' && isImage(entry.document) ? 'image' : byName;
 }
 
 function folderIcon(folder: VaultFolder) {

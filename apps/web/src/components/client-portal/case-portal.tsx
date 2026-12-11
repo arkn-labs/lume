@@ -140,7 +140,7 @@ export function CasePortal({ caseId, section }: {
 }
 
 function Failure({ error, retry }: { error: string; retry: () => void }) {
-  return <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{error}</p><Button variant="ghost" size="sm" onClick={retry}>Tentar novamente</Button></div>;
+  return <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{error}</p><Button variant="outline" size="sm" onClick={retry}>Tentar novamente</Button></div>;
 }
 
 /** A Cofre PDF that can go to the portal: it belongs to a case, whose clients receive it. */

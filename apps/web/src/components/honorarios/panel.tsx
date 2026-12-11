@@ -7,7 +7,8 @@ import { CalendarBlankIcon, FileTextIcon, FolderSimpleIcon, UserIcon } from '@/c
 import { honorariosListDto, type HonorarioInstallment, type HonorariosList } from '@/lib/honorarios/contracts';
 import { FINANCE_PATH } from '@/lib/office-routes';
 import { CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
-import { ChoiceGroup, SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
+import { ChoiceGroup, SegmentedBar, StatusText, textAction } from '@/components/canvas/canvas-controls';
+import { cn } from '@/lib/utils';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -138,7 +139,7 @@ export function HonorariosPanel({ embedded = false, externalQuery }: { embedded?
     <ReferenceSelect variant="quiet" icon={<UserIcon aria-hidden="true" />} purpose="filter" kind="clients" value={clientId} onChange={filter(setClientId)} optional />
     <ReferenceSelect variant="quiet" icon={<FolderSimpleIcon aria-hidden="true" />} purpose="filter" kind="cases" value={caseId} onChange={filter(setCaseId)} optional />
     <DueFilter value={due} onChange={filter(setDue)} />
-    {filtered && <button type="button" className="inline-flex h-[30px] items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11"
+    {filtered && <button type="button" className={cn(textAction, 'h-[30px] px-1 text-[12.5px]')}
       onClick={() => { setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setOffset(0); }}>Limpar filtros</button>}
   </div>;
 
@@ -155,7 +156,7 @@ export function HonorariosPanel({ embedded = false, externalQuery }: { embedded?
             { value: 'cancelled', label: 'Cancelados' },
           ]}
         />
-        <Button variant="ghost" asChild className="h-9 text-[13px] text-muted-foreground max-md:h-11">
+        <Button variant="outline" asChild className="h-9 text-[13px] max-md:h-11">
           <Link href={`${FINANCE_PATH}/propostas`}><FileTextIcon aria-hidden="true" className="size-3.5" />Propostas</Link>
         </Button>
       </div>
@@ -174,7 +175,7 @@ export function HonorariosPanel({ embedded = false, externalQuery }: { embedded?
             : <EmptyRows>{empty[view]}</EmptyRows>}
           {load.data.total > pageSize && <div className="flex items-center justify-between gap-3 pt-2">
             <span className="text-[12.5px] text-muted-foreground tabular-nums">{offset + 1} a {Math.min(offset + pageSize, load.data.total)} de {load.data.total}</span>
-            <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - pageSize))}>Anterior</Button><Button variant="ghost" disabled={offset + pageSize >= load.data.total} onClick={() => setOffset(value => value + pageSize)}>Próxima</Button></div>
+            <div className="flex gap-1"><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - pageSize))}>Anterior</Button><Button variant="outline" disabled={offset + pageSize >= load.data.total} onClick={() => setOffset(value => value + pageSize)}>Próxima</Button></div>
           </div>}
         </>}
     </section>

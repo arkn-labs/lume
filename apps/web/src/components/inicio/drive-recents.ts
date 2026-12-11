@@ -1,12 +1,15 @@
 import { localDate } from '@/lib/calendar-days';
 import { dayOf } from './today';
 
-export type FileKind = 'pdf' | 'doc' | 'sheet' | 'image' | 'file';
+export type FileKind = 'pdf' | 'doc' | 'sheet' | 'slides' | 'image' | 'audio' | 'video' | 'file';
 
 const EXTENSIONS: Record<string, FileKind> = {
   pdf: 'pdf', doc: 'doc', docx: 'doc', odt: 'doc', rtf: 'doc', txt: 'doc', md: 'doc',
   xls: 'sheet', xlsx: 'sheet', ods: 'sheet', csv: 'sheet',
+  ppt: 'slides', pptx: 'slides', odp: 'slides',
   png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', gif: 'image', heic: 'image',
+  mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio',
+  mp4: 'video', mov: 'video', webm: 'video', avi: 'video', mkv: 'video',
 };
 
 export function fileKind(name: string): FileKind {

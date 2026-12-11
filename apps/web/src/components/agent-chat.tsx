@@ -951,7 +951,9 @@ function ConversationTitle({
 }) {
   const shell = useShell();
   const closeLabel = 'Fechar painel da Justisia';
-  const buttonClass = "grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  // An action shows its edge at rest (DESIGN.md, "Controls"); the close stays quiet, as every dismiss does.
+  const buttonClass = "grid size-7 shrink-0 place-items-center rounded-[6px] border border-control-edge bg-card text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-secondary active:bg-secondary-hover focus-visible:ring-2 focus-visible:ring-ring";
+  const closeClass = "grid size-7 shrink-0 place-items-center rounded-[6px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className="lume-chat-title relative z-[1] hidden h-11 shrink-0 items-center gap-1 border-b border-border/70 bg-pane px-3 md:flex">
       <Hint label={historyOpen ? 'Voltar para a conversa atual' : 'Trocar ou ver histórico de conversas'} side="bottom" align="start">
@@ -990,7 +992,7 @@ function ConversationTitle({
           <>
             <span aria-hidden="true" className="mx-1 h-3.5 w-px bg-border" />
             <Hint label={closeLabel} side="bottom" align="end">
-              <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label={closeLabel} className={buttonClass}>
+              <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label={closeLabel} className={closeClass}>
                 <XIcon className="size-[15px]" aria-hidden="true" />
               </button>
             </Hint>

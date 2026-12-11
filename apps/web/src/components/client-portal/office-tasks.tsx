@@ -180,12 +180,12 @@ function TaskReview({ clientId, task, cases, caseName, link, contact, reload }: 
 
     {reviewing && <Decision label={task.items.length ? 'Aceitar tudo' : 'Aceitar'} target={task.title} pending={action.pending} onReview={(decision, reason) => review(decision, undefined, reason)} />}
 
-    <div className="flex flex-wrap gap-1">
-      {link && <><WhatsAppButton variant="ghost" size="sm" contact={contact} text={whatsappText.task(contact, task.title, link)} />
-        <Button variant="ghost" size="sm" disabled={action.pending} onClick={() => copy(link)}>Copiar link</Button></>}
-      {task.state === 'open' && <Button variant="ghost" size="sm" disabled={action.pending} onClick={() => move('cancel-task', 'Pedido cancelado.')}>Cancelar pedido</Button>}
-      {task.state === 'cancelled' && <Button variant="ghost" size="sm" disabled={action.pending} onClick={() => move('reopen-task', 'Pedido reaberto.')}>Pedir de novo</Button>}
-      {task.state === 'done' && task.reviewState === 'accepted' && <Button variant="ghost" size="sm" disabled={action.pending} onClick={() => move('reopen-task', 'Pedido reaberto.')}>Reabrir</Button>}
+    <div className="flex flex-wrap gap-2">
+      {link && <><WhatsAppButton variant="outline" size="sm" contact={contact} text={whatsappText.task(contact, task.title, link)} />
+        <Button variant="outline" size="sm" disabled={action.pending} onClick={() => copy(link)}>Copiar link</Button></>}
+      {task.state === 'open' && <Button variant="outline" size="sm" disabled={action.pending} onClick={() => move('cancel-task', 'Pedido cancelado.')}>Cancelar pedido</Button>}
+      {task.state === 'cancelled' && <Button variant="outline" size="sm" disabled={action.pending} onClick={() => move('reopen-task', 'Pedido reaberto.')}>Pedir de novo</Button>}
+      {task.state === 'done' && task.reviewState === 'accepted' && <Button variant="outline" size="sm" disabled={action.pending} onClick={() => move('reopen-task', 'Pedido reaberto.')}>Reabrir</Button>}
     </div>
     <Failure message={action.error} />{action.notice && <p role="status" className="text-[13px] text-success-ink">{action.notice}</p>}
   </li>;

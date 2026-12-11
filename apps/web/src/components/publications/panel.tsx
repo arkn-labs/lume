@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { BellIcon, CaretRightIcon, DotsThreeIcon, FolderSimpleIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
+import { BellIcon, CaretRightIcon, FolderSimpleIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
-import { ChoiceGroup, Field, StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
+import { ChoiceGroup, Field, StatusText } from '@/components/canvas/canvas-controls';
+import { WATCH_TONES } from '@/components/canvas/status';
 import { ReferenceSelect } from '@/components/honorarios/fields';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/more-button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -70,7 +72,7 @@ const jobProblems: Partial<Record<OabJob['status'], string>> = {
   failed: 'A última consulta ao DJEN falhou.', cancelled: 'A consulta foi cancelada.', quarantined: 'A resposta do DJEN precisa de revisão.',
 };
 const watchLabels: Record<OabWatch['status'], string> = { active: 'Ativo', paused: 'Pausado', suspended: 'Suspenso', cancelled: 'Encerrado' };
-const watchTones: Record<OabWatch['status'], StatusTone> = { active: 'success', paused: 'warning', suspended: 'danger', cancelled: 'muted' };
+const watchTones = WATCH_TONES satisfies Record<OabWatch['status'], string>;
 const groupTitle = 'font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]';
 const sourceLabels = {
   missing: 'O DJEN ainda não foi configurado neste ambiente.', disabled: 'O DJEN está desativado neste ambiente.',
@@ -387,7 +389,7 @@ function Following({ watches, busy, available, today, onChange }: {
         <StatusText tone={watchTones[watch.status]} className="shrink-0 text-[13px]">{watchLabels[watch.status]}</StatusText>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" disabled={busy} aria-label={`Mais ações de ${name}`} className="-mr-2 text-muted-foreground"><DotsThreeIcon aria-hidden="true" /></Button>
+            <MoreButton disabled={busy} label={`Mais ações de ${name}`} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {notes.map(note => <DropdownMenuLabel key={note}>{note}</DropdownMenuLabel>)}
@@ -445,7 +447,7 @@ function ProcessBlock({ group, open, onLinked }: { group: ProcessGroup<OabPublic
       </div>
       {/* The title is the case's name once linked; the number is what links, so a publication without one has no action. */}
       {first.caseId
-        ? <Button asChild variant="ghost" size="sm" className="-mr-1.5 shrink-0 text-muted-foreground max-sm:-ml-2.5"><Link ref={caseLink} href={`/app/vault/cases/${encodeURIComponent(first.caseId)}`} aria-label={`Abrir o caso ${first.caseName ?? title}`}><FolderSimpleIcon aria-hidden="true" />Abrir caso</Link></Button>
+        ? <Button asChild variant="outline" size="sm" className="shrink-0"><Link ref={caseLink} href={`/app/vault/cases/${encodeURIComponent(first.caseId)}`} aria-label={`Abrir o caso ${first.caseName ?? title}`}><FolderSimpleIcon aria-hidden="true" />Abrir caso</Link></Button>
         : group.cnjNumber && <Button variant="outline" size="sm" className="shrink-0" onClick={() => setLinking(true)}>Vincular a um caso</Button>}
     </div>
     <ul className="-mx-2 flex flex-col gap-0.5">{group.publications.map((publication, index) => {

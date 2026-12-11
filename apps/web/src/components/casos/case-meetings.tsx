@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { textAction } from "@/components/canvas/canvas-controls";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,7 +46,7 @@ export function CaseMeetings({ caseId, section }: { caseId: string; section: Sec
   return <>
     {section({
       title: "Reuniões", id: "case-aside-meetings", addLabel: "Nova reunião", add: () => setEditing("new"), children: <>
-        {query.error && !query.data ? <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{queryErrorMessage(query.error, "Não foi possível carregar as reuniões.")}</p><Button variant="ghost" size="sm" onClick={() => void query.refetch()}>Tentar novamente</Button></div>
+        {query.error && !query.data ? <div className="flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{queryErrorMessage(query.error, "Não foi possível carregar as reuniões.")}</p><Button variant="outline" size="sm" onClick={() => void query.refetch()}>Tentar novamente</Button></div>
           : !query.data ? <p role="status" className="text-[13px] text-muted-foreground">Carregando reuniões…</p>
           : !meetings.length ? <p className="text-[13px] text-muted-foreground">Nenhuma reunião marcada.</p>
           : <ul className="flex flex-col">{shown.map(meeting => (
@@ -57,7 +58,7 @@ export function CaseMeetings({ caseId, section }: { caseId: string; section: Sec
               </span>
             </li>
           ))}</ul>}
-        {meetings.length > SHOWN && <button type="button" onClick={() => setAll(value => !value)} className="self-start rounded-full px-1 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{all ? "Mostrar menos" : `Ver todas as ${meetings.length}`}</button>}
+        {meetings.length > SHOWN && <button type="button" onClick={() => setAll(value => !value)} className={`${textAction} self-start`}>{all ? "Mostrar menos" : `Ver todas as ${meetings.length}`}</button>}
       </>,
     })}
     <CaseMeetingDialog caseId={caseId} meeting={editing === "new" ? null : editing} today={today} open={editing !== null}

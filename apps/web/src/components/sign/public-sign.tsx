@@ -144,7 +144,7 @@ function CodeStep({ envelope, call, siteKey, notice, onVerified }: {
             }} />
           <Button type="submit" size="lg" className="min-h-11 w-full rounded-full" disabled={code.length !== 6 || Boolean(pending)}>{pending === 'verify' ? 'Conferindo…' : 'Continuar'}</Button>
           {siteKey && cooldown <= 0 && <TurnstileWidget siteKey={siteKey} action="sign-code" resetKey={resetKey} onToken={setChallenge} onError={setError} />}
-          <Button type="button" variant="ghost" className="min-h-11 w-fit justify-self-center rounded-full text-muted-foreground" onClick={() => void send()}
+          <Button type="button" variant="outline" className="min-h-11 w-fit justify-self-center rounded-full" onClick={() => void send()}
             disabled={cooldown > 0 || Boolean(pending) || (Boolean(siteKey) && !challenge)}>
             {cooldown > 0 ? <span className="tabular-nums">Reenviar em 0:{String(cooldown).padStart(2, '0')}</span> : pending === 'send' ? 'Enviando…' : 'Reenviar código'}
           </Button>

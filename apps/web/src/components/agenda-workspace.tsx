@@ -294,7 +294,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     </div>}
     {!loading && !listFailure && !board && total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
       <span className="text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span>
-      <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>Próxima</Button></div>
+      <div className="flex gap-1"><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>Anterior</Button><Button variant="outline" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>Próxima</Button></div>
     </div>}
   </section>;
 
@@ -337,7 +337,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
         {view === 'calendar' && calendarMode === 'office' && day && (
           <ChoiceGroup label="Visualização do calendário" value={calendarLayout} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} onChange={setCalendarLayout} />
         )}
-        <Hint label="Atualizar"><Button variant="ghost" size="icon-sm" aria-label="Atualizar" className="text-muted-foreground" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><ArrowsClockwiseIcon aria-hidden="true" className="size-3.5" /></Button></Hint>
+        <Hint label="Atualizar"><Button variant="outline" size="icon-sm" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><ArrowsClockwiseIcon aria-hidden="true" className="size-3.5" /></Button></Hint>
       </div>
     </div>}
     {view === 'calendar'
@@ -359,7 +359,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
           : <div className="flex flex-col gap-8 md:flex-row md:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-8"><DayOverview />{list}</div>
             {day && <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={markers} marks={dayMarks} showMarkers onChange={value => { setDay(value); setOffset(0); }}
-              status={markersLoading ? <p role="status" className="mt-2 text-xs text-muted-foreground">Carregando marcadores…</p> : markerFailure && <div className="mt-2 flex items-center justify-between gap-2"><p role="alert" className="text-xs text-destructive">{markerFailure}</p><Button variant="ghost" size="sm" onClick={refresh}>Tentar novamente</Button></div>} /></div>}
+              status={markersLoading ? <p role="status" className="mt-2 text-xs text-muted-foreground">Carregando marcadores…</p> : markerFailure && <div className="mt-2 flex items-center justify-between gap-2"><p role="alert" className="text-xs text-destructive">{markerFailure}</p><Button variant="outline" size="sm" onClick={refresh}>Tentar novamente</Button></div>} /></div>}
           </div>
       : list}
     {editor && optionsReady && day && <AgendaEditor {...editor} initialKind={newKind} cases={cases} clients={clients} members={members} day={day} caseId={caseId} clientId={clientId} timeZone={timeZone}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PlusIcon } from "@/components/ui/icons";
-import { StatusText, type StatusTone } from "@/components/canvas/canvas-controls";
+import { StatusText, textAction, type StatusTone } from "@/components/canvas/canvas-controls";
 import { CaseTaskDialog, caseTasksUrl, useCaseData, type CaseTasksData } from "@/components/case-collaboration";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
@@ -37,12 +37,12 @@ export function CaseDeadlines({ caseId, focusTask }: { caseId: string; focusTask
     <section aria-label="Prazos" className="rounded-4xl bg-canvas px-6 py-5 max-md:rounded-[24px] max-md:px-5">
       <div className="flex min-h-8 items-center justify-between gap-2">
         <h2 className="font-heading text-[20px] tracking-[-0.015em]">Prazos</h2>
-        {tasks.data && <Hint label="Novo prazo"><Button variant="ghost" size="icon-sm" aria-label="Novo prazo" onClick={() => setEditing({ task: null })}><PlusIcon aria-hidden="true" className="size-4" /></Button></Hint>}
+        {tasks.data && <Hint label="Novo prazo"><Button variant="outline" size="icon-sm" aria-label="Novo prazo" onClick={() => setEditing({ task: null })}><PlusIcon aria-hidden="true" className="size-4" /></Button></Hint>}
       </div>
       {tasks.error ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <p role="alert" className="text-[13.5px] text-destructive">{tasks.error}</p>
-          <Button variant="ghost" size="sm" onClick={() => void tasks.load()}>Tentar novamente</Button>
+          <Button variant="outline" size="sm" onClick={() => void tasks.load()}>Tentar novamente</Button>
         </div>
       ) : !tasks.data ? <p role="status" className="mt-3 text-[13.5px] text-muted-foreground">Carregando prazos…</p>
         : !deadlines.length ? <p className="mt-3 text-[13.5px] text-muted-foreground">Nenhum prazo aberto.</p>
@@ -68,7 +68,7 @@ export function CaseDeadlines({ caseId, focusTask }: { caseId: string; focusTask
             </ol>
             {rest.length > 0 && (
               <button type="button" aria-expanded={expanded} onClick={() => setShowAll((value) => !value)}
-                className="mt-3 rounded-full text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">
+                className={cn(textAction, "mt-3")}>
                 {expanded ? "Mostrar menos" : `Ver todos os ${deadlines.length}`}
               </button>
             )}
@@ -77,7 +77,7 @@ export function CaseDeadlines({ caseId, focusTask }: { caseId: string; focusTask
                 {rest.map((task) => (
                   <li key={task.id} id={`case-task-${task.id}`}>
                     <button type="button" data-task-open onClick={() => setEditing({ task })}
-                      className="flex min-h-10 w-full items-center gap-3 rounded-md text-left text-[14px] outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                      className="-mx-2 flex min-h-10 w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 text-left text-[14px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">
                       <span className="min-w-0 flex-1 truncate">{task.title}</span>
                       <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{task.dueOn!.slice(8, 10)}/{task.dueOn!.slice(5, 7)}</span>
                     </button>

@@ -170,10 +170,10 @@ export function UploadControl({ disabled, iconOnly = false, ...options }: Upload
     <>
       {picker}
       {iconOnly ? <Hint label={status ?? "Enviar arquivos"}>
-        <Button type="button" variant="ghost" size="icon-lg" aria-label={status ?? "Enviar arquivos"} disabled={busy || disabled} onClick={open}>
+        <Button type="button" variant="outline" size="icon-lg" aria-label={status ?? "Enviar arquivos"} disabled={busy || disabled} onClick={open}>
           {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" />}
         </Button>
-      </Hint> : <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={open}>
+      </Hint> : <Button type="button" variant="outline" disabled={busy || disabled} onClick={open}>
         {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" className="size-3.5" />}
         <span aria-live="polite">{status ?? "Enviar arquivos"}</span>
       </Button>}

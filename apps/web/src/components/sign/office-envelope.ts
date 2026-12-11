@@ -1,6 +1,7 @@
 'use client';
 import { z } from 'zod';
 import type { StatusTone } from '@/components/canvas/canvas-controls';
+import { ENVELOPE_TONES } from '@/components/canvas/status';
 import type { SignFieldType } from './fields';
 
 /*
@@ -111,15 +112,15 @@ export const envelopeState = (status: EnvelopeStatus, job: { status: string } | 
   status === 'finalizing' && job?.status === 'failed' ? 'failed' : status;
 
 export const stateWords: Record<EnvelopeState, { text: string; tone: StatusTone }> = {
-  draft: { text: 'Rascunho', tone: 'muted' },
-  sent: { text: 'Enviado', tone: 'warning' },
-  in_progress: { text: 'Em andamento', tone: 'warning' },
-  finalizing: { text: 'Selando', tone: 'muted' },
-  failed: { text: 'Falhou ao selar', tone: 'danger' },
-  completed: { text: 'Concluído', tone: 'success' },
-  declined: { text: 'Recusado', tone: 'danger' },
-  voided: { text: 'Cancelado', tone: 'muted' },
-  expired: { text: 'Vencido', tone: 'danger' },
+  draft: { text: 'Rascunho', tone: ENVELOPE_TONES.draft },
+  sent: { text: 'Enviado', tone: ENVELOPE_TONES.sent },
+  in_progress: { text: 'Em andamento', tone: ENVELOPE_TONES.in_progress },
+  finalizing: { text: 'Selando', tone: ENVELOPE_TONES.finalizing },
+  failed: { text: 'Falhou ao selar', tone: ENVELOPE_TONES.failed },
+  completed: { text: 'Concluído', tone: ENVELOPE_TONES.completed },
+  declined: { text: 'Recusado', tone: ENVELOPE_TONES.declined },
+  voided: { text: 'Cancelado', tone: ENVELOPE_TONES.voided },
+  expired: { text: 'Vencido', tone: ENVELOPE_TONES.expired },
 };
 
 export const roleLabel: Record<SignerRole, string> = { client: 'Cliente', spouse: 'Cônjuge', witness: 'Testemunha', lawyer: 'Advogado', other: 'Outro' };

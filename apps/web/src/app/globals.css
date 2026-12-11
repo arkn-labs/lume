@@ -66,10 +66,26 @@
   --signer-4: #B03A78;
   --signer-5: #8A5A12;
   --signer-6: #556274;
+  /* A file's type, on its icon and its tile (DESIGN.md, "Meaningful color"): the mark is 4.5:1 on its
+     own tint over every surface, so the same value can set the extension's text. Never a state. */
+  --file-pdf: #B3261E;
+  --file-pdf-soft: rgb(179 38 30 / .11);
+  --file-sheet: #17693F;
+  --file-sheet-soft: rgb(23 105 63 / .11);
+  --file-doc: #2B579A;
+  --file-doc-soft: rgb(43 87 154 / .11);
+  --file-slides: #9C4A0A;
+  --file-slides-soft: rgb(156 74 10 / .11);
+  --file-image: #7A44B0;
+  --file-image-soft: rgb(122 68 176 / .11);
+  --file-media: #0D6B67;
+  --file-media-soft: rgb(13 107 103 / .11);
   --primary: #000000;
   --primary-foreground: #F9FBFD;
   --secondary: #ECEFF4;
   --secondary-foreground: #121A26;
+  /* Tinted controls under the pointer or pressed: one step darker than `secondary`. */
+  --secondary-hover: #E2E6EC;
   --muted: #ECEFF4;
   --muted-foreground: #5D6979; /* the prototype's text-2, ink at 64% on the surface */
   --subtle-foreground: #677283; /* keeps 4.5:1 on background */
@@ -87,6 +103,9 @@
   --line: rgb(15 23 42 / .12);   /* structure: shell edges, headers, section splits */
   --border: rgb(15 23 42 / .085); /* rows and dividers inside content */
   --input: rgb(15 23 42 / .15);  /* control outlines */
+  /* The edge of an outline button and of an icon-only button at rest: about 2:1 on every surface,
+     enough to read as a control without competing with the ink action. */
+  --control-edge: rgb(18 26 38 / .30);
   --ring: #4A8BE0;
   --overlay: #121A26;
   /* The chevron every select draws, in muted-foreground (a data URI can't read a variable). */
@@ -170,10 +189,23 @@
   --signer-4: #EC86BD;
   --signer-5: #D7A659;
   --signer-6: #9CA9BB;
+  --file-pdf: #F87171;
+  --file-pdf-soft: rgb(248 113 113 / .16);
+  --file-sheet: #5EDBA1;
+  --file-sheet-soft: rgb(94 219 161 / .16);
+  --file-doc: #86AEEE;
+  --file-doc-soft: rgb(134 174 238 / .16);
+  --file-slides: #F2A05A;
+  --file-slides-soft: rgb(242 160 90 / .16);
+  --file-image: #B48BE8;
+  --file-image-soft: rgb(180 139 232 / .16);
+  --file-media: #4CC0C4;
+  --file-media-soft: rgb(76 192 196 / .16);
   --primary: #F2F3F5;
   --primary-foreground: #131417;
   --secondary: #22242B;
   --secondary-foreground: #F2F3F5;
+  --secondary-hover: #2B2E36;
   --muted: #21232A;
   --muted-foreground: #8F94A0;
   --subtle-foreground: #6E7380;
@@ -189,6 +221,7 @@
   --line: rgb(255 255 255 / .09);
   --border: rgb(255 255 255 / .075);
   --input: rgb(255 255 255 / .14);
+  --control-edge: rgb(255 255 255 / .22);
   --ring: #4F8FF7;
   --overlay: #000000;
   --shadow-sheet: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px rgb(0 0 0 / .42);
@@ -278,6 +311,20 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   --color-signer-4: var(--signer-4);
   --color-signer-5: var(--signer-5);
   --color-signer-6: var(--signer-6);
+  --color-file-pdf: var(--file-pdf);
+  --color-file-pdf-soft: var(--file-pdf-soft);
+  --color-file-sheet: var(--file-sheet);
+  --color-file-sheet-soft: var(--file-sheet-soft);
+  --color-file-doc: var(--file-doc);
+  --color-file-doc-soft: var(--file-doc-soft);
+  --color-file-slides: var(--file-slides);
+  --color-file-slides-soft: var(--file-slides-soft);
+  --color-file-image: var(--file-image);
+  --color-file-image-soft: var(--file-image-soft);
+  --color-file-media: var(--file-media);
+  --color-file-media-soft: var(--file-media-soft);
+  --color-control-edge: var(--control-edge);
+  --color-secondary-hover: var(--secondary-hover);
   --color-overlay: var(--overlay);
   --color-canvas: var(--canvas);
   --color-pane: var(--pane);
@@ -379,6 +426,7 @@ html:has(.landing-horizon) { background: #131417; color-scheme: dark; }
   --primary-foreground: #131417;
   --secondary: #22242B;
   --secondary-foreground: #F2F3F5;
+  --secondary-hover: #2B2E36;
   --muted: #21232A;
   --muted-foreground: #8F94A0;
   --subtle-foreground: #6E7380;
@@ -394,6 +442,7 @@ html:has(.landing-horizon) { background: #131417; color-scheme: dark; }
   --line: rgb(255 255 255 / .09);
   --border: rgb(255 255 255 / .075);
   --input: rgb(255 255 255 / .14);
+  --control-edge: rgb(255 255 255 / .22);
   --ring: #4F8FF7;
   --overlay: #000000;
   --chrome-bg: rgb(22 24 29 / .76);

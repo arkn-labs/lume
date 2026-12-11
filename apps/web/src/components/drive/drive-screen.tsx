@@ -17,7 +17,6 @@ import { useAskSig } from "@/components/lume/conversation-bridge";
 import { CaseDialog, CaseDialogFooter } from "@/components/casos/case-dialog";
 import { CaseFormDialog } from "@/components/casos/case-form-dialog";
 import { DriveCard, DriveRow } from "@/components/casos/drive-items";
-import { FILE_ICONS } from "@/components/casos/file-thumbnail";
 import { ItemMenu } from "@/components/casos/item-card";
 import { DrivePanel } from "@/components/google/drive-panel";
 import { useNewDocument } from "@/components/document/new-document";
@@ -209,7 +208,6 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     </ItemMenu>
   );
   const folderIcon = (folder: DriveFolderEntry) => folder.kind === "case" ? FolderUserIcon : FolderSimpleIcon;
-  const itemIcon = (item: DriveItem) => { const kind = driveItemKind(item); return kind === "lume" ? FileTextIcon : FILE_ICONS[kind]; };
 
   const searchField = (
     <label className="flex h-11 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring max-sm:w-full md:h-[34px] sm:w-52">
@@ -290,7 +288,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
       <div role="list" aria-label={driveTabLabels[tab]}>
         {[...cases, ...folders].map((folder) => { const status = folderStatus(folder, today); return <DriveRow key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} title={folder.name} href={folder.href}
           detail={<StatusText tone={status.tone}>{status.text}</StatusText>} at={folder.updatedAt} menu={folderMenu(folder)} />; })}
-        {shown.items.map((item) => <DriveRow key={`${item.kind}:${item.id}`} icon={itemIcon(item)} title={item.title} href={item.href}
+        {shown.items.map((item) => <DriveRow key={`${item.kind}:${item.id}`} kind={driveItemKind(item)} title={item.title} href={item.href}
           detail={<StatusText tone={itemTone(item)}>{itemRowDetail(item, tab)}</StatusText>} at={item.updatedAt} menu={itemMenu(item)} />)}
       </div>
     );
@@ -428,7 +426,7 @@ function FolderTile({ folder, today, menu }: { folder: DriveFolderEntry; icon: t
         <Link href={folder.href} prefetch={false} className="min-w-0 truncate text-[15px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
         <StatusText tone={status.tone} className="truncate text-[13px]">{status.text}</StatusText>
       </span>
-      {menu && <span className="relative z-10 -mr-1.5 shrink-0 md:opacity-0 md:group-focus-within/tile:opacity-100 md:group-hover/tile:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
+      {menu && <span className="relative z-10 -mr-1.5 shrink-0">{menu}</span>}
     </div>
   );
 }
@@ -441,7 +439,7 @@ function FolderRow({ folder, today, menu }: { folder: DriveFolderEntry; today: s
       <FolderSimpleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <Link href={folder.href} prefetch={false} className="min-w-0 flex-1 truncate text-sm font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
       <StatusText tone={status.tone} className="shrink-0 truncate text-[13px] max-sm:hidden">{status.text}</StatusText>
-      {menu && <span className="relative z-10 shrink-0 md:opacity-0 md:group-focus-within/folder:opacity-100 md:group-hover/folder:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
+      {menu && <span className="relative z-10 shrink-0">{menu}</span>}
       <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     </div>
   );

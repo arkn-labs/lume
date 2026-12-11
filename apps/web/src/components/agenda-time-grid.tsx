@@ -158,12 +158,12 @@ export function AgendaTimeGrid({
         <Button type="button" variant="outline" size="sm" onClick={onToday}>Hoje</Button>
         <div className="flex items-center gap-1">
           <Hint label="Período anterior">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Período anterior" onClick={() => onShift(-spanDays)}>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Período anterior" onClick={() => onShift(-spanDays)}>
               <CaretLeftIcon aria-hidden="true" className="size-4" />
             </Button>
           </Hint>
           <Hint label="Próximo período">
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Próximo período" onClick={() => onShift(spanDays)}>
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Próximo período" onClick={() => onShift(spanDays)}>
               <CaretRightIcon aria-hidden="true" className="size-4" />
             </Button>
           </Hint>

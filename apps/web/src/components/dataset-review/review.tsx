@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon, DownloadSimpleIcon, ListChecksIcon } from '@/components/ui/icons';
+import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, ListChecksIcon } from '@/components/ui/icons';
 import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
 import { SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { FilterMenu } from '@/components/agenda-filters';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { MoreButton } from '@/components/ui/more-button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -40,7 +41,7 @@ function Shell({ children, menu = false, reviewer }: { children: React.ReactNode
       <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Revisão de exemplos</h1>
       {menu && <DropdownMenu modal={false}>
         <Hint label="Mais ações de Revisão de exemplos" side="bottom"><DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label="Mais ações de Revisão de exemplos"><DotsThreeIcon aria-hidden="true" /></Button>
+          <MoreButton label="Mais ações de Revisão de exemplos" />
         </DropdownMenuTrigger></Hint>
         <DropdownMenuContent align="end">
           {reviewer && <DropdownMenuLabel>Revisando como {reviewer}</DropdownMenuLabel>}

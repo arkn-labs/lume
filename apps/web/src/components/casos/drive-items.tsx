@@ -11,12 +11,15 @@ import type { FileKind } from "@/components/inicio/drive-recents";
 import { cn } from "@/lib/utils";
 import type { VaultDocument } from "@/lib/vault";
 import { portalReady, usePortalSend } from "@/components/client-portal/case-portal";
-import { FileThumbnail } from "./file-thumbnail";
+import { FileThumbnail, FileTypeTile } from "./file-thumbnail";
 import { ItemMenu } from "./item-card";
 import { dayMonth } from "./labels";
 
 type ItemProps = {
-  icon: AppIcon;
+  /** A folder's glyph, in `muted-foreground`. */
+  icon?: AppIcon;
+  /** A file's type: the row leads with its colored type tile instead of a glyph. */
+  kind?: "lume" | FileKind;
   title: string;
   href: string;
   /** The muted second line: "Só você vê", "1,2 MB", "3 arquivos". */
@@ -36,12 +39,13 @@ function ItemLine({ read, detail }: { read: boolean; detail: ReactNode }) {
   return read ? <StatusText tone="lume" className="truncate">Lido pela Justisia</StatusText> : <span className="truncate">{detail}</span>;
 }
 
-/** One row of a case's Drive: icon, name over a muted line, the date at the end, the "•••" after it. No dividers. */
-export function DriveRow({ icon: Icon, title, href, detail, at, alert = false, menu }: ItemProps) {
+/** One row of a case's Drive: a folder's glyph or a file's type tile, name over a muted line, the date at the end, the "•••" after it. No dividers. */
+export function DriveRow({ icon: Icon, kind, title, href, detail, at, alert = false, menu }: ItemProps) {
   const read = useReadByLume(href);
   return (
     <div role="listitem" className={cn("relative -mx-3 flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 transition-colors duration-150 ease-(--ease) hover:border-border hover:bg-pane", focusRing)}>
-      <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      {/* A folder's glyph sits in the tile's 32px, so names line up with the files' under it. */}
+      {kind ? <FileTypeTile kind={kind} /> : Icon && <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center"><Icon className="size-4 text-muted-foreground" /></span>}
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <Link href={href} prefetch={false} data-item-link className={cn(stretched, "text-sm font-medium max-md:text-[14.5px]")}>{title}</Link>
         <span className={cn("flex min-w-0 text-[13px]", alert ? "font-medium text-destructive" : "text-muted-foreground")}>
@@ -64,7 +68,7 @@ export function DriveCard({ kind, title, href, detail, alert = false, menu }: Om
         <Link href={href} prefetch={false} data-item-link className={cn(stretched, "text-[13px] font-medium")}>{title}</Link>
         <span className={cn("flex min-w-0 text-[12.5px]", alert ? "font-medium text-destructive" : "text-muted-foreground")}><ItemLine read={read} detail={detail} /></span>
       </span>
-      {menu && <span className="absolute top-2 right-2 z-10 md:opacity-0 md:group-focus-within/card:opacity-100 md:group-hover/card:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
+      {menu && <span className="absolute top-1 right-1 z-10 md:top-2 md:right-2">{menu}</span>}
     </div>
   );
 }

@@ -123,7 +123,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
   const markRead = useCallback(() => portalPost('/api/client-portal/manage', { operation: 'mark-read', data: { clientId } }), [clientId]);
   const clearUnread = useCallback(() => setWork(current => current && current.messages.unread ? { ...current, messages: { ...current.messages, unread: 0 } } : current), []);
 
-  return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="ghost" onClick={reload}>Atualizar portal</Button>}>
+  return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="outline" size="sm" onClick={reload}>Atualizar portal</Button>}>
     <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <p aria-live="polite" className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
         {!data && !error ? <span aria-hidden="true" className="h-4 w-52 rounded bg-muted/60" />
